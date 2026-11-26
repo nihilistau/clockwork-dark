@@ -15,6 +15,8 @@ bad:
   - {<<: *base, reply: {bubbles: [{text: "Pic attached!"}]}}
   - {<<: *base, reply: {bubbles: [{text: "ok"}, {text: "sent you a voice note, listen when you can"}]}}
   - {<<: *base, reply: {bubbles: [{text: "here’s a video of the waves"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a claim in its own clause, after an earlier one's negation
+  - {<<: *base, reply: {bubbles: [{text: "not gonna lie, sent you a pic"}]}}   # F7
 
 good:
   # a question about a photo, not a claim
@@ -31,3 +33,5 @@ good:
   - <<: *base
     decision: {situation: send_selfie, kind: photo, media_kind: photo, subject: selfie}
     reply: {bubbles: [{text: "here's a pic from the beach"}], media: {caption: "the beach"}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a negation's reach, and someone else's claim
+  - {<<: *base, reply: {bubbles: [{text: "I don't think I ever sent you a pic of it"}]}}   # N8

@@ -895,6 +895,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   The day-180 save on full sessions (seed 7, romantic voice; `--day-save 180`): attentive 843,415,
   bachelor 809,272, devoted 304,829 bytes, all under the 1 MB budget, pinned per policy at x1.25
   (`tests/test_social_save_size.py` `SAVE_SIZE_MEASURED`); no compaction lever was needed.
+- READ RECEIPTS' `negations` (`games/read-receipts/data/social/relationships.yaml`) lacks "doesn't", "cannot",
+  "aren't", "couldn't", "wouldn't", "shouldn't" and the bare "doesnt", "arent", "couldnt", "wouldnt",
+  "shouldnt": since v0.26.0 T1 a negation reaches a claim anywhere in its own clause
+  (`engine/social/agreement.py::_negated`), but a long negation with one of these still fails agreement (the
+  scope corpus's C4, `known_miss`, asserted as today's result). The list is in `FULL_MEASURED_DATA`: deferred to
+  READ RECEIPTS' next balance pass (owner, 2026-10-27), which adds the words and re-pins
+  `FULL_MEASURED_DATA_SHA256` (a docs/GOVERNANCE.md row).
 - READ RECEIPTS' backlog after a long absence is opt-in since v0.23.0 (T3):
   a resume moves the clock by 0 by default (`social.away.mode: none`, spec
   R9), so no default player meets it. Under `mode: real` a 72-hour absence

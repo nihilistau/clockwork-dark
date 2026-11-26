@@ -11,6 +11,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- `data/social/relationships.yaml`'s header: `negations` cancels a claim when "a word in the claim's own clause" says so (v0.26.0 item 1; the engine's scanner, root CHANGELOG), not "a word among the three before" it. No value changed.
+
+### Known gaps
+
+- `negations` lacks "doesn't", "cannot", "aren't", "couldn't", "wouldn't", "shouldn't" and the bare "doesnt", "arent", "couldnt", "wouldnt", "shouldnt", so a long negation with one of them still fails agreement (the scope corpus's C4, "She says she really doesn't think she can see you tomorrow"). The list is in `FULL_MEASURED_DATA`: the words wait for the story's next balance pass (owner, 2026-10-27).
+
 ## [0.25.0] — 2026-11-11
 
 ### Fixed

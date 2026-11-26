@@ -29,6 +29,14 @@ bad:
   # mid-chat, a window that does not resolve for them now (I1)
   - {<<: *base, promise_windows: [after_work], decision: {situation: reply}, reply: {bubbles: [{text: "I'll text you in the morning"}]}}
   - {<<: *base, promise_windows: [], decision: {situation: reply, mode: chatting}, reply: {bubbles: [{text: "honestly yes, I'll message you tonight about it"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a claim in its own clause, after an earlier one's negation
+  - {<<: *base, reply: {bubbles: [{text: "can't do lunch but I'll text you tonight"}]}}   # F1
+  - {<<: *base, reply: {bubbles: [{text: "Don't worry, I'll text you tonight"}]}}   # F3
+  - {<<: *base, reply: {bubbles: [{text: "I don't mind, I'll text you in the morning"}]}}   # F6
+  - {<<: *base, reply: {bubbles: [{text: "don't worry about it I'll text you tonight"}]}}   # F9
+  - {<<: *base, reply: {bubbles: [{text: "it's not a big deal and I'll text you tonight"}]}}   # F15
+  - {<<: *base, reply: {bubbles: [{text: "never mind about lunch I'll text you tonight"}]}}   # F17
+  - {<<: *base, reply: {bubbles: [{text: "didn't sleep much last night I'll text you tonight"}]}}   # F18
 
 good:
   # the window the engine holds
@@ -45,3 +53,10 @@ good:
   - {<<: *base, decision: {situation: reply, mode: chatting}, reply: {bubbles: [{text: "ha okay, I'll text you tonight once I'm home"}]}}
   # negated
   - {<<: *base, makes_promises: false, decision: {situation: reply}, reply: {bubbles: [{text: "I won't text you tonight, I'll be out"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a negation's reach, and someone else's claim
+  - {<<: *base, reply: {bubbles: [{text: "Not sure I'll be able to text you tonight"}]}}   # N1
+  - {<<: *base, reply: {bubbles: [{text: "I really don't think I can text you tonight, sorry"}]}}   # N2
+  - {<<: *base, reply: {bubbles: [{text: "I don't think I'll be able to message you in the morning"}]}}   # N3
+  - {<<: *base, reply: {bubbles: [{text: "I won't be around to text you tonight"}]}}   # N10
+  - {<<: *base, reply: {bubbles: [{text: "never got the chance to text you tonight"}]}}   # N12
+  - {<<: *base, reply: {bubbles: [{text: "I'm not even sure I'll get the chance to text you tonight"}]}}   # N13

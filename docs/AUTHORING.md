@@ -3555,7 +3555,8 @@ Read by `engine/social/relationships.py`, `agreement.py`, `media.py` and
   second person; "commitment claimed" fails one whose growth.yaml
   `willing:` row does not hold and whose stage is not yet reached -- a
   question counts here, since asking is the step, but a phrase with a
-  third-person subject in the three words before it does not).
+  third-person subject nearest before it in its clause (`my <relation>`
+  counts; `my shift` does not) does not).
 - `meets:` is what is left of v0.22.0's meet-ups beside scenes
   (`engine/social/scene.py`, v0.23.0 T13; plans replaced the appointments in
   T12, and `scenes.yaml` holds the prior and the bands): `post_meet`

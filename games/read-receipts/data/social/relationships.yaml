@@ -69,7 +69,7 @@
 #               states one fails ("media denied")
 # agree_phrases phrases agreeing to send; a DECLINE that states one fails
 #               ("decline wording")
-# negations     a word among the three before a claim cancels it ("I haven't
+# negations     a word in the claim's own clause cancels it ("I haven't
 #               sent you a pic"); not applied to media_denials
 # ordinary_names  contacts' names that are also ordinary words or places ("April",
 #               "Will", "Miles"): never matched by "another person"

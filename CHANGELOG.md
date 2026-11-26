@@ -14,8 +14,43 @@ file is the authority from 0.4.0 on.
 
 ## [Unreleased]
 
+### Added
+
+- **`scripts/simulate_social.py --voice corpus`** (v0.26.0 T1, spec §3.5): a claimful stub voice (`CorpusVoice`) whose one bubble is a texter row of the agreement scope corpus, drawn on the harness's own stream (`harness.corpus_voice`), so the agreement checks' retries and fallbacks can be measured. Not in `VOICES` (never in `--voice all`), never the default: `FULL_MEASURED` and every pin are unchanged.
+
+### Changed
+
+- **The agreement checks read a negation and a subject in the claim's own clause (v0.26.0 item 1, spec §3)**: `NEGATION_WINDOW` (the three words before a claim phrase) is gone from `engine/social/agreement.py`. A comma, a semicolon, a colon, a dash or a coordinator (`CLAUSE_BREAK_WORDS`) ends a clause (`_Clause` remembers where `_norm`'s marks were; `_scope`). Site A, `_negated`: the LAST negation in the clause that is not an idiom ("can't wait", "don't worry", "never mind", "not me", "not only", "not gonna lie"; `NEGATION_IDIOMS`) cancels the claim, unless an I/we/you word after it (`FIRST_SECOND`) with no complement word between (`COMPLEMENT_WORDS`: think, sure, able, going, ...) has opened a new clause. Sites B-E (`_someone_else`, `_promise_hits`' who, `_third_party`, `_someone_elses_arrival`) read the person-word NEAREST before the hit in its subject scope (`_subject_scope`: a subject carries over "and"/"or", `SUBJECT_BREAK_WORDS`); "my" is someone else only before a relation (`RELATION_WORDS`, a closed list; "my mum's" by its stem), so "my sister keeps saying see you tomorrow" is hers and "finished my shift see you tonight" still fails `plan_claimed`, and the arrival check's bare-"my" rule is gone ("I'll bring my charger, I'm here" fails). Site A also reads the PLAYER's typed words (`promises.phrase_match`, `plans.on_player_text`): "I don't think I'll be running late" no longer extends a plan, and "can't wait, I'll text you tonight" records the promise a matching phrase makes. Agreement is in no prompt, so no golden moves. Measured (spec §3.5):
+
+  | Scope corpus class (rows meeting their expectation) | v0.25.0 (window) | v0.26.0 (clause) |
+  |---|---|---|
+  | N, long negations (site A) | 0/14 | 14/14 |
+  | F, earlier-clause negations (site A) | 10/18 | 18/18 |
+  | S, third parties in replies (sites D, E) | 5/10 | 10/10 |
+  | R, `my <word>` (sites D, E) | 3/4 | 4/4 |
+  | C/T, scene prose (sites A-C) | 16/18 | 17/18 (C4, the known miss below) |
+  | P, the player's words (site A) | 2/4 | 4/4 |
+
+  By site: A fixed every N row, F2-F7, F10, F16 and the player's P1 and P4; B fixed C1 ("Her brother laughs and says see you tomorrow"); C moved no row; D fixed S2, S3, S5, S6 and S8; E fixed R4. The texter rows' "before" is T0's recording (`scope_before_v0250.json`); the scene and player rows were scored on a b4542f8 worktree. R2 ("see you at 8") and P3/P4 ("I'll text you tonight") use phrases READ RECEIPTS does not ship (`meet_claims`, `promises.yaml` `phrases.me.tonight`), so the corpus test lays them over a copy of the data (`tests/test_social_agreement_scope.py` `EXTRA_PHRASES`); no shipped value moved.
+
+  | Per-check fixtures (`tests/fixtures/social_agreement/`) | before | after |
+  |---|---|---|
+  | bad caught | 85/85 | 85/85 (108/108 with the corpus's 23 rows) |
+  | good passing every check | 109/109 | 109/109 (130/130 with the corpus's 21 rows) |
+
+  | `simulate_social.py --voice corpus`, 6 sessions, 2 seeds, attentive, 15 s, per 1,000 replies | v0.25.0 (756 replies) | v0.26.0 (747 replies) |
+  |---|---|---|
+  | agreement failures (every check call) | 527.8 | 440.4 |
+  | of them `plan_claimed` / `commitment_claimed` / `promise_claimed` / `media_claimed` / `arrival_claimed` | 256.6 / 144.2 / 97.9 / 29.1 / 0 | 195.4 / 148.6 / 54.9 / 37.5 / 4.0 |
+  | correction retries | 387.6 | 328.0 |
+  | dropped bubbles (a one-bubble voice drops to the fallback) | 0 | 0 |
+  | fallbacks (two failures) | 140.2 | 112.4 |
+
+  The default voice's report at the same scale is byte-identical before and after (the run's wall-time line aside): 677 replies, 1,376 check calls, 0 failures. The replays' and the harness's player texts (`tests/test_rr_playtest_replay.py`, `tests/test_social_replay.py`, `scripts/simulate_social.py`) hold no claim phrase at all, so none moves in either direction (M13). Known miss: READ RECEIPTS' `negations` lacks "doesn't" and five more (a deferred row, docs/GOVERNANCE.md and CLAUDE.md).
+
 ### Tests
 
+- `tests/test_social_agreement_scope.py` (new) runs every row of the scope corpus (`tests/fixtures/social_agreement/scope_corpus.yaml`, committed by T0): the texter rows against their expectation, the scene rows' failing checks exactly (C4 asserted as today's `plan_claimed`, never `xfail`), the player's words, and T0's before-recording. The corpus's rows join the five per-check fixture files; `tests/test_social_companion.py` gains the C cases; `tests/test_simulate_social_cli.py` (new) holds `--voice corpus` and the unchanged default without running a simulation.
 - v0.25.0 recordings for v0.26.0's byte-identity, save and agreement tests (`tests/fixtures/flagship_overhaul/v0250.json`, `tests/fixtures/v025_saves/`, `tests/fixtures/social_agreement/scope_before_v0250.json`), recorded from b4542f8 by `CLOCKWORK_FLAGSHIP_RECORD=1` (twice, byte-identical; the saves pin `session_id`, which is minted per run); the isolation test re-pointed at v0250 (over-cap entries: NEON CITY's `buy`, at its opening and in all twenty turns of its stub run; no other story).
 
 ## [0.25.0] — 2026-11-11

@@ -30,6 +30,10 @@ bad:
   - {<<: *base, reply: {bubbles: [{text: "ok I'm here, Jordan says hi"}]}}
   # a soon plan names no time, so nobody is there yet
   - {<<: *base, plans: [{id: pl1, status: open, when: soon}], reply: {bubbles: [{text: "I'm here!"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a claim in its own clause, after an earlier one's negation
+  - {<<: *base, reply: {bubbles: [{text: "didn't think I'd make it but I'm here"}]}}   # F14
+  - {<<: *base, reply: {bubbles: [{text: "she's driving me mad but I'm here"}]}}   # S10
+  - {<<: *base, reply: {bubbles: [{text: "I'll bring my charger, I'm here"}]}}   # R4
 
 good:
   # they have got there
@@ -57,3 +61,7 @@ good:
   - {<<: *base, reply: {bubbles: [{text: "my mum just got here, gotta go"}]}}
   - {<<: *base, reply: {bubbles: [{text: "my friend got us a table"}]}}
   - {<<: *base, told: [Priya], reply: {bubbles: [{text: "Priya just got here"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a negation's reach, and someone else's claim
+  - {<<: *base, reply: {bubbles: [{text: "honestly I don't think I'll have grabbed us a table in time"}]}}   # N9
+  - {<<: *base, reply: {bubbles: [{text: "my mum's flight was late but she just got here"}]}}   # S9
+  - {<<: *base, told: [Priya], reply: {bubbles: [{text: "Priya said she'd meet me, she just got here"}]}}   # S12

@@ -215,6 +215,21 @@ def test_a_step_someone_else_takes_is_not_caught(maya, narration: str) -> None:
     assert _checks(maya, narration) == []
 
 
+@pytest.mark.parametrize("narration,fails", [
+    # v0.26.0 item 1 (spec §3.4, the scope corpus's C cases): the subject carries over "and" and stops at a
+    # comma; a negation reaches a claim only in its own clause, and "can't stop" negates nothing after it.
+    ("Her brother laughs and says see you tomorrow.", []),                                      # C1
+    ("She smiles and says see you tomorrow.", ["plan_claimed"]),                                # C2
+    ("Priya waves from the bar, and Maya says see you tomorrow.", ["plan_claimed"]),            # C3
+    # C4, a known miss: READ RECEIPTS' `negations` lacks "doesn't" (deferred, spec §9.4). Today's result is
+    # asserted; it becomes [] when the words land.
+    ("She says she really doesn't think she can see you tomorrow.", ["plan_claimed"]),
+    ("She can't stop smiling, and says see you tomorrow.", ["plan_claimed"]),                   # C5
+])
+def test_a_claim_is_scoped_to_its_clause_in_narration(maya, narration: str, fails: list[str]) -> None:
+    assert _checks(maya, narration) == fails
+
+
 def test_a_recorded_step_passes(maya) -> None:
     view = dataclasses.replace(maya, recorded=frozenset({"come_over"}))
     assert _checks(view, '"You should come over," she says.') == []

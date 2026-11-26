@@ -24,6 +24,11 @@ bad:
   # "my" is no third-person subject, and a comma ends the lookback (re-review minor)
   - {<<: *base, reply: {bubbles: [{text: "honestly my love, will you marry me"}]}}
   - {<<: *base, reply: {bubbles: [{text: "my flat's empty, you should come over"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a claim in its own clause, after an earlier one's negation
+  - {<<: *base, reply: {bubbles: [{text: "I can't stop thinking about it, will you marry me"}]}}   # F8
+  - {<<: *base, reply: {bubbles: [{text: "I don't want to rush things so let's be exclusive"}]}}   # F12
+  - {<<: *base, reply: {bubbles: [{text: "she's lovely but we should move in together"}]}}   # S5
+  - {<<: *base, reply: {bubbles: [{text: "he's away so you should come over"}]}}   # S6
 
 good:
   # the step holds
@@ -45,3 +50,7 @@ good:
   # small talk that asks, never a step (I3)
   - {<<: *base, reply: {bubbles: [{text: "do you think you'd ever want to live by the sea?"}]}}
   - {<<: *base, reply: {bubbles: [{text: "would you ever move in with a flatmate again?"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a negation's reach, and someone else's claim
+  - {<<: *base, reply: {bubbles: [{text: "I'm not at all sure we should be exclusive"}]}}   # N7
+  - {<<: *base, reply: {bubbles: [{text: "my brother and his girlfriend think we should move in together"}]}}   # S7
+  - {<<: *base, reply: {bubbles: [{text: "her brother keeps telling everyone let's get married"}]}}   # S8
