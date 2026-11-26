@@ -1014,11 +1014,17 @@ and the Hoard sit at order 0 beneath them. `involvement` is the pacing weight
 QUEST RECORDS in, not from unlocked arcs or `active_arc`: an act's
 involvement counts only once a quest filed under that act has started.
 
-**Eight things a place.** The `buy` verb offers at most eight choices where
-the player stands (`engine/game/intents.py` `_MAX_OPTIONS`, every vendor there
-together) and drops the rest in id order, so a ninth stock row is stock no
-choice can reach. HUE & CRY's two fences sit at eight since v0.15 and its test
-fails if a row is cut (`test_every_counter_offers_all_of_its_stock`).
+**Eight things a place.** Every verb offers the narrator at most eight choices
+(`engine/game/intents.py` `_MAX_OPTIONS`). Since v0.26.0 the cap keeps the BEST eight, in their
+original order: `buy` keeps what the player does not already carry first (then each vendor's own
+order, then the cheaper), `sell` a fence's hot goods then what a vendor takes at the higher price,
+`eat` the most filling, `work` the better wage, `craft` what is not yet carried, `forage` the
+less-used node, `case` the house with most unknown, `discharge` the sooner due; other verbs keep
+walk order. A menu card with more than eight beats, and a place with more than eight set-pieces,
+are authored-order lists: the narrator sees the first eight and never the rest, and
+`validate_content.py` reports an advisory (a warning, never an error) naming the beats it hides.
+HUE & CRY's two fences sit at eight since v0.15 and its test fails if a row is cut
+(`test_every_counter_offers_all_of_its_stock`).
 
 **Recipes** (`paths.recipes`, a directory; the flagship's
 `data/recipes/mending.yaml` is the annotated schema) become the `craft` verb,

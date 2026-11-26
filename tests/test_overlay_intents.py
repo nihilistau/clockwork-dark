@@ -69,7 +69,7 @@ def _edible(n: int) -> list[str]:
     return sorted(i for i in inventory.load_items() if inventory.is_edible(i))[:n]
 
 
-def test_the_capped_catalogue_is_the_first_eight_uncapped_rows(flagship) -> None:
+def test_the_capped_catalogue_is_the_best_eight_uncapped_rows(flagship) -> None:
     from engine.game import intents
 
     state = _state()
@@ -78,7 +78,12 @@ def test_the_capped_catalogue_is_the_first_eight_uncapped_rows(flagship) -> None
     rows = intents.overlay_targets(state)["eat"]
     assert len(rows) >= 10
     verb = intents.find_verb(intents.legal_intents(state), "eat")
-    assert verb is not None and list(verb.options) == rows[:8]
+    assert verb is not None and len(verb.options) == 8
+    assert list(verb.options) == [r for r in rows if r in set(verb.options)]   # a subset, in order
+    kept = set(verb.options)
+    ranks = [intents._rank_of(r) for r in intents._eat_rows(state)]
+    worst_kept = max(intents._rank_of(r) for r in intents._eat_rows(state) if (r.target, r.label) in kept)
+    assert worst_kept <= sorted(ranks)[7]
 
 
 def test_a_ninth_sellable_thing_is_legal_from_the_overlay_with_its_own_label(flagship, monkeypatch) -> None:

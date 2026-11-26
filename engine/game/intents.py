@@ -66,7 +66,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional, Sequence
 
 from engine.game.state import GameState
 
@@ -78,6 +78,33 @@ logger = logging.getLogger(__name__)
 #: graph's out-degree is small by construction, and silently hiding a road is
 #: the same defect as never having had one.
 _MAX_OPTIONS = 8
+
+
+class OptionRow(NamedTuple):
+    """One uncapped option before the cap (spec 4.1). ``rank`` is a tuple (lower first), or a
+    zero-argument callable returning one when the key costs a lookup: it is called only when the
+    list is over the cap, so a list that fits pays nothing new. ``()`` means "walk position only"."""
+
+    target: str
+    label: str
+    rank: Any = ()
+
+
+def _rank_of(row: OptionRow) -> tuple:
+    rank = row.rank
+    return tuple(rank()) if callable(rank) else tuple(rank)
+
+
+def _capped(rows: Sequence[OptionRow]) -> tuple[tuple[str, str], ...]:
+    """At most ``_MAX_OPTIONS`` rows, as plain ``(target, label)`` pairs. At or under the cap: every
+    row, in order, unranked. Over it: the best ``_MAX_OPTIONS`` by ``(rank, walk position)``, in their
+    ORIGINAL order -- the cap chooses which survive and never reorders them."""
+    pairs = [(str(r[0]), str(r[1])) for r in rows]
+    if len(pairs) <= _MAX_OPTIONS:
+        return tuple(pairs)
+    keys = [(_rank_of(r), i) for i, r in enumerate(rows)]
+    keep = sorted(range(len(rows)), key=lambda i: keys[i])[:_MAX_OPTIONS]
+    return tuple(pairs[i] for i in sorted(keep))
 
 #: Difficulty bands a ``check`` intent may name. The model picks the band; the
 #: engine derives the DC and itemises every modifier (engine/game/checks.py).
@@ -229,24 +256,28 @@ def _rest(state: GameState) -> Optional[IntentVerb]:
     )
 
 
-def _eat_rows(state: GameState) -> list[tuple[str, str]]:
+def _eat_rows(state: GameState) -> list[OptionRow]:
     """Whatever in the pack the survival rules count as food, uncapped."""
     from engine.game import survival
 
     rules = survival.load_rules()
-    options: list[tuple[str, str]] = []
+    options: list[OptionRow] = []
     for entry in state.inventory:
         if entry.qty <= 0:
             continue
-        if survival.food_value(entry.id, list(entry.tags), rules):
-            options.append((entry.id, str(getattr(entry, "name", "") or entry.id)))
+        food = survival.food_value(entry.id, list(entry.tags), rules)
+        if food:
+            # Hunger is negative, so the most filling sorts first. A sort key only: it never reaches state.
+            options.append(OptionRow(
+                entry.id, str(getattr(entry, "name", "") or entry.id),
+                rank=(float(food.get("hunger") or 0),)))
     return options
 
 
 def _eat(state: GameState) -> Optional[IntentVerb]:
-    """The narrator's ``eat``: the first eight of ``_eat_rows``."""
+    """The narrator's ``eat``: the best eight of ``_eat_rows`` (the most filling)."""
     options = _eat_rows(state)
-    return IntentVerb("eat", tuple(options[:_MAX_OPTIONS])) if options else None
+    return IntentVerb("eat", _capped(options)) if options else None
 
 
 def _check(state: GameState) -> Optional[IntentVerb]:
@@ -265,12 +296,12 @@ def _check(state: GameState) -> Optional[IntentVerb]:
         return None
     return IntentVerb(
         "check",
-        tuple((s, s) for s in skills[:_MAX_OPTIONS]),
+        _capped([OptionRow(s, s) for s in skills]),
         extra={"difficulty": DIFFICULTY_BANDS},
     )
 
 
-def _buy_rows(state: GameState) -> list[tuple[str, str]]:
+def _buy_rows(state: GameState) -> list[OptionRow]:
     """
     What a vendor standing here will sell, that the player can afford, uncapped.
 
@@ -285,29 +316,34 @@ def _buy_rows(state: GameState) -> list[tuple[str, str]]:
         logger.debug("[intents] No trade module: %s", exc)
         return []
 
-    options: list[tuple[str, str]] = []
+    from engine.game import inventory
+
+    options: list[OptionRow] = []
     for npc_id in trade.vendors_at(state.location_id, state=state):
         listing = trade.browse(state, npc_id)
         if not listing.get("ok"):
             continue
         vendor_name = str(listing.get("vendor") or npc_id)
+        nth = 0
         for row in listing.get("sells") or []:
             if not row.get("affordable"):
                 continue
-            options.append(
-                (
-                    f"{npc_id}/{row['item_id']}",
-                    f"{row.get('name') or row['item_id']} from {vendor_name}, "
-                    + trade.currency_label(int(row.get("price") or 0)),
-                )
-            )
+            item_id, price = str(row["item_id"]), int(row.get("price") or 0)
+            options.append(OptionRow(
+                f"{npc_id}/{item_id}",
+                f"{row.get('name') or item_id} from {vendor_name}, " + trade.currency_label(price),
+                # Not already carried first, then each vendor's own order, then the cheaper.
+                rank=lambda item_id=item_id, nth=nth, price=price: (
+                    1 if inventory.holds(state, item_id) else 0, nth, price),
+            ))
+            nth += 1
     return options
 
 
 def _buy(state: GameState) -> Optional[IntentVerb]:
-    """The narrator's ``buy``: the first eight of ``_buy_rows``."""
+    """The narrator's ``buy``: the best eight of ``_buy_rows``."""
     options = _buy_rows(state)
-    return IntentVerb("buy", tuple(options[:_MAX_OPTIONS])) if options else None
+    return IntentVerb("buy", _capped(options)) if options else None
 
 
 def _flag(state: GameState) -> Optional[IntentVerb]:
@@ -329,7 +365,7 @@ def _flag(state: GameState) -> Optional[IntentVerb]:
 
     pending = [f for f in allowed if not state.flags.get(f)]
     return (
-        IntentVerb("flag", tuple((f, f) for f in pending[:_MAX_OPTIONS]))
+        IntentVerb("flag", _capped([OptionRow(f, f) for f in pending]))
         if pending
         else None
     )
@@ -403,7 +439,7 @@ def _challenge(state: GameState) -> Optional[IntentVerb]:
         for o in (step.options or [])
         if o.get("id")
     )
-    return IntentVerb("challenge", targets[:_MAX_OPTIONS])
+    return IntentVerb("challenge", _capped([OptionRow(*t) for t in targets]))
 
 
 def _set_piece(state: GameState) -> Optional[IntentVerb]:
@@ -431,10 +467,10 @@ def _set_piece(state: GameState) -> Optional[IntentVerb]:
         for p in rows
         if p.get("id")
     )
-    return IntentVerb("set_piece", targets[:_MAX_OPTIONS]) if targets else None
+    return IntentVerb("set_piece", _capped([OptionRow(*t) for t in targets])) if targets else None
 
 
-def _work_rows(state: GameState) -> list[tuple[str, str]]:
+def _work_rows(state: GameState) -> list[OptionRow]:
     """
     Shifts that can be worked here, now, uncapped.
 
@@ -450,16 +486,17 @@ def _work_rows(state: GameState) -> list[tuple[str, str]]:
         _absent("labour", exc)
         return []
     return [
-        (str(j.get("id")), str(j.get("name") or j.get("id")))
+        OptionRow(str(j.get("id")), str(j.get("name") or j.get("id")),
+                  rank=(-int(j.get("expected_wage") or 0),))
         for j in rows
         if j.get("id")
     ]
 
 
 def _work(state: GameState) -> Optional[IntentVerb]:
-    """The narrator's ``work``: the first eight of ``_work_rows``."""
-    targets = tuple(_work_rows(state))
-    return IntentVerb("work", targets[:_MAX_OPTIONS]) if targets else None
+    """The narrator's ``work``: the best eight of ``_work_rows`` (the better wage)."""
+    rows = _work_rows(state)
+    return IntentVerb("work", _capped(rows)) if rows else None
 
 
 def _forage(state: GameState) -> Optional[IntentVerb]:
@@ -473,21 +510,22 @@ def _forage(state: GameState) -> Optional[IntentVerb]:
     except Exception as exc:  # noqa: BLE001 -- a story with no forage table
         _absent("foraging", exc)
         return None
-    targets = tuple(
-        (str(n.get("id")), str(n.get("name") or n.get("id")))
+    targets = [
+        OptionRow(str(n.get("id")), str(n.get("name") or n.get("id")),
+                  rank=lambda nid=str(n.get("id")): (foraging.node_uses(state, nid),))
         for n in (nodes or [])
         if n.get("id")
-    )
+    ]
     # NO NODES MEANS NO VERB, even though the location's TAGS admit foraging.
     # `forageable()` answers from tags alone, and the node pool is dealt out
     # per save -- so a tag-only check offers a verb whose skill can only ever
     # answer "you find no ground here worth working". A verb that is guaranteed
     # to refuse is worse than an absent one: it spends an option slot, an enum
     # token in every prompt, and a turn.
-    return IntentVerb("forage", targets[:_MAX_OPTIONS]) if targets else None
+    return IntentVerb("forage", _capped(targets)) if targets else None
 
 
-def _craft_rows(state: GameState) -> list[tuple[str, str]]:
+def _craft_rows(state: GameState) -> list[OptionRow]:
     """
     Recipes the player could attempt right here, right now, uncapped.
 
@@ -505,13 +543,22 @@ def _craft_rows(state: GameState) -> list[tuple[str, str]]:
     except Exception as exc:  # noqa: BLE001 -- a story with no recipes
         _absent("crafting", exc)
         return []
-    return [(recipe_id, name) for recipe_id, name in rows if recipe_id]
+    from engine.game import inventory
+
+    recipes = mechanics._load_recipes()
+
+    def carried(recipe_id: str) -> tuple:
+        output = (recipes.get(recipe_id) or {}).get("output") or {}
+        return (1 if output.get("id") and inventory.holds(state, str(output["id"])) else 0,)
+
+    return [OptionRow(recipe_id, name, rank=lambda r=recipe_id: carried(r))
+            for recipe_id, name in rows if recipe_id]
 
 
 def _craft(state: GameState) -> Optional[IntentVerb]:
-    """The narrator's ``craft``: the first eight of ``_craft_rows``."""
-    targets = tuple(_craft_rows(state))
-    return IntentVerb("craft", targets[:_MAX_OPTIONS]) if targets else None
+    """The narrator's ``craft``: the best eight of ``_craft_rows`` (what is not yet carried)."""
+    rows = _craft_rows(state)
+    return IntentVerb("craft", _capped(rows)) if rows else None
 
 
 def _case(state: GameState) -> Optional[IntentVerb]:
@@ -532,15 +579,16 @@ def _case(state: GameState) -> Optional[IntentVerb]:
         if not premises.declared() or law.in_custody(state):
             return None
         here = premises.at(state, state.location_id)
-        targets = tuple(
-            (str(p["id"]), f"watch {p.get('name') or 'the house'}")
-            for p in here
-            if premises.unknown_ids(state, str(p["id"]))
-        )
+        targets = []
+        for p in here:
+            unknown = premises.unknown_ids(state, str(p["id"]))
+            if unknown:
+                targets.append(OptionRow(
+                    str(p["id"]), f"watch {p.get('name') or 'the house'}", rank=(-len(unknown),)))
     except Exception as exc:  # noqa: BLE001 -- a broken premises tree must not kill the turn
         _absent("premises", exc)
         return None
-    return IntentVerb("case", targets[:_MAX_OPTIONS]) if targets else None
+    return IntentVerb("case", _capped(targets)) if targets else None
 
 
 def _burgle(state: GameState) -> Optional[IntentVerb]:
@@ -559,15 +607,16 @@ def _burgle(state: GameState) -> Optional[IntentVerb]:
         if not jobs.declared() or law.in_custody(state):
             return None
         taken = set(jobs.robbed(state))
-        targets = tuple(
-            (str(p["id"]), f"burgle {p.get('name') or 'the house'}")
+        targets = [
+            OptionRow(str(p["id"]), f"burgle {p.get('name') or 'the house'}",
+                      rank=lambda pid=str(p["id"]): (len(premises.unknown_ids(state, pid)),))
             for p in premises.at(state, state.location_id)
             if str(p["id"]) not in taken
-        )
+        ]
     except Exception as exc:  # noqa: BLE001 -- a broken jobs file must not kill the turn
         _absent("jobs", exc)
         return None
-    return IntentVerb("burgle", targets[:_MAX_OPTIONS]) if targets else None
+    return IntentVerb("burgle", _capped(targets)) if targets else None
 
 
 def _job_open(state: GameState) -> bool:
@@ -595,7 +644,7 @@ def _flashback(state: GameState) -> Optional[IntentVerb]:
     except Exception as exc:  # noqa: BLE001 -- a broken jobs file must not kill the turn
         _absent("jobs", exc)
         options = ()
-    return IntentVerb("flashback", options[:_MAX_OPTIONS]) if options else None
+    return IntentVerb("flashback", _capped([OptionRow(*o) for o in options])) if options else None
 
 
 def _job_verbs(state: GameState) -> tuple[IntentVerb, ...]:
@@ -616,7 +665,7 @@ def _job_verbs(state: GameState) -> tuple[IntentVerb, ...]:
     except Exception as exc:  # noqa: BLE001 -- a broken jobs file must not kill the turn
         _absent("jobs", exc)
         options = ()
-    verbs = [IntentVerb("job", options[:_MAX_OPTIONS])] if options else []
+    verbs = [IntentVerb("job", _capped([OptionRow(*o) for o in options]))] if options else []
     flashback = _flashback(state)
     if flashback is not None:
         verbs.append(flashback)
@@ -644,7 +693,7 @@ def _lift(state: GameState) -> Optional[IntentVerb]:
     except Exception as exc:  # noqa: BLE001 -- a broken thievery file must not kill the turn
         _absent("thievery", exc)
         return None
-    return IntentVerb("lift", targets[:_MAX_OPTIONS]) if targets else None
+    return IntentVerb("lift", _capped([OptionRow(*t) for t in targets])) if targets else None
 
 
 def _guise(state: GameState) -> Optional[IntentVerb]:
@@ -679,7 +728,7 @@ def _guise(state: GameState) -> Optional[IntentVerb]:
     except Exception as exc:  # noqa: BLE001 -- a broken law file must not kill the turn
         _absent("law", exc)
         return None
-    return IntentVerb("guise", tuple(targets[:_MAX_OPTIONS])) if targets else None
+    return IntentVerb("guise", _capped([OptionRow(*t) for t in targets])) if targets else None
 
 
 def _pay_fine(state: GameState) -> Optional[IntentVerb]:
@@ -703,7 +752,7 @@ def _serve(state: GameState) -> Optional[IntentVerb]:
     return IntentVerb("serve") if law.in_custody(state) else None
 
 
-def _sell_rows(state: GameState) -> list[tuple[str, str]]:
+def _sell_rows(state: GameState) -> list[OptionRow]:
     """
     What the player is carrying that someone here will actually buy, uncapped:
     every vendor, every carried thing, in the order the narrator's eight are cut from.
@@ -721,7 +770,7 @@ def _sell_rows(state: GameState) -> list[tuple[str, str]]:
         _absent("vendors", exc)
         return []
 
-    targets: list[tuple[str, str]] = []
+    targets: list[OptionRow] = []
     for npc_id in vendors:
         try:
             if trade.refusal_to_buy(state, npc_id):
@@ -750,14 +799,18 @@ def _sell_rows(state: GameState) -> list[tuple[str, str]]:
             )
             if hot:
                 label += " (hot)"
-            targets.append((f"{npc_id}/{item.id}", label))
+            ok = isinstance(quote, dict) and bool(quote.get("ok"))
+            # A fence's hot goods first, then what a vendor will take, then what it will refuse;
+            # within a tier the higher price.
+            tier = 0 if (ok and hot and quote.get("fence")) else 1 if ok else 2
+            targets.append(OptionRow(f"{npc_id}/{item.id}", label, rank=(tier, -int(price or 0))))
     return targets
 
 
 def _sell(state: GameState) -> Optional[IntentVerb]:
-    """The narrator's ``sell``: the first eight of ``_sell_rows`` -- the eight the old loop broke at."""
+    """The narrator's ``sell``: the best eight of ``_sell_rows`` (tier, then the higher price)."""
     targets = _sell_rows(state)
-    return IntentVerb("sell", tuple(targets[:_MAX_OPTIONS])) if targets else None
+    return IntentVerb("sell", _capped(targets)) if targets else None
 
 
 def _bargain(state: GameState) -> Optional[IntentVerb]:
@@ -769,12 +822,12 @@ def _bargain(state: GameState) -> Optional[IntentVerb]:
     except Exception as exc:  # noqa: BLE001 -- a story with no threads
         _absent("threads", exc)
         return None
-    targets = tuple(
-        (str(t.get("id")), str(t.get("title") or t.get("id")))
+    targets = [
+        OptionRow(str(t.get("id")), str(t.get("title") or t.get("id")))
         for t in (rows or [])
         if t.get("id")
-    )
-    return IntentVerb("bargain", targets[:_MAX_OPTIONS]) if targets else None
+    ]
+    return IntentVerb("bargain", _capped(targets)) if targets else None
 
 
 def _discharge(state: GameState) -> Optional[IntentVerb]:
@@ -792,13 +845,14 @@ def _discharge(state: GameState) -> Optional[IntentVerb]:
         _absent("active threads", exc)
         return None
     targets = tuple(
-        (str(t.get("id")), str(t.get("title") or t.get("id")))
+        OptionRow(str(t.get("id")), str(t.get("title") or t.get("id")),
+                  rank=(t.get("due_day") is None, int(t.get("due_day") or 0)))
         for t in (rows or [])
         # A contract whose terms cannot be met now (a bribe with an empty
         # purse) is not offered as settleable: the refusal would be certain.
         if isinstance(t, dict) and t.get("id") and threads.can_discharge(state, t)
     )
-    return IntentVerb("discharge", targets[:_MAX_OPTIONS]) if targets else None
+    return IntentVerb("discharge", _capped(targets)) if targets else None
 
 
 def _card_open(state: GameState) -> bool:
@@ -829,10 +883,7 @@ def _card(state: GameState) -> Optional[IntentVerb]:
         return None
     if not rows:
         return None
-    targets = tuple(
-        (str(r["id"]), str(r.get("text") or r["id"]))
-        for r in rows[:_MAX_OPTIONS]
-    )
+    targets = _capped([OptionRow(str(r["id"]), str(r.get("text") or r["id"])) for r in rows])
     return IntentVerb("card", targets) if targets else None
 
 
@@ -957,7 +1008,7 @@ def overlay_targets(state: GameState) -> dict[str, list[tuple[str, str]]]:
     out: dict[str, list[tuple[str, str]]] = {}
     for action in sorted(OVERLAY_ACTIONS):
         try:
-            out[action] = list(_OVERLAY_ROWS[action](state))
+            out[action] = [(str(row[0]), str(row[1])) for row in _OVERLAY_ROWS[action](state)]
         except Exception as exc:  # noqa: BLE001 -- one verb must not cost the list
             logger.debug("[intents] No overlay rows for %s: %s", action, exc)
             out[action] = []

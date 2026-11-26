@@ -674,6 +674,7 @@ class StoryValidator:
         self.check_law_effects()
         self.check_death_rules()
         self.check_set_pieces()
+        self.check_option_overflow()
         self.check_truncated_content()
         self.check_procgen_templates()
         self.check_agents()
@@ -3016,6 +3017,38 @@ class StoryValidator:
 
     # -- set-pieces --------------------------------------------------------
 
+    def check_option_overflow(self) -> list[str]:
+        """
+        ADVISORIES (never errors): a menu card of more than eight beats, and a place with more
+        than eight set-pieces, show the narrator only the first eight in authored order.
+        """
+        from engine.game import intents
+
+        advisories: list[str] = []
+        for path in _yaml_files(self._dir("decks")):
+            data = _read_yaml(path)
+            if not isinstance(data, dict):
+                continue
+            deck_id = str(data.get("id") or path.stem)
+            for line in option_overflow_for_cards(deck_id, data.get("cards") or []):
+                advisories.append(line)
+                self._add(self._rel(path), deck_id, line, severity="warning")
+        per_place: dict[str, int] = {}
+        directory = self._dir("challenges")
+        for path in _yaml_files(directory) if directory is not None else []:
+            doc = _read_yaml(path)
+            for raw in (doc.get("set_pieces") or []) if isinstance(doc, dict) else []:
+                if isinstance(raw, dict) and raw.get("location_id"):
+                    place = str(raw["location_id"])
+                    per_place[place] = per_place.get(place, 0) + 1
+        for place, count in sorted(per_place.items()):
+            if count > intents._MAX_OPTIONS:
+                line = (f"{place}: {count} set-pieces stand here; the narrator sees at most "
+                        f"{intents._MAX_OPTIONS} (ranked by id)")
+                advisories.append(line)
+                self._add("challenges", place, line, severity="warning")
+        return advisories
+
     def check_set_pieces(self) -> None:
         """
         ``paths.challenges`` (v0.17): each set-piece has an id, stands at a
@@ -3327,6 +3360,28 @@ class StoryValidator:
 # Reusable single-block checks. These take explicit data so negative-control
 # tests (and authoring tools) can feed them broken inputs without a manifest.
 # ---------------------------------------------------------------------------
+
+
+def option_overflow_for_cards(deck_id: str, cards: Iterable[Any]) -> list[str]:
+    """
+    Advisories for menu cards with more beats than the narrator can be shown (item 2).
+
+    ``intents._MAX_OPTIONS`` caps every verb's options, and a menu card's answers keep
+    authored order, so the beats past the eighth are never offered.
+    """
+    from engine.content import deck as deck_module
+    from engine.game import intents
+
+    out: list[str] = []
+    for card in cards:
+        if not isinstance(card, dict) or deck_module.MENU_TAG not in (card.get("tags") or []):
+            continue
+        beats = [str((b or {}).get("id") or "-") for b in (card.get("beats") or []) if isinstance(b, dict)]
+        if len(beats) > intents._MAX_OPTIONS:
+            hidden = ", ".join(beats[intents._MAX_OPTIONS:])
+            out.append(f"{deck_id}/{card.get('id')}: a menu of {len(beats)} beats; the narrator sees the "
+                       f"first eight in authored order and never {hidden}")
+    return out
 
 
 def check_economy_data(

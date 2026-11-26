@@ -39,7 +39,13 @@ def test_the_recorder_refuses_a_dirty_tree() -> None:
 
 #: Entries that v0.26.0 moves on purpose, each with its reason (spec §4.4: only an entry whose
 #: `counts` show a verb over eight may appear here, with its before and after eight). Empty at T0.
-SANCTIONED_ENTRIES: dict[str, str] = {}
+_ITEM_2 = ("item 2: neon-city's `buy` keeps its best eight under the cap (the stock the player does not carry "
+           "first) where v0.25.0 kept the first eight in id order: `rain_shell` falls out of the eight, "
+           "`sump_coffee` comes in; every count and every other verb is unchanged")
+SANCTIONED_ENTRIES: dict[str, str] = {
+    "opening/neon-city/1234": _ITEM_2,
+    **{f"run/neon-city/{i}": _ITEM_2 for i in range(20)},
+}
 
 
 def test_the_v0250_recording_exists_or_is_made_now() -> None:
@@ -60,6 +66,11 @@ def _same(key: str, now: dict, then: dict) -> None:
     """A catalogue entry equals its recording, or is sanctioned -- and only an over-cap one may be."""
     if key in SANCTIONED_ENTRIES:
         assert then["over"], f"{key} is sanctioned but was not over the cap at v0.25.0"
+        # Only the over-cap verb's eight moves: the counts, the verbs and each list's length stand.
+        assert now["counts"] == then["counts"], key
+        assert set(now["over"]) == set(then["over"]), key
+        for verb, lists in now["over"].items():
+            assert [len(x) for x in lists] == [len(x) for x in then["over"][verb]] == [8] * len(lists), (key, verb)
         return
     assert now == then, key
 

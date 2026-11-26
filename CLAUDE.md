@@ -359,13 +359,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   hidden path, known from the start) lifts the row on turn one, so it masks
   nothing; `check_spoilers` (`engine/games/validation.py`) refuses an
   unknown place but gives no warning for a known, non-secret one.
-- Every intent verb shows at most eight options (`intents._MAX_OPTIONS`).
-  `buy` cuts stock in id order and `sell` in inventory order, so a counter
-  with more than eight rows, or a pack with more than eight saleable
-  things, hides the rest. HUE & CRY's counters are held to eight by
-  `test_every_counter_offers_all_of_its_stock`; nothing guards other
-  stories, the validator gives no advisory, and a thief carrying bench
-  makings can crowd loot out of Marrow's `sell` list.
+- Every intent verb still shows the narrator at most eight options (`intents._MAX_OPTIONS`),
+  but since v0.26.0 T2 over the cap the BEST eight survive (`intents._capped`, ranked per verb:
+  `buy` the uncarried first, `sell` a fence's hot goods then the higher price, `eat` the most
+  filling, `work` the better wage, and so on), in their original order. The authored-order verbs
+  (a menu card's beats, a place's set-pieces) keep the first eight and the validator advises
+  (`validation.check_option_overflow`). The overlays are uncapped. HUE & CRY's counters are held
+  to eight by `test_every_counter_offers_all_of_its_stock`.
 - Some of the reveal's and the alibi's flags still wait for endings:
   `wrongly_accused_<suspect>` and `alibi_proven` are read by nothing but the
   desk, interrogation and (since v0.17 T6) confrontation decks' own gates. (Since v0.17 T5 Cleared and A
