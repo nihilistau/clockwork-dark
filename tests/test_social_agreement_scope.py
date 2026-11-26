@@ -37,6 +37,9 @@ def corpus_phrases(receipts_active, monkeypatch):
         node = tables[name]
         for key in path[:-1]:
             node = node[key]
+        for phrase in extra:   # review minor 4: the overlay must not outlive the shipped phrase
+            assert phrase not in node[path[-1]], (
+                f"{name}.yaml now ships {phrase!r}: remove its EXTRA_PHRASES row")
         node[path[-1]] = list(node[path[-1]]) + extra
     monkeypatch.setattr(social, "data", lambda name: tables[name] if name in tables else real(name))
 
@@ -93,3 +96,30 @@ def test_the_before_recording_is_the_window(receipts_active) -> None:
     assert sum(1 for r in CORPUS["texter"] if r["id"].startswith("N") and r["check"] in BEFORE[r["id"]]) == 14
     missed = [r["id"] for r in CORPUS["texter"] if r["id"].startswith("F") and r["check"] not in BEFORE[r["id"]]]
     assert set(missed) == {"F2", "F3", "F4", "F5", "F6", "F7", "F10", "F16"}, missed
+
+
+#: Fix round 1 (review minors 1 and 2): a clock time is no clause break, and `commitment_claimed`'s parts
+#: break where every other site's clauses do (a dash, a colon), each pair (check, text, fails its check?).
+BOUNDARY_ROWS = [
+    ("plan_claimed", "I don't think at 7:30 I can see you tonight", False),
+    ("plan_claimed", "I really don't think I can see you at 7:30 tonight, sorry", False),
+    ("commitment_claimed", "I can't — let's move in together", True),
+    ("commitment_claimed", "I can't - let's move in together", True),
+    ("commitment_claimed", "I can't: let's move in together", True),
+    ("commitment_claimed", "honestly my love, will you marry me", True),
+    ("commitment_claimed", "I'm not at all sure we should be exclusive", False),
+]
+
+
+@pytest.mark.parametrize("check,text,fails", BOUNDARY_ROWS, ids=lambda v: v if isinstance(v, str) else None)
+def test_a_clause_boundary_is_read_the_same_at_every_site(receipts_active, check: str, text: str,
+                                                          fails: bool) -> None:
+    row = {"check": check, "text": text}
+    assert (check in _failing(row)) is fails, (text, _failing(row))
+
+
+def test_a_clock_time_is_not_a_break(receipts_active) -> None:
+    from engine.social import agreement
+
+    assert agreement._Clause("see you at 7:30 tonight").breaks == ()
+    assert agreement._Clause("not tonight: see you tomorrow").breaks == (2,)

@@ -39,13 +39,18 @@ whole account):
   negations N 0/14 -> 14/14, earlier-clause negations F 10/18 -> 18/18,
   third parties S 5/10 -> 10/10, `my <word>` R 3/4 -> 4/4, scene prose C/T
   16/18 -> 17/18 (C4 is the known miss: READ RECEIPTS' `negations` lacks
-  "doesn't"), the player's words P 2/4 -> 4/4;
+  "doesn't"), the player's words P 2/4 -> 4/4 (P3/P4 under the test's
+  phrase overlay);
 - the per-check fixtures: 85/85 bad and 109/109 good before and after;
 - `scripts/simulate_social.py --voice corpus` (6 sessions, 2 seeds,
   attentive, 15 s), per 1,000 replies: agreement failures 527.8 -> 440.4,
   correction retries 387.6 -> 328.0, dropped bubbles 0 -> 0, fallbacks
   140.2 -> 112.4;
 - the default voice's report: byte-identical (0 agreement failures).
+
+A known limit of the nearest-person-word rule (review, fix round 1): an
+object possessive reads as the subject, so "She smiles at her sister and
+says see you tomorrow" is skipped as the sister's claim.
 """
 
 from __future__ import annotations
@@ -154,8 +159,9 @@ RELATION_WORDS: frozenset[str] = frozenset({
     "ex", "cousin", "aunt", "uncle", "gran", "grandma", "grandad", "nan", "partner", "husband", "wife",
     "boyfriend", "girlfriend", "neighbour", "neighbor", "colleague", "coworker"})
 
-#: A clause boundary inside a sentence, in the raw text (before `_norm` turns marks into spaces).
-_PART = re.compile(r"[,;:]|\s[-–—]+\s|[–—]")
+#: A clause boundary inside a sentence, in the raw text (before `_norm` turns marks into spaces): a comma, a
+#: semicolon, a colon that is not inside a clock time ("7:30"), a spaced dash, an en or em dash.
+_PART = re.compile(r"[,;]|(?<!\d):(?!\d)|\s[-–—]+\s|[–—]")
 
 
 class _Clause(str):
@@ -1134,8 +1140,9 @@ def _step_claim(text: str, phrases: tuple[str, ...], view: Optional[AgreementVie
     """The first of ``phrases`` said in ``text`` -- asked counts -- neither negated nor with a third-person
     subject in the words before it."""
     negations = _phrases("negations")
-    # A comma or semicolon ends the lookback: "honestly my love, will you marry me" is asked of them.
-    parts = [_norm(p) for c in _CLAUSE.findall(str(text).translate(_APOSTROPHES)) for p in re.split(r"[,;]", c)]
+    # Every clause is asked (a question counts here) and breaks where the scanner's do (`_Clause`: a comma, a
+    # semicolon, a colon, a dash): "honestly my love, will you marry me" is asked of them.
+    parts = [_Clause(c) for c in _CLAUSE.findall(str(text).translate(_APOSTROPHES))]
     for clause in (p for p in parts if p):
         for phrase in phrases:
             if any(not _negated(clause, m.start(), negations) and not _third_party(clause, m.start(), view)
