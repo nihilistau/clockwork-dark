@@ -266,11 +266,17 @@ is often running at the same moment elsewhere. Under `--dist loadgroup`
 the controller's scheduler is `tests/tier_plugin.py::HeavyFirstScheduling`
 (v0.26.0, through `pytest_xdist_make_scheduler`): xdist's own `loadgroup`
 (the same units, groups and two-test prefetch), except that the units
-`HEAVY_UNITS` weighs are dealt first, longest first, one per worker, and a
-worker never holds two pending heavy units -- while it holds one it takes
-the first light unit in the queue, and when it is done the longest heavy
-unit left. Any other `--dist`, and a serial run, keep xdist's scheduler;
-`tests/test_heavy_scheduler.py` proves the dealing on fake nodes.
+`HEAVY_UNITS` weighs are dealt first, longest first, one per worker, and
+while light work lasts a worker never holds two pending heavy units --
+while it holds one it takes the first light unit in the queue, and when it
+is done the longest heavy unit left. With no light unit left the rule
+yields: an xdist worker runs a test only once another index or its
+shutdown is queued behind it, so a worker holding one pending test is
+always given the next unit, or the run would hang. A crashed worker's
+heavy units go back ahead of the light work. Any other `--dist`, a serial
+run, and an xdist minor the scheduler was not checked against
+(`XDIST_CHECKED`) keep xdist's scheduler; `tests/test_heavy_scheduler.py`
+proves the dealing on fake workers that obey that rule.
 
 **Module state is classified.** One process serves many sessions on threads
 (hosted mode), so a new module-level global or class instance, class-level
