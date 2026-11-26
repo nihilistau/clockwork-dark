@@ -49,6 +49,31 @@ def phase_marks(user: str | None, phase: str) -> str:
     """A phase's ``-m`` expression, with a user's own ``-m`` joined by ``and``."""
     own = {"parallel": PARALLEL_MARKS, "serial": f"({SERIAL_MARKS})"}[phase]
     return f"({user}) and {own}" if user else own
+
+
+#: Units measured over 50 s in the v0.24.0 release run, weighted in whole minutes (spec §10.1). A key
+#: is a node id (a test in no xdist group) or `<file>::<fixture>` (a module-fixture group's name, as
+#: `tier_plugin.xdist_groups` names it). A weight changes no tier, timeout or selection: it only tells
+#: `HeavyFirstScheduling` what to deal first. Add a unit when `run_tests.py full` lists it.
+HEAVY_UNITS: dict[str, int] = {
+    "tests/test_social_save_size.py::test_a_day_180_save_stays_under_its_bound[attentive]": 35,
+    "tests/test_social_save_size.py::test_a_day_180_save_stays_under_its_bound[bachelor]": 31,
+    "tests/test_social_turn_cost.py::test_a_world_turn_at_day_60_costs_little_and_moves_nothing": 14,
+    "tests/test_social_save_size.py::test_a_day_180_save_stays_under_its_bound[devoted]": 12,
+    "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[6.0]": 6,
+    "tests/test_simulate_thief.py::measured_living": 6,
+    "tests/test_simulate_social.py::test_a_dead_model_server_progresses_slowly": 5,
+    "tests/test_social_commit_scope.py::test_every_commit_rolled_back_after_its_writes_leaves_the_whole_state_unchanged": 5,
+    "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[15.0]": 4,
+    "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[30.0]": 4,
+    "tests/test_simulate_thief.py::measured_collisions": 3,
+    "tests/test_hue_and_cry.py::measured_living": 3,
+    "tests/test_hue_and_cry.py::measured_law": 2,
+    "tests/test_hue_and_cry.py::measured_agendas": 2,
+    "tests/test_hue_and_cry.py::measured_scrounge": 1,
+    "tests/test_hue_and_cry.py::measured_acts": 1,
+}
+
 FULL_ENV = "CLOCKWORK_FULL_SUITE"
 _INTERPRETERS = ("python", "pythonw", "gunicorn", "pytest")
 

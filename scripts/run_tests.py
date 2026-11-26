@@ -83,7 +83,7 @@ if str(ROOT) not in sys.path:  # run as a script, sys.path[0] is scripts/
     sys.path.insert(0, str(ROOT))
 
 from tests.process_jobs import CREATE_SUSPENDED, Job  # noqa: E402  (the shared Windows Job Object)
-from tests.tiers import FAST_MARKS, phase_marks  # noqa: E402  (the hybrid's -m expressions, defined once)
+from tests.tiers import FAST_MARKS, HEAVY_UNITS, phase_marks  # noqa: E402  (the hybrid's -m expressions, defined once)
 
 EXIT_LIMIT = 124  # what `timeout(1)` returns: the run hit its wall-clock limit
 _SEQ = itertools.count()  # two calls in one microsecond still differ
@@ -110,6 +110,13 @@ MAX_RERUN = 40
 STORAGE_MARK = "STORAGE CHECK FAILED"
 #: The serial session's own storage failure (tests/conftest.py::assert_storage_unchanged).
 STORAGE_SERIAL_MARK = "the suite changed the owner's real storage"
+
+#: ``--durations`` for every run, and for ``full`` (v0.26.0 T3, spec §10.1): the heavy-unit advisory
+#: reads only what ``--durations`` prints, so ``full`` prints more.
+DURATIONS = 25
+FULL_DURATIONS = 50
+#: Seconds over which a ``--durations`` line whose unit ``HEAVY_UNITS`` does not weigh is advised.
+ADVISORY_SECONDS = 120.0
 
 #: How long a stopped pytest is given for its teardowns (SIGINT on POSIX).
 _GRACE_SECONDS = 30
@@ -208,9 +215,9 @@ class Phase:
         self.seconds = 0.0
 
 
-def _base_argv(basetemp: Path) -> list[str]:
+def _base_argv(basetemp: Path, durations: int = DURATIONS) -> list[str]:
     return [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-            f"--basetemp={basetemp}", "--durations=25"]
+            f"--basetemp={basetemp}", f"--durations={durations}"]
 
 
 def build_phases(args: argparse.Namespace) -> list[Phase]:
@@ -231,7 +238,8 @@ def build_phases(args: argparse.Namespace) -> list[Phase]:
         phases = []
         for name in ("parallel", "serial"):
             basetemp = basetemp_for(f"{args.label}-{name}")
-            argv = _base_argv(basetemp) + ["--full", "-m", phase_marks(user, name)]
+            durations = FULL_DURATIONS if args.cmd == "full" else DURATIONS
+            argv = _base_argv(basetemp, durations) + ["--full", "-m", phase_marks(user, name)]
             if name == "parallel":
                 argv += ["-n", str(workers), "--dist", "loadgroup"]
             phases.append(Phase(name, argv + rest, basetemp, basetemp.with_name(basetemp.name + ".log")))
@@ -402,6 +410,48 @@ def failed_ids(text: str) -> list[str]:
     return out
 
 
+def _durations(text: str) -> tuple[int, list[tuple[float, str, str]]]:
+    """The LAST ``slowest N durations`` block of a log: ``(N, [(seconds, when, nodeid), ...])``.
+    A node id keeps xdist's ``@group`` suffix, which names its unit."""
+    lines = text.splitlines()
+    heads = [i for i, line in enumerate(lines) if line.startswith("=") and "slowest" in line and "durations" in line]
+    if not heads:
+        return 0, []
+    words = lines[heads[-1]].strip("= ").split()
+    count = int(words[1]) if len(words) > 1 and words[1].isdigit() else 0
+    rows: list[tuple[float, str, str]] = []
+    for line in lines[heads[-1] + 1:]:
+        parts = line.split(None, 2)
+        if len(parts) < 3 or not parts[0].endswith("s") or parts[1] not in ("setup", "call", "teardown"):
+            if line.startswith("=") or (rows and not line.strip()):
+                break
+            continue
+        try:
+            seconds = float(parts[0][:-1])
+        except ValueError:
+            break
+        rows.append((seconds, parts[1], parts[2].strip()))
+    return count, rows
+
+
+def unlisted_heavy(text: str, heavy: dict[str, int] | None = None) -> tuple[int, list[str]]:
+    """The advisory (v0.26.0 T3, spec §10.1): each ``--durations`` line over ``ADVISORY_SECONDS``
+    whose node id (``@group`` dropped) and whose group (a ``<file>::<fixture>`` setup's unit) are
+    both missing from ``HEAVY_UNITS``. A printed line, never a failure: timings move with the machine."""
+    heavy = HEAVY_UNITS if heavy is None else heavy
+    count, rows = _durations(text)
+    out: list[str] = []
+    for seconds, when, nodeid in rows:
+        at = nodeid.rfind("@")
+        bare, group = (nodeid[:at], nodeid[at + 1:]) if at > nodeid.rfind("]") else (nodeid, "")
+        if seconds <= ADVISORY_SECONDS or bare in heavy or (group and group in heavy):
+            continue
+        line = f"{seconds:.1f}s {when} {nodeid}"
+        if line not in out:
+            out.append(line)
+    return count, out
+
+
 def _stats_line(text: str) -> str:
     for line in reversed(text.splitlines()):
         stripped = line.strip("= ").strip()
@@ -419,12 +469,15 @@ def _read(path: Path) -> str:
 
 def summarize(phases: list[Phase], rerun: Rerun | None = None) -> list[str]:
     """The run's summary: each phase's result line and minutes (the solo
-    re-run's too); every ``STORAGE CHECK FAILED`` line; the ``FLAKY (passed
+    re-run's too); every ``STORAGE CHECK FAILED`` line; the heavy-unit
+    advisory (``unlisted_heavy``); the ``FLAKY (passed
     on solo re-run):`` ids; every id still failed, with a command that
     re-runs it alone."""
     out: list[str] = []
     failed: list[str] = []
     reasons: list[str] = []
+    advisory: list[str] = []
+    seen = 0
     rerun = rerun or Rerun()
     shown = list(phases) + ([rerun.phase] if rerun.phase is not None else [])
     for phase in shown:
@@ -436,10 +489,16 @@ def summarize(phases: list[Phase], rerun: Rerun | None = None) -> list[str]:
                    f"  (log: {phase.log})")
         out += [f"[{phase.name}] {line.strip()}" for line in text.splitlines() if STORAGE_MARK in line]
         if phase.name != "rerun":
+            count, unlisted = unlisted_heavy(text)
+            advisory += [f"[{phase.name}] {line}" for line in unlisted]
+            seen = max(seen, count)
             failed += [i for i in failed_ids(text) if i not in failed]
             # pytest's own one-line reason per failure, so a log read only here (CI's) names the cause.
             reasons += [line.strip() for line in _last_summary(text)
                         if line.startswith(("FAILED ", "ERROR ")) and " - " in line]
+    if advisory:
+        out.append(f"add to HEAVY_UNITS (advisory; only the slowest {seen} are seen):")
+        out += [f"  {line}" for line in advisory]
     if rerun.skipped:
         out.append(f"solo re-run: not run ({rerun.skipped})")
     if rerun.flaky:
@@ -462,8 +521,9 @@ def build_argv(args: argparse.Namespace) -> list[str]:
     """The pytest command line for ``fast``/``full``/``files``. Sets
     ``args.basetemp`` to the fresh basetemp it names."""
     args.basetemp = basetemp_for(args.label)
+    durations = FULL_DURATIONS if args.cmd == "full" else DURATIONS
     argv = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-            f"--basetemp={args.basetemp}", "--durations=25"]
+            f"--basetemp={args.basetemp}", f"--durations={durations}"]
     if args.cmd == "full":
         argv.append("--full")
     if args.cmd == "files":

@@ -118,6 +118,16 @@ long `pytest` line:
   never hidden; an unmarked test is never re-run. No repeated full runs to
   "soak" a flake.
 - CI runs `full` (`--workers 2 --limit-minutes 240`, in a 270-minute job) on every push.
+- Heavy units (v0.26.0): `tests/tiers.py::HEAVY_UNITS` weighs, in whole
+  minutes, every unit the last release run measured over 50 s -- a node id,
+  or `<file>::<fixture>` for a module-fixture group (`xdist_groups`' name for
+  it). A weight changes no tier, timeout or selection; it only tells the
+  parallel phase what to deal first (Parallel runs, below). `full` prints
+  `--durations=50`, and its summary lists every line over 120 s whose unit
+  the table does not weigh under `add to HEAVY_UNITS (advisory; only the
+  slowest 50 are seen)`: add it, with its minutes rounded up. The advisory is
+  a printed line, never a failure; `tests/test_suite_tiers.py` holds every
+  key to a real file and function.
 - Tiers and markers: `slow` (balance measurement), `process` (starts an
   interpreter, gunicorn or a hosted supervisor), `mcp_server` (a real skills
   server) and `loopback` (binds an in-process server on loopback). `slow`
@@ -252,7 +262,15 @@ fixture a test spans, so each such fixture is built once
 `UNGROUPED`); every `mcp_server` test shares one (`mcp_port`). A test that
 passes only after another file ran, or that writes into the live
 `games/` tree another worker reads, is a bug: under xdist the other test
-is often running at the same moment elsewhere.
+is often running at the same moment elsewhere. Under `--dist loadgroup`
+the controller's scheduler is `tests/tier_plugin.py::HeavyFirstScheduling`
+(v0.26.0, through `pytest_xdist_make_scheduler`): xdist's own `loadgroup`
+(the same units, groups and two-test prefetch), except that the units
+`HEAVY_UNITS` weighs are dealt first, longest first, one per worker, and a
+worker never holds two pending heavy units -- while it holds one it takes
+the first light unit in the queue, and when it is done the longest heavy
+unit left. Any other `--dist`, and a serial run, keep xdist's scheduler;
+`tests/test_heavy_scheduler.py` proves the dealing on fake nodes.
 
 **Module state is classified.** One process serves many sessions on threads
 (hosted mode), so a new module-level global or class instance, class-level
