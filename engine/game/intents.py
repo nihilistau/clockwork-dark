@@ -543,12 +543,12 @@ def _craft_rows(state: GameState) -> list[OptionRow]:
     except Exception as exc:  # noqa: BLE001 -- a story with no recipes
         _absent("crafting", exc)
         return []
-    from engine.game import inventory
-
-    recipes = mechanics._load_recipes()
 
     def carried(recipe_id: str) -> tuple:
-        output = (recipes.get(recipe_id) or {}).get("output") or {}
+        # Called only over the cap (`_capped`), so a list that fits pays no new lookup.
+        from engine.game import inventory
+
+        output = (mechanics._load_recipes().get(recipe_id) or {}).get("output") or {}
         return (1 if output.get("id") and inventory.holds(state, str(output["id"])) else 0,)
 
     return [OptionRow(recipe_id, name, rank=lambda r=recipe_id: carried(r))

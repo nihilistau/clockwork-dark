@@ -71,6 +71,11 @@ def _same(key: str, now: dict, then: dict) -> None:
         assert set(now["over"]) == set(then["over"]), key
         for verb, lists in now["over"].items():
             assert [len(x) for x in lists] == [len(x) for x in then["over"][verb]] == [8] * len(lists), (key, verb)
+            # The diff is pinned, per entry: exactly one id out and one in, and no other (measured on
+            # all 21 recorded entries; the recording holds only v0.25.0's eight, not its uncapped rows).
+            assert verb == "buy" and len(lists) == 1, (key, verb)
+            assert set(then["over"][verb][0]) - set(lists[0]) == {"mira_vex/rain_shell"}, key
+            assert set(lists[0]) - set(then["over"][verb][0]) == {"mira_vex/sump_coffee"}, key
         return
     assert now == then, key
 

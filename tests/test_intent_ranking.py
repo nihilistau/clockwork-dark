@@ -176,3 +176,63 @@ def test_sell_rows_on_a_forty_item_pack_is_measured(capsys) -> None:
     assert len(rows) <= 40
     with capsys.disabled():
         print(f"\n_sell_rows, 40 carried items: median {statistics.median(times) * 1000:.2f} ms of 5")
+
+
+def test_the_floor_rows_do_not_move() -> None:
+    """The floor (`_with_scene_choices`) is not ranked: the dog's approaches, the cell's ways out and
+    the nine Edgewood Square roads S23 records come out as before item 2."""
+    from engine.game import encounter, intents
+    from engine.scenes.default_state import SessionStore, run_turn
+    import re
+    from pathlib import Path
+    from tests import test_resume_open_encounter as resume
+
+    talk = [{"id": "a", "text": "Seek work at the smithy"}, {"id": "b", "text": "Find food at the oven"}]
+    session, approaches = resume._open_the_dog(talk)
+    payload = run_turn(session, "The player chooses: Look at the dog")
+    assert resume._intent_targets(payload["choices"], "encounter") == approaches
+
+    held = resume._held_session(talk)
+    from engine.content import director
+
+    original = director.ensure_scene
+    director.ensure_scene = lambda *a, **k: []
+    try:
+        payload = run_turn(held, "The player chooses: Find food at the oven")
+    finally:
+        director.ensure_scene = original
+    assert resume._appended(payload, talk) == resume._ways_out(held.engine.state)
+
+    registry.activate("clockwork-dark")
+    roads = SessionStore().create(seed=3, llm_fn=resume._narrator(talk))
+    roads.engine.state.location_id = "edgewood_square"
+    payload = run_turn(roads, "The player chooses: Find food at the oven")
+    state = roads.engine.state
+    assert not intents.scene_owns_turn(state) and not encounter.active(state)
+    got = {c["intent"]["target"] for c in payload["choices"] if str(c["id"]).startswith("road_")}
+    # S23_ROADS's targets, read from the golden's source (importing that module needs the golden's pin).
+    source = (Path(__file__).parent / "test_local_mode_golden.py").read_text(encoding="utf-8")
+    block = source.split("S23_ROADS: list", 1)[1].split("S23_COUNTS", 1)[0]
+    assert got == set(re.findall(r'\("([a-z_]+)", "\d+h", "', block)) and len(got) == 9
+
+
+def test_craft_rows_load_recipes_only_over_the_cap(monkeypatch) -> None:
+    """Review Important 1: at or under the cap `_craft_rows` adds no recipe lookup beyond `craftable_here`'s own."""
+    from engine.game import intents
+    from engine.game.state import GameState
+    from engine.skills.builtin import mechanics
+
+    registry.activate("clockwork-dark")
+    state = GameState(rng_seed=1)
+    calls: list[int] = []
+    real = mechanics._load_recipes
+    monkeypatch.setattr(mechanics, "_load_recipes", lambda *a, **k: calls.append(1) or real(*a, **k))
+    monkeypatch.setattr(mechanics, "craftable_here",
+                        lambda st: [(f"r{i}", f"R{i}") for i in range(8)])
+    rows = intents._craft_rows(state)
+    intents._capped(rows)
+    assert calls == []                                   # eight rows: no rank ran, no lookup
+    monkeypatch.setattr(mechanics, "craftable_here",
+                        lambda st: [(f"r{i}", f"R{i}") for i in range(9)])
+    intents._capped(intents._craft_rows(state))
+    assert calls                                         # nine: the rank looks recipes up

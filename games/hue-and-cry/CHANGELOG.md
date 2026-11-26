@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- `data/economy.yaml`'s header comment now says the `buy` verb keeps the best eight rows of a counter under the cap, not the first eight in id order (v0.26.0 T2; a comment only, no data moved).
+
 ## [0.25.0] — 2026-11-11
 
 ### Changed
