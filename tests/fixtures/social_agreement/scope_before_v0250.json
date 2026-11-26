@@ -1,0 +1,108 @@
+{
+ "F1": [
+  "promise_claimed"
+ ],
+ "F10": [],
+ "F11": [
+  "plan_claimed"
+ ],
+ "F12": [
+  "commitment_claimed"
+ ],
+ "F13": [
+  "plan_claimed"
+ ],
+ "F14": [
+  "arrival_claimed"
+ ],
+ "F15": [
+  "promise_claimed"
+ ],
+ "F16": [],
+ "F17": [
+  "promise_claimed"
+ ],
+ "F18": [
+  "promise_claimed"
+ ],
+ "F2": [],
+ "F3": [],
+ "F4": [],
+ "F5": [],
+ "F6": [],
+ "F7": [],
+ "F8": [
+  "commitment_claimed"
+ ],
+ "F9": [
+  "promise_claimed"
+ ],
+ "N1": [
+  "promise_claimed"
+ ],
+ "N10": [
+  "promise_claimed"
+ ],
+ "N11": [
+  "plan_claimed"
+ ],
+ "N12": [
+  "promise_claimed"
+ ],
+ "N13": [
+  "promise_claimed"
+ ],
+ "N14": [
+  "plan_claimed"
+ ],
+ "N2": [
+  "promise_claimed"
+ ],
+ "N3": [
+  "promise_claimed"
+ ],
+ "N4": [
+  "plan_claimed"
+ ],
+ "N5": [
+  "plan_claimed"
+ ],
+ "N6": [
+  "plan_claimed"
+ ],
+ "N7": [
+  "commitment_claimed"
+ ],
+ "N8": [
+  "media_claimed"
+ ],
+ "N9": [
+  "arrival_claimed"
+ ],
+ "R1": [
+  "plan_claimed"
+ ],
+ "R2": [],
+ "R3": [],
+ "R4": [],
+ "S1": [],
+ "S10": [
+  "arrival_claimed"
+ ],
+ "S12": [
+  "another_person"
+ ],
+ "S2": [
+  "plan_claimed"
+ ],
+ "S3": [
+  "plan_claimed"
+ ],
+ "S5": [],
+ "S6": [],
+ "S7": [],
+ "S8": [
+  "commitment_claimed"
+ ],
+ "S9": []
+}

@@ -266,3 +266,182 @@ def record_all() -> dict[str, Any]:
         "legacy": {slug: legacy_rolls(slug) for slug in LEGACY_SLOT_STORIES},
         "hue_endings": hue_endings(),
     }
+
+
+FIXTURE_V0250 = Path(__file__).parent / "fixtures" / "flagship_overhaul" / "v0250.json"
+
+#: The capped verbs whose uncapped size this reader counts (spec §4.4). Counted from the data each
+#: builder reads, so the same reader runs on v0.25.0 (five row functions) and on v0.26.0.
+COUNTED_VERBS = ("eat", "buy", "sell", "work", "craft", "check", "flag", "set_piece", "forage",
+                 "case", "burgle", "lift", "guise", "bargain", "discharge", "card",
+                 "challenge", "job", "flashback")
+
+
+def _count(fn: Any) -> int:
+    """A story without the system counts nothing; a reader that BREAKS raises (plan review M1).
+
+    Mirrors ``intents._absent``: a TypeError or AttributeError is a programming error every time, so
+    it is re-raised rather than read as "never over the cap", which would silently weaken ``_same``.
+    """
+    try:
+        return int(fn())
+    except (TypeError, AttributeError):
+        raise
+    except Exception:  # noqa: BLE001 -- a story without the system counts nothing
+        return 0
+
+
+def uncapped_counts(state: Any) -> dict[str, int]:
+    """How many rows each capped verb would build before the cap of eight."""
+    from engine.game import intents
+
+    def _skills() -> int:
+        from engine.game.checks import load_skill_rules
+
+        return len((load_skill_rules() or {}).get("skills") or {})
+
+    def _flags() -> int:
+        from engine.game.quests import QuestEngine
+
+        return len([f for f in QuestEngine.allowed_narrative_flags(state) if not state.flags.get(f)])
+
+    def _pieces() -> int:
+        from engine.challenges import set_pieces
+
+        return len([p for p in set_pieces.available(state) if p.get("id")])
+
+    def _nodes() -> int:
+        from engine.game import foraging
+
+        if not foraging.forageable(state.location_id):
+            return 0
+        return len([n for n in foraging.nodes_at(state, state.location_id) or [] if n.get("id")])
+
+    def _houses(kind: str) -> int:
+        from engine.world import jobs, law, premises
+
+        if law.in_custody(state):
+            return 0
+        here = premises.at(state, state.location_id) if premises.declared() else []
+        if kind == "case":
+            return len([p for p in here if premises.unknown_ids(state, str(p["id"]))])
+        taken = set(jobs.robbed(state)) if jobs.declared() else set()
+        return len([p for p in here if str(p["id"]) not in taken]) if jobs.declared() else 0
+
+    def _marks() -> int:
+        from engine.world import thievery
+
+        return len(list(thievery.marks(state))) if thievery.declared() else 0
+
+    def _threads(kind: str) -> int:
+        from engine.game import threads
+
+        if kind == "bargain":
+            return len([t for t in threads.offerable(state) or [] if t.get("id")])
+        return len([t for t in threads.active(state) or [] if t.get("id") and threads.can_discharge(state, t)])
+
+    def _beats() -> int:
+        from engine.content import director
+
+        return len(director.options(state) or [])
+
+    def _guises() -> int:
+        verb = intents._guise(state)
+        return len(verb.options) if verb else 0
+
+    def _challenge_steps() -> int:
+        from engine.challenges import runner
+
+        step = runner.present(state)
+        return len([o for o in (step.options or []) if o.get("id")]) if step is not None else 0
+
+    def _job_approaches() -> int:
+        from engine.world import jobs
+
+        if not jobs.declared() or jobs.active(state) is None:
+            return 0
+        return len(tuple(jobs.approaches(state)))
+
+    def _flashbacks() -> int:
+        from engine.world import jobs
+
+        if not jobs.declared() or jobs.active(state) is None:
+            return 0
+        return len(jobs.legal_flashbacks(state))
+
+    return {
+        "eat": _count(lambda: len(intents._eat_rows(state))),
+        "buy": _count(lambda: len(intents._buy_rows(state))),
+        "sell": _count(lambda: len(intents._sell_rows(state))),
+        "work": _count(lambda: len(intents._work_rows(state))),
+        "craft": _count(lambda: len(intents._craft_rows(state))),
+        "check": _count(_skills),
+        "flag": _count(_flags),
+        "set_piece": _count(_pieces),
+        "forage": _count(_nodes),
+        "case": _count(lambda: _houses("case")),
+        "burgle": _count(lambda: _houses("burgle")),
+        "lift": _count(_marks),
+        "guise": _count(_guises),
+        "bargain": _count(lambda: _threads("bargain")),
+        "discharge": _count(lambda: _threads("discharge")),
+        "card": _count(_beats),
+        "challenge": _count(_challenge_steps),
+        "job": _count(_job_approaches),
+        "flashback": _count(_flashbacks),
+    }
+
+
+def over_cap_lists(state: Any) -> dict[str, list[list[str]]]:
+    """For each verb over the cap: the eight targets ``legal_intents`` offers now (the unranked eight
+    on v0.25.0, the ranked eight on v0.26.0), so a moved digest can name its before and after."""
+    from engine.game import intents
+
+    counts = uncapped_counts(state)
+    verbs = {v.action: [str(t) for t, _ in v.options] for v in intents.legal_intents(state)}
+    return {verb: [verbs.get(verb, [])] for verb, n in counts.items() if n > intents._MAX_OPTIONS}
+
+
+def _with_counts(state: Any) -> dict[str, Any]:
+    return {**catalogue(state), "counts": uncapped_counts(state), "over": over_cap_lists(state)}
+
+
+def openings_v0250(slug: str, seeds: tuple[int, ...]) -> dict[str, dict[str, Any]]:
+    from engine.game import procgen
+
+    with active(slug):
+        return {str(seed): _with_counts(procgen.new_game_state(player_name="Ash", seed=seed)) for seed in seeds}
+
+
+def stub_run_v0250(slug: str) -> dict[str, Any]:
+    """``stub_run`` with each turn's counts and over-cap lists beside its catalogue."""
+    from engine.scenes import default_scene, default_state
+
+    fake = _stub()
+    catalogues: list[dict[str, Any]] = []
+    with pytest.MonkeyPatch.context() as patch, active(slug):
+        patch.setattr(default_state, "_background_tick", lambda state: 0.0)
+        scene, app = default_scene.create_app(testing=True, llm_fn=fake)
+        http = app.test_client()
+        body = http.post("/api/game/new", json={"seed": RUN_SEED}).get_json()
+        session_id = body["session_id"]
+        session = scene.store.require(session_id)
+        choice = body["opening"]["choices"][0]["id"]
+        for _ in range(RUN_TURNS):
+            catalogues.append(_with_counts(session.engine.state))
+            turn = http.post("/api/game/choice", json={"session_id": session_id, "choice_id": choice}).get_json()
+            choice = ((turn or {}).get("choices") or [{"id": "a"}])[0]["id"]
+        save = {k: v for k, v in session.engine.state.to_save_dict().items() if k not in VOLATILE}
+    return {"catalogues": catalogues, "prompts": list(fake.prompts), "save": sha(save)}
+
+
+def record_all_v0250() -> dict[str, Any]:
+    """Everything ``record_all`` records, with counts, from the v0.25.0 tree (spec §4.4, §9.3)."""
+    return {
+        "openings": {slug: openings_v0250(slug, (OPENING_SEED,)) for slug in SEVEN},
+        "flagship_golden": openings_v0250(FLAGSHIP, FLAGSHIP_GOLDEN_SEEDS),
+        "beats": {slug: bound_beats(slug) for slug in OTHER_SIX},
+        "runs": {slug: stub_run_v0250(slug) for slug in RUN_STORIES if slug != FLAGSHIP},
+        "legacy": {slug: legacy_rolls(slug) for slug in LEGACY_SLOT_STORIES},
+        "hue_endings": hue_endings(),
+    }

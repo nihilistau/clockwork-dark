@@ -14,6 +14,10 @@ file is the authority from 0.4.0 on.
 
 ## [Unreleased]
 
+### Tests
+
+- v0.25.0 recordings for v0.26.0's byte-identity, save and agreement tests (`tests/fixtures/flagship_overhaul/v0250.json`, `tests/fixtures/v025_saves/`, `tests/fixtures/social_agreement/scope_before_v0250.json`), recorded from b4542f8 by `CLOCKWORK_FLAGSHIP_RECORD=1` (twice, byte-identical; the saves pin `session_id`, which is minted per run); the isolation test re-pointed at v0250 (over-cap entries: NEON CITY's `buy`, at its opening and in all twenty turns of its stub run; no other story).
+
 ## [0.25.0] — 2026-11-11
 
 The Clockwork Dark's overhaul (spec docs/superpowers/specs/2026-10-27-v0.25.0-clockwork-dark-overhaul-design.md): four people placed, two secret places, every road banded, the eight endings each locked at a door, fourteen decks and 34 cards, Sera's levy and Sergeant Venn's bargain, overlays that press real intents, an art pack of 47 plates, the doors harness and its balance pass, and live play on LM Studio (T16, which found and fixed the narrated turn with no intent). The story's own rows are in `games/clockwork-dark/CHANGELOG.md`; the flagship's manifest `version` is 0.3.0.
