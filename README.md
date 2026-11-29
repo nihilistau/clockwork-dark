@@ -450,7 +450,11 @@ declared meters and clocks.
 - `scripts/author.py` runs an AI-assisted drafting loop that feeds validator
   errors back to the model.
 - **The studio:** `launcher.py --studio` edits stories in the browser, with
-  live validation and a review queue.
+  live validation and a review queue. Its **Runs** tab (v0.26.0) reads a
+  save's turn journal: a timeline with markers for refused, flagged, retried,
+  fallback, pivotal and checkpointed turns, a panel per turn (intent, receipt,
+  plan diff, evaluator, narration), and, where a checkpoint was kept, Branch
+  (a new save from that turn) and What-if (the road not taken, projected).
 - **Balance harnesses** that run headless, with no LLM: `scripts/simulate.py`
   for the flagship and (`--game hue-and-cry`) HUE & CRY's thief,
   `scripts/simulate_decks.py` for deck stories, one per HUE & CRY system

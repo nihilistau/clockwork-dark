@@ -21,6 +21,8 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
+import Runs from "./Runs.jsx";
+
 const EMPTY = { stories: [] };
 const TEMPLATES = ["minimal", "graph", "deck"];
 const PANES = [
@@ -76,6 +78,7 @@ export default function Studio() {
   const [drafts, setDrafts] = useState([]);
   const [status, setStatus] = useState("");
   const [pane, setPane] = useState("stories");
+  const [mode, setMode] = useState("author");
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ slug: "", template: "minimal", title: "" });
 
@@ -237,8 +240,18 @@ export default function Studio() {
         >
           New story
         </button>
+        <button
+          type="button"
+          className={`st__btn ${mode === "runs" ? "is-on" : ""}`}
+          onClick={() => setMode((m) => (m === "runs" ? "author" : "runs"))}
+          aria-pressed={mode === "runs"}
+        >
+          Runs
+        </button>
         <span className="st__status" role="status">{status}</span>
       </header>
+
+      {mode === "runs" && <Runs slug={slug} stories={stories.stories} />}
 
       {creating && (
         <form className="st__create" onSubmit={scaffold}>
@@ -278,6 +291,7 @@ export default function Studio() {
         </form>
       )}
 
+      {mode === "author" && (<>
       <nav className="st__tabs" aria-label="Studio panes">
         {PANES.map((entry) => (
           <button
@@ -420,6 +434,7 @@ export default function Studio() {
           )}
         </section>
       </div>
+      </>)}
     </div>
   );
 }

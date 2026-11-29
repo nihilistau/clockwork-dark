@@ -318,3 +318,16 @@
   line-height: 1.5;
   white-space: pre-wrap;
 }
+
+/* Runs (v0.26.0): the timeline's markers, the plan diff and the turn panel. */
+.st__grid--runs { grid-template-columns: 15rem 26rem minmax(0, 1fr); }
+.st__mark { margin-left: var(--space-1); }
+.st__mark--refused, .st__mark--flag, .st__mark--fallback { color: var(--text-danger); }
+.st__mark--checkpoint, .st__mark--pivotal { color: var(--accent-brass); }
+.st__diff { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.st__del { color: var(--text-muted); text-decoration: line-through; }
+.st__add { color: var(--accent-brass); }
+.st__sub { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-mono); font-size: var(--text-xs); }
+.st__narr { white-space: pre-wrap; }
+.st__timeline .st__row { display: flex; gap: var(--space-2); align-items: center; }
+@media (max-width: 1200px) { .st__grid--runs { grid-template-columns: minmax(0, 1fr); } .st__diff { grid-template-columns: 1fr; } }

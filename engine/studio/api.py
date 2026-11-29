@@ -14,6 +14,11 @@ what the model wrote, and validate the result — without a terminal.
     POST   /api/studio/draft/accept            promote ONE draft entry
     POST   /api/studio/draft/reject            delete ONE draft entry
     POST   /api/studio/scaffold                a new story from a template
+    GET    /api/studio/runs/<slug>             a story's saves (v0.26.0, the Runs tab)
+    GET    /api/studio/runs/<slug>/<id>/turns[?from=&to=]    journal rows, summarised, 200 a page
+    GET    /api/studio/runs/<slug>/<id>/turns/<n>            one full row and its narration
+    POST   /api/studio/runs/<slug>/<id>/branch              a new save from a turn's checkpoint
+    POST   /api/studio/runs/<slug>/<id>/whatif              the road not taken, projected
 
 WHY A REVIEW QUEUE IS THE POINT. `scripts/author.py --promote` is all-or-
 nothing and blind: it validates, then moves every draft into the live tree at
@@ -161,6 +166,145 @@ def _health(slug: str) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 -- the list must render regardless
         logger.debug("[studio] Health failed for %s: %s", slug, exc)
         return {"errors": -1, "advisories": -1, "note": str(exc)[:200]}
+
+
+#: A page of the turns route (spec §6.5).
+TURNS_PAGE = 200
+
+
+def _store_for(slug: str) -> Any:
+    """The local player's save store for ``slug`` (the one place the Runs routes find a save folder)."""
+    from engine.persistence.saves import save_store_for
+
+    return save_store_for("", slug)
+
+
+def _runs_story(slug: str) -> Any:
+    """The manifest of ``slug``, or None: an unknown or malformed slug is a 404 for every Runs route."""
+    from engine.games import registry
+
+    if not is_valid_slug(slug) or slug not in registry.discover():
+        return None
+    return registry.get(slug)
+
+
+def _run_folder(store: Any, save_id: str) -> Path:
+    """The save's folder through the store's own id rules (``InvalidSaveId``, a ValueError: 400), or
+    FileNotFoundError when no such save is there (404)."""
+    folder = Path(store.path_for(save_id))
+    if not (folder / "save.json").is_file():
+        raise FileNotFoundError(save_id)
+    return folder
+
+
+def _has_checkpoint(folder: Path, turn: Any) -> bool:
+    """Whether the checkpoint file is still there (the journal's flag is as of the write; thinning
+    may have dropped it since)."""
+    from engine.persistence import replay
+
+    try:
+        return bool(replay.has_checkpoint(folder, int(turn)))
+    except (TypeError, ValueError):
+        return False
+
+
+def _markers(row: dict[str, Any], folder: Path) -> list[str]:
+    out: list[str] = []
+    receipts = [r for r in (row.get("tool_receipts") or []) if isinstance(r, dict)]
+    if any(r.get("success") is False for r in receipts):
+        out.append("refused")
+    evaluation = row.get("evaluation") if isinstance(row.get("evaluation"), dict) else {}
+    if evaluation.get("flag") or evaluation.get("passed") is False:
+        out.append("flag")
+    if _int_arg(row.get("retries"), 0) > 0:
+        out.append("retry")
+    if row.get("llm_unavailable"):
+        out.append("fallback")
+    if row.get("pivotal"):
+        out.append("pivotal")
+    if _has_checkpoint(folder, row.get("turn")):
+        out.append("checkpoint")
+    return out
+
+
+def _summary(row: dict[str, Any], folder: Path) -> dict[str, Any]:
+    """A journal row without its heavy keys (receipts, negotiation, evaluation)."""
+    chosen = row.get("chosen") if isinstance(row.get("chosen"), dict) else {}
+    return {
+        "turn": row.get("turn"),
+        "day": row.get("day"),
+        "hour": row.get("hour"),
+        "location_id": row.get("location_id"),
+        "label": str(chosen.get("label") or ""),
+        "markers": _markers(row, folder),
+        "checkpoint": _has_checkpoint(folder, row.get("turn")),
+        "pivotal": bool(row.get("pivotal")),
+        "receipts": len([r for r in (row.get("tool_receipts") or []) if isinstance(r, dict)]),
+    }
+
+
+def _journal_rows(folder: Path) -> dict[int, dict[str, Any]]:
+    """Every journal row by turn (the last, if a turn was journalled twice), read-only."""
+    import json
+
+    from engine.persistence import replay
+
+    rows: dict[int, dict[str, Any]] = {}
+    for path in replay.journal_files(folder):
+        with open(path, "r", encoding="utf-8") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    parsed = json.loads(line)
+                    rows[int(parsed["turn"])] = parsed
+                except (ValueError, KeyError, TypeError):
+                    continue
+    return rows
+
+
+def _narration(folder: Path, turn: int) -> str:
+    """The transcript's narration for ``turn`` (the last such line), or ""."""
+    import json
+
+    path = folder / "transcript.jsonl"
+    found = ""
+    if not path.is_file():
+        return found
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                parsed = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(parsed, dict) and parsed.get("turn") == turn:
+                found = str(parsed.get("narration") or "")
+    return found
+
+
+def _receipt_lines(row: dict[str, Any]) -> list[str]:
+    from engine.agents.prompts import summarise_receipt
+
+    lines: list[str] = []
+    for receipt in row.get("tool_receipts") or []:
+        if not isinstance(receipt, dict):
+            continue
+        try:
+            line = summarise_receipt(receipt)
+        except Exception:  # noqa: BLE001 -- a summary line must never cost the panel
+            line = ""
+        if not line:
+            ok = receipt.get("success") is not False
+            line = f"{receipt.get('skill', '?')}: {'done' if ok else 'refused'}"
+        lines.append(line)
+    return lines
+
+
+def _int_arg(value: Any, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def studio_blueprint() -> Blueprint:
@@ -379,6 +523,108 @@ def studio_blueprint() -> Blueprint:
         except Exception as exc:  # noqa: BLE001 -- a refusal is an answer
             return jsonify({"error": str(exc)}), 400
         return jsonify({"ok": True, "slug": slug, "health": _health(slug)})
+
+    # -- Runs (v0.26.0 item 5): the turn journal, read-only but branch ---------------------------
+
+    def _resolve(slug: str, save_id: str) -> tuple[Any, Any]:
+        """``(store, folder)``, or ``(None, response)`` for a bad slug, a bad id or a missing save."""
+        if _runs_story(slug) is None:
+            return None, (jsonify({"error": f"no such story: {slug!r}"}), 404)
+        store = _store_for(slug)
+        try:
+            return store, _run_folder(store, save_id)
+        except FileNotFoundError:
+            return None, (jsonify({"error": "no such save"}), 404)
+        except ValueError as exc:
+            return None, (jsonify({"error": str(exc)}), 400)
+
+    @blueprint.get("/api/studio/runs/<slug>")
+    def api_runs(slug: str) -> Any:
+        manifest = _runs_story(slug)
+        if manifest is None:
+            return jsonify({"error": f"no such story: {slug!r}"}), 404
+        from engine.persistence import replay
+
+        store = _store_for(slug)
+        rows = []
+        for save in store.list_saves():
+            try:
+                origin = replay.read_branched_from(store.path_for(save.save_id))
+            except ValueError:
+                continue
+            rows.append({
+                "save_id": save.save_id,
+                "name": save.player_name,
+                "turns": save.turn_number,
+                "updated_at": save.updated_at,
+                "world_day": save.world_day,
+                "branched_from": origin,
+            })
+        phone = bool((getattr(manifest, "paths", {}) or {}).get("social"))
+        return jsonify({"slug": slug, "phone": phone, "saves": rows})
+
+    @blueprint.get("/api/studio/runs/<slug>/<save_id>/turns")
+    def api_run_turns(slug: str, save_id: str) -> Any:
+        store, folder = _resolve(slug, save_id)
+        if store is None:
+            return folder
+        by_turn = _journal_rows(folder)
+        low = _int_arg(request.args.get("from"), 0)
+        high = _int_arg(request.args.get("to"), 10**9)
+        wanted = [n for n in sorted(by_turn) if low <= n <= high]
+        page, rest = wanted[:TURNS_PAGE], wanted[TURNS_PAGE:]
+        return jsonify({
+            "rows": [_summary(by_turn[n], folder) for n in page],
+            "total": len(wanted),
+            "more": bool(rest),
+            "next": rest[0] if rest else None,
+        })
+
+    @blueprint.get("/api/studio/runs/<slug>/<save_id>/turns/<int:turn>")
+    def api_run_turn(slug: str, save_id: str, turn: int) -> Any:
+        store, folder = _resolve(slug, save_id)
+        if store is None:
+            return folder
+        row = _journal_rows(folder).get(turn)
+        if row is None:
+            return jsonify({"error": f"no journal row for turn {turn}"}), 404
+        return jsonify({
+            "row": row,
+            "narration": _narration(folder, turn),
+            "receipt_lines": _receipt_lines(row),
+            "checkpoint": _has_checkpoint(folder, turn),
+        })
+
+    @blueprint.post("/api/studio/runs/<slug>/<save_id>/branch")
+    def api_run_branch(slug: str, save_id: str) -> Any:
+        store, folder = _resolve(slug, save_id)
+        if store is None:
+            return folder
+        from engine.persistence import replay
+
+        body = request.get_json(silent=True) or {}
+        try:
+            return jsonify({"save_id": replay.branch(store, save_id, _int_arg(body.get("turn"), -1))})
+        except FileNotFoundError:
+            return jsonify({"error": "no such save"}), 404
+        except ValueError as exc:     # ReplayRefused: the engine's own reason, shown as it is
+            return jsonify({"error": str(exc)}), 400
+
+    @blueprint.post("/api/studio/runs/<slug>/<save_id>/whatif")
+    def api_run_whatif(slug: str, save_id: str) -> Any:
+        store, folder = _resolve(slug, save_id)
+        if store is None:
+            return folder
+        from engine.persistence import replay
+
+        body = request.get_json(silent=True) or {}
+        try:
+            return jsonify(replay.whatif(store, save_id, _int_arg(body.get("turn"), -1),
+                                         body.get("choice_index"), body.get("horizon_days") or 3))
+        except FileNotFoundError:
+            return jsonify({"error": "no such save"}), 404
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
 
     return blueprint
 
