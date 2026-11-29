@@ -42,6 +42,23 @@ def test_a_fork_stepped_seven_days_leaves_the_live_run_alone(slug: str) -> None:
     assert a.state.session_id.startswith("fork-") and a.state.session_id != state.session_id
 
 
+def test_a_wanted_band_in_one_fork_only_is_a_law_delta() -> None:
+    """v0.26.0 T13 (review M2, spec §5.3): `law` is "a wanted band or custody in one fork only" -- two
+    forks that differ only in the face's wanted band now score it (custody alone did before)."""
+    from engine.game import fork
+    from engine.game.effects import apply_effect
+
+    state, ledger = _live("hue-and-cry")
+    pre = fork.capture(state, ledger)
+    a, b = fork.fork(pre), fork.fork(pre)
+    with fork.forking():
+        assert apply_effect(b.state, {"type": "report", "deed": "assault_watch", "guise": "self",
+                                      "jurisdiction": "wick", "precision": 1.0})["ok"]
+    law = [d for d in fork.diff(a, b) if d.signal == "law"]
+    assert [(d.id, d.taken, d.not_taken) for d in law] == [("wanted:wick", "unknown", "sought")]
+    assert fork.score(law) == fork.SIGNALS["law"]
+
+
 def test_read_receipts_forks_too(receipts_state, matched) -> None:
     from engine.game import fork
     from engine.memory.ledger import StoryLedger

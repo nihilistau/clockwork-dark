@@ -437,6 +437,41 @@ def test_the_reply_record_is_written_after_the_pass_lets_go(receipts_active, mon
         assert holder is None and typing == set() and role == "texter"
 
 
+def test_the_texters_call_and_reply_records_carry_its_context(receipts_active, monkeypatch, tmp_path) -> None:
+    """
+    v0.26.0 T13 (whole-branch review I1, spec §7.1): `run_pass` runs each reply's model call under ONE
+    ``texter`` context, so the call record names the role, story and session, and the reply record written
+    after the turnstile is released carries the provider, model and profile that call left on it.
+    """
+    from engine.social import voicer
+    from engine.telemetry import compliance
+
+    monkeypatch.setattr(compliance, "_root", lambda: tmp_path)
+    monkeypatch.setattr(compliance, "_SALT", None)
+    scene, session = _live_session()
+    thread = _matched_in(session, "matchstick")
+    _due(scene, session, thread)
+    seen: list[tuple[str, dict]] = []
+    monkeypatch.setattr(compliance, "_write", lambda ctx, kind, fields: seen.append((kind, dict(ctx))))
+    stub = StubVoice("warm")
+
+    def backend(messages, fmt):                       # what `backend.recorded` does around a real call
+        compliance.record("call", provider="lmstudio", model="texter-model-1", profile="texter")
+        return stub(messages, fmt)
+
+    assert voicer.run_pass(voicer.VoicePass(session, session.epoch), llm_fn=backend, admit=False) == "ok"
+    calls = [ctx for kind, ctx in seen if kind == "call"]
+    replies = [ctx for kind, ctx in seen if kind == "reply"]
+    assert calls and replies, seen
+    want_session = compliance.session_hash(session.engine.state.session_id)
+    assert len(want_session) == 12
+    for ctx in calls:
+        assert ctx["role"] == "texter" and ctx["story"] == "read-receipts" and ctx["session"] == want_session
+    for ctx in replies:
+        assert ctx["role"] == "texter" and ctx["story"] == "read-receipts" and ctx["session"] == want_session
+        assert ctx["provider"] == "lmstudio" and ctx["model"] == "texter-model-1" and ctx["profile"] == "texter"
+
+
 # -- T14's own: the push, the queue, the helpers ------------------------------------------------------------
 
 

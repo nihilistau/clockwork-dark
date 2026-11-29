@@ -834,13 +834,26 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
     p.voiced_people = set()
     limit = max(1, int(social.setting("voice.max_per_pass", 3)))
     # The compliance record's context (v0.26.0 item 6, spec §7.1): this pass runs on its own worker thread,
-    # so it enters the context here -- each voiced reply as the `texter`'s, the recap as the `summarizer`'s,
-    # under the session's hash. Nothing is copied from another thread.
+    # so it enters ONE `texter` context here, around every reply's model call (the backend's `call` records
+    # name the role, story and session, and leave the provider, model and profile on it for the replies),
+    # and the recap a nested `summarizer` one. The session is hashed NOW, before the turnstile is first
+    # tried, so the salt's read never falls inside the held window (v0.26.0 T13, review I1). Nothing is
+    # copied from another thread.
     from engine.telemetry import compliance
 
-    voice_ctx = {"story": compliance.story_slug(),
-                 "session": str(getattr(getattr(getattr(session, "engine", None), "state", None), "session_id", "")
-                                or "")}
+    sid = str(getattr(getattr(getattr(session, "engine", None), "state", None), "session_id", "") or "")
+    with compliance.compliance_context("texter", story=compliance.story_slug(), session=sid) as voice_ctx:
+        if compliance.enabled():
+            compliance._hashed(voice_ctx)
+        return _run_pass_in(p, gate, limit, voice_ctx, llm_fn=llm_fn, admit=admit, store=store)
+
+
+def _run_pass_in(p: VoicePass, gate: Any, limit: int, voice_ctx: dict[str, Any], *,
+                 llm_fn: Optional[voicing.LLMFn], admit: bool, store: Any) -> str:
+    """`run_pass`'s body, under its ``texter`` compliance context (``voice_ctx``)."""
+    from engine.telemetry import compliance
+
+    session = p.session
     try:
         calls = 0
         for i in range(limit):
@@ -870,7 +883,7 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
         took = gate.try_acquire_voice()
         if took:
             try:
-                with compliance.compliance_context("summarizer", **voice_ctx):
+                with compliance.compliance_context("summarizer"):   # the pass's story and session
                     recapped = _recap_one(session, p, store=store)   # at most one utility call, under the turnstile too
             finally:
                 gate.release(turnstile.VOICE)
@@ -893,19 +906,17 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
 
 def _write_reply_records(p: VoicePass, voice_ctx: dict[str, Any]) -> None:
     """
-    The pass's pending compliance ``reply`` records, under the ``texter`` context, written HOLDING
-    NOTHING: after the call's admission is released (`_one_call`'s finally) and the VOICE turnstile let go
-    (v0.26.0 T7 fix round 1, review I1: the file's I/O inside the held window moved which due messages
-    shared a burst). Never raises.
+    The pass's pending compliance ``reply`` records, under the pass's ``texter`` context (``voice_ctx``,
+    carrying the provider, model and profile its last call left), written HOLDING NOTHING: after the
+    call's admission is released (`_one_call`'s finally) and the VOICE turnstile let go (v0.26.0 T7 fix
+    round 1, review I1: the file's I/O inside the held window moved which due messages shared a burst).
+    Never raises.
     """
     from engine.telemetry import compliance
 
     rows, p.reply_records = list(p.reply_records), []
-    if not rows:
-        return
-    with compliance.compliance_context("texter", **voice_ctx):
-        for row in rows:
-            compliance.record("reply", **row)
+    for row in rows:
+        compliance.record_in(voice_ctx, "reply", **row)
 
 
 def _deferred(p: VoicePass) -> str:

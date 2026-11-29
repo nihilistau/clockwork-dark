@@ -829,7 +829,8 @@ class SaveStore:
         Write ``branched_from: {save_id, turn}`` into a save's index row (v0.26.0 item 5,
         ``engine/persistence/replay.py::branch``), through the one index writer under the folder's
         lock. Kept by every later ``save`` of that id; ``reindex`` rebuilds rows from ``save.json``
-        and does not restore it (the index is a derived listing).
+        and restores it from the folder's ``branched_from.json`` (``_branched_from``, which
+        ``replay.branch`` writes beside the save).
         """
         forkstate.guard("SaveStore.mark_branched")
         self._dir(save_id)

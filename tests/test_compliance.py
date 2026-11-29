@@ -211,6 +211,19 @@ def test_hosted_mode_writes_one_file_per_process(monkeypatch: pytest.MonkeyPatch
     assert compliance._file_name() == "compliance.jsonl"
 
 
+def test_a_salt_with_a_newline_byte_is_written_as_it_is(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """v0.26.0 T13: the salt file is written in binary mode, so a 0x0A byte is not turned into CR LF on
+    Windows (the file then held 33+ bytes, and a restart hashed every session differently)."""
+    salt = bytes([10]) * 4 + bytes(range(100, 128))
+    monkeypatch.setattr(compliance, "_root", lambda: tmp_path)
+    monkeypatch.setattr(compliance, "_SALT", None)
+    monkeypatch.setattr(compliance.os, "urandom", lambda n: salt[:n])
+    one = compliance.session_hash("session-1")
+    assert (tmp_path / "compliance.salt").read_bytes() == salt
+    monkeypatch.setattr(compliance, "_SALT", None)
+    assert compliance.session_hash("session-1") == one, "a restart reads the salt it hashed with"
+
+
 def test_the_salt_is_made_once_per_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     first, second = tmp_path / "a", tmp_path / "b"
     monkeypatch.setattr(compliance, "_root", lambda: first)
@@ -364,6 +377,35 @@ def test_a_flagship_turn_is_recorded(records) -> None:
     assert turn["role"] == "storyteller" and turn["story"] == "clockwork-dark" and turn["turn"] >= 1
     assert turn["choices"] == 2 and turn["choices_without_intent"] == 2 and turn["intent_declared"] is False
     assert turn["schema_valid"] is True and len(turn["session"]) == 12 and "passed" in turn["evaluation"]
+
+
+def test_the_turns_memory_step_runs_under_the_summarizers_context(records, monkeypatch) -> None:
+    """v0.26.0 T13 (review M1): `_record_memory` (the summarizer's model call) names the turn's story,
+    turn and session -- before, it ran after every context had closed and inherited none."""
+    from engine.persistence import reset_save_store
+    from engine.scenes import default_state
+    from engine.scenes.default_state import SessionStore, run_turn
+
+    narration = "The oven ticks as it cools, and the room keeps the smell of the morning's bread. " * 2
+
+    def llm(_messages: Any) -> str:
+        return json.dumps({"narration": narration, "choices": [{"id": "a", "text": "Wait"},
+                                                               {"id": "b", "text": "Ask again"}]})
+
+    seen: list[dict[str, Any]] = []
+    real = default_state._record_memory
+    monkeypatch.setattr(default_state, "_record_memory",
+                        lambda *a, **k: (seen.append(compliance.current()), real(*a, **k))[1])
+    reset_save_store()
+    try:
+        session = SessionStore().create(seed=42, llm_fn=llm)
+        run_turn(session, "The player chooses: Wait")
+        want = compliance.session_hash(session.engine.state.session_id)
+    finally:
+        reset_save_store()
+    (ctx,) = seen
+    assert ctx["role"] == "summarizer" and ctx["story"] == "clockwork-dark" and ctx["turn"] >= 1
+    assert ctx["session"] == want and len(want) == 12
 
 
 def test_a_voiced_reply_is_recorded_with_its_check_names(records, receipts_active) -> None:

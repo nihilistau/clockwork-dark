@@ -609,6 +609,8 @@ def studio_blueprint() -> Blueprint:
             return jsonify({"error": "no such save"}), 404
         except ValueError as exc:     # ReplayRefused: the engine's own reason, shown as it is
             return jsonify({"error": str(exc)}), 400
+        except Exception as exc:  # noqa: BLE001 -- a fork that met a guard, a malformed checkpoint
+            return _replay_failed("branch", exc)
 
     @blueprint.post("/api/studio/runs/<slug>/<save_id>/whatif")
     def api_run_whatif(slug: str, save_id: str) -> Any:
@@ -625,8 +627,24 @@ def studio_blueprint() -> Blueprint:
             return jsonify({"error": "no such save"}), 404
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
+        except Exception as exc:  # noqa: BLE001 -- a fork that met a guard, a malformed checkpoint
+            return _replay_failed("whatif", exc)
 
     return blueprint
+
+
+def _replay_failed(operation: str, exc: Exception) -> Any:
+    """
+    A branch or what-if that failed past the engine's own refusals (a fork that reached a guard,
+    ``ForkEscaped``; a malformed checkpoint's ``KeyError`` or gzip/JSON error): logged under a
+    reference and answered as JSON, never Flask's HTML 500 page, so the Runs panel can show why
+    (v0.26.0 T13, review M4). Studio is local only, so the exception's type is shown.
+    """
+    import secrets
+
+    ref = secrets.token_hex(4)
+    logger.exception("[studio] Replay failed (operation=%s, ref=%s)", operation, ref)
+    return jsonify({"error": f"{operation} failed: {type(exc).__name__} (ref {ref})", "ref": ref}), 500
 
 
 __all__ = ["BLUEPRINT_NAME", "studio_blueprint"]

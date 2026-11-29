@@ -939,7 +939,8 @@ midnight crossed; it never calls `WorldSim.on_tick`, so no wall-clock value is
 read. `fork.diff(a, b)` compares two forks over a closed signal set (an
 ending's score, for an ending fork A shows as open and not the fail-forward;
 the phase; a faction's band; a thread's status; a clock beat's flag; a quest
-stage completed; custody; `moved` lines), and `fork.score` weighs it as an int
+stage completed; custody, or the face worn's wanted band in a jurisdiction, in a story with a Law;
+`moved` lines), and `fork.score` weighs it as an int
 sum. Everything runs inside `fork.forking()`, a `ContextVar` scope
 (`engine/game/forkstate.py::FORKING`) under which: every session-reached side
 effect raises `ForkEscaped` (`SessionStore.create`, `resume` and `_build`,
@@ -1013,10 +1014,14 @@ Beside each save, as flat files in the save's own folder (so `SaveStore.delete`,
   candidate, recorded in the flat `pivotal.json` beside the save, written
   atomically, read at each thinning), capped at
   `replay.checkpoints.max_files` (200) by dropping the oldest thinned turns.
+  The cap never drops a protected turn (the last 50, turn 1, a pivotal one), so
+  it is not a hard bound: pivotal turns can add to it, at most one non-door a
+  day plus the doors (a flagship run past about 150 in-game days can keep more
+  than 200).
   The thinning deletes one exact path at a time and never globs. A phone story
   checkpoints every `replay.checkpoints.every_phone`-th world turn.
 - **The ceiling per save**: the journal at most 8 MiB x 3 files (24 MiB);
-  checkpoints at most 200, about 2 KB each for the flagship (about 0.4 MB),
+  checkpoints at most 200 plus pivotal turns (above), about 2 KB each for the flagship (about 0.4 MB),
   10-12 KB for HUE & CRY (about 2.4 MB) and 91 KB for READ RECEIPTS at day 60
   (about 18 MB, reached later at one every 5th world turn). Local only, and
   deleted with the save.

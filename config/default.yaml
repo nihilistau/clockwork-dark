@@ -728,7 +728,8 @@ replay:
     max_bytes: 8388608    # 8 MiB, then turns.jsonl rotates (turns.jsonl.1, .2 ...)
     keep: 2               # rotated journal files kept
   checkpoints:
-    max_files: 200        # the thinning's cap (every one of the last 50 turns is kept)
+    max_files: 200        # the thinning's cap (every one of the last 50 turns, turn 1 and every
+                          # pivotal turn are kept past it: docs/DESIGN.md's ceiling)
     # A phone story's checkpoint every N-th world turn; the capture is skipped on the
     # others. 5, measured (v0.26.0 T10): at READ RECEIPTS' day 60 a checkpoint costs
     # 52.8 ms median (capture + gzip + write, 91 KB), over the 15 ms the spec allows a turn.

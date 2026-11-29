@@ -2134,7 +2134,10 @@ def run_turn(
 
         social_scene.archive_turn(session, storyteller_result.narration)
 
-    _record_memory(session, player_action, storyteller_result)
+    # The summarizer's model call runs here, after every role's context above has closed: it is entered
+    # again so its compliance record names the turn's story, turn and session (v0.26.0 T13, review M1).
+    with compliance.compliance_context("summarizer", **compliance_turn):
+        _record_memory(session, player_action, storyteller_result)
     _autosave(session, player_action, storyteller_result.narration, turn=turn_record)
     if getattr(session, "ending", False):
         # Hosted (v0.20.0 T15 fix round 2, N4; rule 1): the turn ran but was

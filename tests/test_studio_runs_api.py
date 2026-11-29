@@ -109,6 +109,30 @@ def test_whatif_returns_the_projection(run) -> None:
     assert bad.status_code == 400 and "no offered choice" in bad.get_json()["error"]
 
 
+def test_a_replay_that_fails_past_its_refusals_answers_json_with_a_reference(run, monkeypatch) -> None:
+    """v0.26.0 T13 (review M4): a fork that reaches a guard or a malformed checkpoint answers a JSON 500
+    naming the failure and a logged reference, never Flask's HTML error page."""
+    from engine.game import forkstate
+    from engine.persistence import replay
+
+    client, save_id, _ = run
+
+    def escaped(*_a, **_k):
+        raise forkstate.ForkEscaped("SaveStore.save")
+
+    def malformed(*_a, **_k):
+        raise KeyError("state")
+
+    monkeypatch.setattr(replay, "branch", escaped)
+    monkeypatch.setattr(replay, "whatif", malformed)
+    for path, body, name in (("branch", {"turn": 2}, "ForkEscaped"),
+                             ("whatif", {"turn": 2, "choice_index": 1, "horizon_days": 2}, "KeyError")):
+        reply = client.post(f"{BASE}/{save_id}/{path}", json=body)
+        assert reply.status_code == 500 and reply.is_json, reply.data[:200]
+        error = reply.get_json()
+        assert name in error["error"] and error["ref"] in error["error"] and len(error["ref"]) == 8
+
+
 def test_an_unknown_save_is_404_and_a_separator_is_refused(run) -> None:
     client, _save_id, _ = run
     assert client.get(f"{BASE}/nosuchsave1/turns").status_code == 404

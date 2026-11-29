@@ -320,7 +320,9 @@ def _read_or_make_salt(root: Path, path: Path) -> bytes:
             root.mkdir(parents=True, exist_ok=True)
             fresh = os.urandom(32)
             try:
-                fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                # O_BINARY (Windows only; 0 elsewhere): without it a 0x0A byte of the salt is written
+                # as CR LF, so the file's salt is not the one this process hashes with (v0.26.0 T13).
+                fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0), 0o600)
             except FileExistsError:
                 continue  # another process made it: read theirs
             try:

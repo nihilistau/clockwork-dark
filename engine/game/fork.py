@@ -175,10 +175,28 @@ def diff(a: Fork, b: Fork) -> list[Delta]:
     held_a, held_b = bool((a.state.law or {}).get("custody")), bool((b.state.law or {}).get("custody"))
     if held_a != held_b:
         out.append(Delta("law", "custody", held_a, held_b))
+    out += _wanted_deltas(a, b)
     moved_a = {str(m.get("text") or "") for m in getattr(a.state, "moved", []) or []}
     moved_b = [str(m.get("text") or "") for m in getattr(b.state, "moved", []) or []]
     for text in [t for t in moved_b if t and t not in moved_a][:MOVED_CAP]:
         out.append(Delta("moved", "", False, True, text))
+    return out
+
+
+def _wanted_deltas(a: Fork, b: Fork) -> list[Delta]:
+    """The `law` signal's other half (spec §5.3, v0.26.0 T13 review M2): the face worn's wanted band,
+    per jurisdiction, in one fork only -- the poster's own reading (`GameState._law_block`). Nothing for a
+    story with no Law, so a Law-less story's deltas are unchanged."""
+    from engine.world import law as law_module
+
+    if not law_module.declared():
+        return []
+    out: list[Delta] = []
+    for name in sorted(law_module.load_spec().get("jurisdictions") or {}):
+        band_a = law_module.wanted_band(a.state, law_module.current_guise(a.state), name)
+        band_b = law_module.wanted_band(b.state, law_module.current_guise(b.state), name)
+        if band_a != band_b:
+            out.append(Delta("law", f"wanted:{name}", band_a, band_b, band_b))
     return out
 
 

@@ -1970,6 +1970,11 @@ records from past ones). The admin panel does not show it (a NOT WIRED row in
 [GOVERNANCE.md](GOVERNANCE.md)) and the metrics schema is unchanged: run
 `python scripts/compliance_report.py` against the data root (`CLOCKWORK_DATA_DIR`,
 or `--path <root>/telemetry`). `telemetry.compliance.enabled: false` turns it off.
+A model call's `call` record is appended while that call still holds its
+inference slot (`engine/llm/backend.py::recorded`): one small append under a
+leaf lock, but on a slow disk or a rotation it holds the queue's lane a little
+longer. Kept, not moved (v0.26.0); a voiced reply's `reply` record is written
+after the voicing turnstile is released.
 
 ## Docker
 
