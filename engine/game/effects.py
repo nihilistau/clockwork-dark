@@ -209,7 +209,11 @@ _KINDS: dict[str, EffectHandler] = {}
 #: ``law_deed_committed`` (v0.17): every deed ``law.commit_deed`` commits,
 #: seen or not. The ``social_*`` kinds (v0.22.0, ``engine/social/kinds.py``):
 #: the social engine's whole slice is written only by its own functions.
-ENGINE_ONLY_EFFECTS: frozenset[str] = frozenset({"custody_served", "law_deed_committed"}) | SOCIAL_EFFECT_KINDS
+#: ``counterfactual`` (v0.26.0 item 4): ``state.counterfactuals``, written only
+#: by ``engine/game/counterfactuals.py::run_pass``.
+ENGINE_ONLY_EFFECTS: frozenset[str] = (
+    frozenset({"custody_served", "law_deed_committed", "counterfactual"}) | SOCIAL_EFFECT_KINDS
+)
 
 
 def effect_kind(*names: str) -> Callable[[EffectHandler], EffectHandler]:
@@ -2432,6 +2436,25 @@ def _declared(state: GameState, name: str) -> bool:
     """True when the active story declares ``name`` as one of its values."""
     store = _store(state)
     return store is not None and store.has(name)
+
+
+@effect_kind("counterfactual")
+def _e_counterfactual(state: GameState, effect: dict[str, Any], ctx: EffectContext) -> dict[str, Any]:
+    """The one writer of `state.counterfactuals` (v0.26.0 item 4). Engine-only. `keep` inserts a
+    receipt into the top two (ties to the earlier turn); `mark_day` records the day and class of the
+    last computed counterfactual."""
+    from engine.game.counterfactuals import keep
+
+    block = dict(state.counterfactuals or {})
+    op = effect.get("op")
+    if op == "keep":
+        block["kept"] = keep(list(block.get("kept") or []), dict(effect["receipt"]))
+    elif op == "mark_day":
+        block["day"], block["class"] = int(effect["day"]), str(effect["class"])
+    else:
+        return {"type": "counterfactual", "ok": False, "reason": f"unknown counterfactual op {op!r}"}
+    state.counterfactuals = block
+    return {"type": "counterfactual", "ok": True, "op": op}
 
 
 # ---------------------------------------------------------------------------

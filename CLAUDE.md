@@ -1136,6 +1136,12 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   finishes, a card's beat kills the player or a card plays an ending, never on a move or a survival
   respawn. Seen in v0.25.0 T14's follow-up: after a starve-respawn the levy table's `L1` still owned the
   turn in `edgewood_square`. A docs/GOVERNANCE.md NOT WIRED row; the fix moves recorded turns.
+- Counterfactual echoes (v0.26.0 T6, the flagship only) often keep nothing at a door: a fork deals no card,
+  and locking an ending against a beat that locks nothing moves no signal over seven days (measured over the
+  doors harness's seeds 0-39: `W1_the_list`, `J1_the_pin` and `Q1_tell_her_or_dont` scored 0 every time,
+  `H1_the_question` in 50 of 80; 149 of 305 computed candidates kept a line). The weights are the spec's first
+  values, kept (root CHANGELOG). Phone stories, stories with legacy event slots and HUE & CRY cannot opt in
+  (docs/GOVERNANCE.md rows).
 - The NOT WIRED tables: [docs/GOVERNANCE.md](docs/GOVERNANCE.md),
   [docs/STATE.md](docs/STATE.md), [docs/AGENTS.md](docs/AGENTS.md).
 

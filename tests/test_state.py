@@ -65,6 +65,14 @@ def _rich_state() -> GameState:
             "active": {"id": "j2", "premise": "prem_square_1", "stages": ["approach"], "at": 0},
             "last": {"id": "j1", "premise": "prem_square_1", "outcome": "clean", "turn": 30},
         },
+        counterfactuals={
+            "kept": [{"turn": 30, "day": 9, "horizon_days": 7, "projection": "engine", "score": 4,
+                      "taken": {"action": "rest", "target": "sleep_rough", "label": "sleep rough"},
+                      "not_taken": {"action": "travel", "target": "edgewood_square", "label": "Edgewood Square, 1h"},
+                      "deltas": [{"signal": "phase", "id": "", "taken": "stirring", "not_taken": "spreading"}]}],
+            "day": 9,
+            "class": "c",
+        },
     )
     set_clock(state, day=11, hour=19)
     return state

@@ -256,6 +256,10 @@ def bound_beats(raw: Any, deck_id: str, card_id: str) -> list[dict[str, Any]]:
             # A menu beat's own offer condition (v0.25.0 E5): kept only when
             # authored, so a beat without one binds to exactly the dict it did.
             beat["when"] = raw_beat["when"]
+        if "pivotal" in raw_beat:
+            # A counterfactual candidate (v0.26.0 item 4, spec §5.4 (a)): kept only when authored,
+            # so every shipped beat binds to exactly the dict it did.
+            beat["pivotal"] = bool(raw_beat["pivotal"])
         if "gate" in raw_beat and isinstance(raw_beat["gate"], dict):
             beat["gate"] = _bound_gate(raw_beat["gate"], adjustments)
         if "band" in raw_beat and isinstance(raw_beat["band"], dict):

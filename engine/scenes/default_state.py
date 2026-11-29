@@ -1450,6 +1450,18 @@ def run_turn(
                 # before the prompt is built, and its goodbye is narrated -- and checked -- against these.
                 scene_lines = social_scene.narrator_lines(state)
 
+        # COUNTERFACTUALS (v0.26.0 item 4, spec §5.4 step 0): the pre-intent capture, taken after the
+        # background tick and gossip and before the choice runs -- only for a story with a
+        # `counterfactuals:` block whose previous payload offered another intent. None otherwise,
+        # and then nothing in this turn moves. `session.last_turn` is still the previous payload here.
+        from engine.game import counterfactuals
+
+        try:
+            pre_turn = counterfactuals.capture_if_needed(session, intent)
+        except Exception as exc:  # noqa: BLE001 -- a projection must never cost a turn
+            logger.warning("[default_state] Counterfactual capture skipped (operation=run_turn): %s", exc)
+            pre_turn = None
+
         intent_receipts: list[dict[str, Any]] = []
         if intent:
             from engine.agents.tool_dispatcher import execute_intent
@@ -1685,6 +1697,16 @@ def run_turn(
     # enter THIS turn's prompt instead of the next one's, which changes what the
     # narrator was told after it has already written.
     quest_events = _evaluate_quests(session)
+
+    # The counterfactual pass (spec §5.5): after the quests, before the payload, so a door's own
+    # counterfactual is in the epilogue this turn renders and in the autosave. Never a reason to
+    # lose the turn. A no-op without a capture.
+    if pre_turn is not None:
+        try:
+            with active_engine(session.engine):
+                counterfactuals.run_pass(session, pre_turn, intent or {}, quest_events, intent_receipts)
+        except Exception as exc:  # noqa: BLE001 -- a projection must never cost a turn
+            logger.warning("[default_state] Counterfactual pass skipped (operation=run_turn): %s", exc)
 
     choices = _label_intents(state, merge_choices(agreed, storyteller_result.choices))
     if social.declared():

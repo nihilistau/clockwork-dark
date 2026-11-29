@@ -2187,6 +2187,20 @@ input[type="radio"] {
   color: var(--text-candlelight);
 }
 
+/* The roads not taken (v0.26.0): the echoes' column, without a speaker. */
+.finale__counterfactuals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.finale__counterfactual {
+  margin: 0;
+  font-family: var(--font-narration);
+  font-style: italic;
+  color: var(--text-muted);
+}
+
 .finale__time,
 .finale__gallery {
   margin: 0;

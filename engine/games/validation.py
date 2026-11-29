@@ -668,6 +668,7 @@ class StoryValidator:
         self.check_event_references()
         self.check_npc_here_references()
         self.check_endings_and_epilogues()
+        self.check_counterfactuals()
         self.check_endless()
         self.check_social()
         self.check_opening()
@@ -1093,6 +1094,10 @@ class StoryValidator:
             if not data.get("stages"):
                 self._add(source, quest_id or "-", "quest has no stages")
 
+            for stage in data.get("stages") or []:
+                problem = pivotal_problem(stage)
+                if problem:
+                    self._add(source, f"{quest_id or '-'}/{(stage or {}).get('id') or '-'}", problem)
             self._check_stage_reachability(source, quest_id, data, declared_flags)
             self._check_stage_refusals(source, quest_id, data)
             self._check_generic_refs(source, data)
@@ -1994,6 +1999,8 @@ class StoryValidator:
         for beat in (card or {}).get("beats") or []:
             gate = (beat or {}).get("gate")
             ref = f"{card_id}/{(beat or {}).get('id') or '-'}"
+            if pivotal_problem(beat):
+                self._add(source, ref, pivotal_problem(beat))
             self._check_beat_prose(source, ref, beat)
             if is_menu:
                 self._check_beat_label(source, ref, beat)
@@ -2860,6 +2867,22 @@ class StoryValidator:
                 if not str(card.get(side) or "").strip():
                     self._add(cards_source, str(ending_id), f"epilogue card has no {side} prose")
 
+    def check_counterfactuals(self) -> None:
+        """An epilogue index's `counterfactuals:` block (v0.26.0 item 4): its four checks."""
+        epilogues_dir = self._dir("epilogues")
+        if epilogues_dir is None:
+            return
+        path = epilogues_dir / "epilogue_index.yaml"
+        index_doc = _read_yaml(path) if path.is_file() else None
+        if not isinstance(index_doc, dict) or "counterfactuals" not in index_doc:
+            return
+        schedules_path = self._file("world_schedules")
+        schedules = _read_yaml(schedules_path) if schedules_path is not None else None
+        social = bool((self.manifest.paths or {}).get("social"))
+        for problem in counterfactual_block_problems(index_doc["counterfactuals"], schedules=schedules,
+                                                     social=social):
+            self._add(self._rel(path), "counterfactuals", problem)
+
     # -- the opening's authored choices --------------------------------------
 
     def check_opening(self) -> None:
@@ -3384,6 +3407,65 @@ def option_overflow_for_cards(deck_id: str, cards: Iterable[Any]) -> list[str]:
     return out
 
 
+#: The three event slots only the wall-clock tick rolls (`engine/world/schedules.py`), which a
+#: fork never runs (spec §5.2 trap 2): a story configuring one outside `events:` cannot opt in.
+LEGACY_EVENT_SLOTS = ("caravan_arrival", "tinker_camp", "militia_press")
+
+
+def counterfactual_block_problems(block: Any, *, schedules: Any, social: bool) -> list[str]:
+    """
+    What is wrong with an epilogue index's `counterfactuals:` block (v0.26.0 item 4, spec §5.6):
+    a template naming a field the engine does not fill or a signal it does not have, a value outside
+    the loader's clamps (an error here, though the loader clamps it), a legacy event slot in the
+    story's schedules, or a phone story (`paths.social`).
+    """
+    import string
+
+    from engine.game import counterfactuals, fork
+
+    if not isinstance(block, dict):
+        return ["counterfactuals must be a mapping"]
+    out: list[str] = []
+    for key, bounds in (("horizon_days", counterfactuals.HORIZON), ("max_alternatives", counterfactuals.ALTS),
+                        ("max_shown", counterfactuals.SHOWN)):
+        if key not in block:
+            continue
+        value = block[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not bounds[0] <= value <= bounds[1]:
+            out.append(f"counterfactuals.{key} must be an integer from {bounds[0]} to {bounds[1]}, got {value!r}")
+    text = block.get("text") or {}
+    if not isinstance(text, dict):
+        out.append("counterfactuals.text must be a mapping of signal -> template")
+        text = {}
+    for signal, template in text.items():
+        if str(signal) not in fork.SIGNALS:
+            out.append(f"counterfactuals.text.{signal}: no such signal (one of {', '.join(fork.SIGNALS)})")
+            continue
+        try:
+            names = {name for _lit, name, _spec, _conv in string.Formatter().parse(str(template)) if name is not None}
+        except ValueError as exc:
+            out.append(f"counterfactuals.text.{signal}: not a template ({exc})")
+            continue
+        for name in sorted(names - counterfactuals.TEMPLATE_FIELDS):
+            out.append(f"counterfactuals.text.{signal}: unknown field {{{name}}} "
+                       f"(one of {', '.join(sorted(counterfactuals.TEMPLATE_FIELDS))})")
+    if isinstance(schedules, dict):
+        for slot in LEGACY_EVENT_SLOTS:
+            if slot in schedules:
+                out.append(f"counterfactuals: schedules configures the legacy event slot {slot!r}, which only "
+                           "the wall-clock tick rolls and a fork never sees; declare it under `events:`")
+    if social:
+        out.append("counterfactuals: a story with paths.social cannot opt in (a fork has no voice for the phone)")
+    return out
+
+
+def pivotal_problem(row: Any) -> str:
+    """`pivotal`, on a deck beat or a quest stage (v0.26.0 item 4), is a boolean; "" when fine or absent."""
+    if isinstance(row, dict) and "pivotal" in row and not isinstance(row["pivotal"], bool):
+        return f"pivotal must be true or false, a boolean, got {row['pivotal']!r}"
+    return ""
+
+
 def check_economy_data(
     source: str,
     data: dict[str, Any],
@@ -3608,6 +3690,7 @@ __all__ = [
     "check_economy_data",
     "check_recipe_row",
     "clock_refs",
+    "counterfactual_block_problems",
     "doom_enabled",
     "engine_owned_flag",
     "errors_only",
@@ -3619,6 +3702,7 @@ __all__ = [
     "load_story_items",
     "load_story_locations",
     "location_refs",
+    "pivotal_problem",
     "story_bands",
     "story_item_tags",
     "story_skills",

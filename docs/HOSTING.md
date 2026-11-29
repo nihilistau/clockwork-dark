@@ -669,6 +669,18 @@ supervisor's bus, which v0.21.0 left for a later release (docs/GOVERNANCE.md).
 Under the supervisor these lanes are one queue for every story (§ Model
 server: one queue for every story).
 
+### The counterfactual pass
+
+A story with a `counterfactuals:` block (the flagship, v0.26.0) runs one projection on a
+candidate turn, under the turn lock, after the quests and before the choices are sent: three
+forks stepped seven in-game days, 252 clock steps. On that turn the prose has streamed and the
+choices follow the pass, and the worker holds its GIL for it, so every other account on that
+worker waits as long: measured on the flagship (this workstation, v0.26.0 T6) at a median of
+69 ms and a p95 of 91 ms (at most 278 ms) a card candidate, over 1,462 answered menu cards in the doors harness's eight policies and seeds
+0-39, and 136 ms median, 154 ms p95 for a hand-built three-road candidate
+(`tests/test_fork_cost.py`). It runs at most once a turn, at a door, and otherwise at most once
+an in-game day. A story without the block pays nothing.
+
 ### Limits
 
 - **Actions:** each account may take `hosting.rate_limits.actions_per_minute`

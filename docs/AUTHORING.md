@@ -631,6 +631,12 @@ What cuts across:
   ...", "Resolve with ...", "Always.", "RARE" -- needs a `label:`, or the
   note is what the player reads; `validate_content.py` and `doctor.py` print
   an advisory for such a beat (`StoryValidator._check_beat_label`).
+- **`pivotal: true` on a beat or a quest stage** (v0.26.0) marks a choice worth a
+  counterfactual echo (below, §3.5) in a story that has opted in: choosing that beat,
+  or completing that stage, makes the turn an authored candidate (class (a)). A boolean
+  (the validator refuses anything else, `validation.pivotal_problem`); a deck beat keeps
+  the key only when authored (`deck.bound_beats`), so a beat without one binds exactly as
+  before. No shipped beat or stage carries it yet.
 - **THE DEAL-TIME RULE.** A pool card's `when:` is evaluated **when the hand
   is dealt**, not when the card comes up. Gate a card on a flag that another
   card in the same deck sets, and it can never be dealt on the day that flag
@@ -954,6 +960,43 @@ v0.17 `registry.validate` runs the loader's checks (`encounter.
 death_file_problem`), so `activate` refuses a story whose death rules would
 raise, instead of the player's first death raising it; an unreadable
 death.yaml is refused there too (the loader alone would read it as empty).
+
+**Counterfactual echoes** (v0.26.0, `engine/game/counterfactuals.py`; the flagship only).
+A `counterfactuals:` block in the epilogue index opts a story in: at a candidate turn the
+engine forks the state from just before the choice ran, applies the chosen intent and up to
+`max_alternatives` other offered intents, steps each fork `horizon_days` in-game days with
+no model (no card is dealt, survival is held), and keeps, as engine data in
+`state.counterfactuals`, the run's two receipts whose roads differed most. A candidate is a
+turn whose chosen intent resolved while the previous payload offered another intent, and
+which (b) answered a door beat (one carrying `ending_lock`) or moved an ending's tier, always
+computed; (a) chose a `pivotal: true` beat or completed a `pivotal: true` stage; or (c) moved a
+thread, an arc, a faction band or the doom phase. Of (a) and (c), one a day, (a) first.
+The difference is a weighted count of signals (`fork.SIGNALS`: an ending nearer or further
+5, the phase 4, a thread or a stage 3, a standing, a clock beat or the Law 2, a `moved` line
+1, at most 3), and a counterfactual never names an ending the run does not show as open,
+nor the fail-forward. At the end each kept receipt is one line, worded by the template of
+its strongest signal; place the lines with `counterfactuals` in `render_order`:
+
+```yaml
+counterfactuals:
+  horizon_days: 7          # 1-14
+  max_alternatives: 2      # 1-2
+  max_shown: 2             # 1-2
+  text:                    # one template per signal; a signal with none is not worded
+    phase: "Had you chosen to {not_taken}, the count would have reached {phase} by day {day_end}."
+```
+
+`{not_taken}` is the engine's label for the road not taken (a card beat's `label`, a rest
+entry's `label`, else the intent catalogue's words; never the narrator's), so write the
+template around a label that may start with a capital. The other fields are the receipt's
+facts: `ending` (the ending's label), `phase` (the phase id), `faction` and `band`, `text` (a
+`moved` line's own words, or the band's) and `day_end`. The validator's four checks
+(`validation.counterfactual_block_problems`): every `{field}` is one of those and every key a
+signal; the three numbers lie inside their ranges (an error, though the loader clamps);
+the story's `schedules.yaml` configures no legacy event slot (`caravan_arrival`,
+`tinker_camp`, `militia_press` outside `events:`, which only the wall-clock tick rolls and a
+fork never sees); and the story has no `paths.social`. With no block nothing is captured,
+forked or saved, and the epilogue carries no key.
 
 ### 3.6 The canon dictionary and the two-direction flag rule
 

@@ -355,10 +355,13 @@ def test_client_does_not_listen_for_events_nobody_sends():
 
 
 def _epilogue_keys() -> set[str]:
-    """The keys the server actually ships, from the dataclass that ships them."""
+    """The keys the server actually ships, from the dataclass that ships them.
+
+    `counterfactuals` (v0.26.0) is shipped only when the run kept one, so it is read off an
+    epilogue that carries a line."""
     from engine.game.epilogue import Epilogue
 
-    return set(Epilogue(ending_id="x").to_dict())
+    return set(Epilogue(ending_id="x", counterfactuals=["a line"]).to_dict())
 
 
 def test_the_ending_field_is_read_under_the_name_the_server_sends():
