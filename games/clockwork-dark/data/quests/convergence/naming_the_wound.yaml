@@ -1,4 +1,4 @@
-# Version: v0.1.0 [2026-08-07]
+# Version: v0.2.0 [2026-11-30]
 #
 # Naming is the magic system of this world and it is expensive. Every stage
 # here costs Focus, and the final one costs a wound that does not heal inside
@@ -22,8 +22,7 @@ start_text: >-
 stages:
   - id: lay_it_out
     objective: "Put every wrong thing you have seen side by side and look at the shape."
-    narrative_flags:
-      - nf_naming_laid_it_out
+    # The flag is the card's (the_naming's G1, which waits for `spreading`), never the narrator's: v0.26.0, spec §16.4.
     complete_when:
       all:
         - flag: nf_naming_laid_it_out

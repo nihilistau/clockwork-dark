@@ -35,7 +35,8 @@ approaches, v0.25.0 T16) and S23 (the flagship's six narrated turns in
 Edgewood Square gain its nine roads, v0.25.0 T16 fix round 1) and S24 (the
 flagship's manifest `version` 0.2.0 -> 0.3.0 in its catalogue rows and the
 launcher line, v0.25.0 T17) and S25 (the flagship's barter rows from the `sell` verb, priced by
-`trade.quote`, v0.26.0 T8). There are no others.
+`trade.quote`, v0.26.0 T8) and S26 (the no-session map without its secret places and the
+roads to them, v0.26.0 T9). There are no others.
 
 The capture opens no socket (Flask's and Socket.IO's test clients), writes
 nothing outside the test's temp directory (asserted, by an audit hook), and
@@ -1270,13 +1271,39 @@ BARTER_SANCTION: tuple[str, Callable[[str], str]] = (
     "clockwork-dark/story_routes.json", json_sanction(barter_rows_are_the_verbs))
 
 
+#: S26 (v0.26.0 T9, spec §16.3): the no-session map keeps every secret place, and every road to one.
+S26_SECRETS: dict[str, frozenset[str]] = {
+    "clockwork-dark/story_routes.json": frozenset({"the_works", "the_join"}),
+    "hue-and-cry/story_routes.json": frozenset({"the_undercroft", "rooftop_road", "old_bell_tower"}),
+}
+
+
+def the_sessionless_map_keeps_its_secrets(name: str) -> Callable[[str], str]:
+    secrets = S26_SECRETS[name]
+
+    def transform(value: Any) -> None:
+        places = value["/api/codex/places"]["json"]["places"]
+        assert secrets & {p["id"] for p in places}, "S26 applied twice"
+        kept = [p for p in places if p["id"] not in secrets]
+        for place in kept:
+            place["roads"] = [r for r in place["roads"] if r["to"] not in secrets]
+        value["/api/codex/places"]["json"]["places"] = kept
+
+    return json_sanction(transform)
+
+
+SECRETS_SANCTION: list[tuple[str, Callable[[str], str]]] = [
+    (name, the_sessionless_map_keeps_its_secrets(name)) for name in S26_SECRETS
+]
+
+
 #: ``(fixture name, transform)``: the recording, as the sanctioned change
 #: makes it. S1 since v0.20.0 T2, S2 since T3, S3-S10 since v0.21.0
 #: (spec §1.2; S7 added in T3 fix round 1, S8 in fix round 2, S9 in the
 #: encounter-resume fix, S10 in T13 fix round 1, S5 in T14), S11 since
 #: v0.22.0 T2, S13 since v0.24.0 T4, S12 since T10, S14 since v0.25.0 T2, S15 since
 #: v0.25.0 T3, S16 and S17 since v0.25.0 T4, S18 since v0.25.0 T5, S19 since v0.25.0 T6,
-#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8; there are no others.
+#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9 (S27 is not issued yet: C1 decides item 5); there are no others.
 SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     BIND_SANCTION,
     *SAVES_SANCTION,
@@ -1303,6 +1330,7 @@ SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     *ROADS_SANCTION,
     *VERSION_SANCTION,
     BARTER_SANCTION,
+    *SECRETS_SANCTION,
 ]
 
 
@@ -1916,3 +1944,22 @@ def test_the_barter_sanction_is_exact() -> None:
     assert moved != before
     with pytest.raises(AssertionError, match="S25 applied twice"):
         sanction(moved)
+
+
+def test_the_secrets_sanction_is_exact() -> None:
+    """S26 (after S18 puts the flagship's two secrets in) removes them and their roads; never twice."""
+    recorded = _recorded()
+    for name, sanction in SECRETS_SANCTION:
+        before = recorded[name]
+        for other_name, other in SANCTIONED:
+            if other_name == name and other is sanction:
+                break
+            if other_name == name:
+                before = other(before)
+        moved = sanction(before)
+        assert moved != before, name
+        places = json.loads(moved)["/api/codex/places"]["json"]["places"]
+        assert not S26_SECRETS[name] & {p["id"] for p in places}, name
+        assert not S26_SECRETS[name] & {r["to"] for p in places for r in p["roads"]}, name
+        with pytest.raises(AssertionError, match="S26 applied twice"):
+            sanction(moved)

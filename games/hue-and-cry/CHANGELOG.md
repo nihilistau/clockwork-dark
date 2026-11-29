@@ -20,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The no-session map no longer names `the_undercroft`, `rooftop_road` or `old_bell_tower`, nor any road to them (v0.26.0 T9, S26).
+- A death in a cell with an unanswered interrogation hand open now re-deals that hand at once: the respawn un-spends it and the player is still held, so it is dealt again by its own rule (`director.abandon`).
 - `data/economy.yaml`'s header comment now says the `buy` verb keeps the best eight rows of a counter under the cap, not the first eight in id order (v0.26.0 T2; a comment only, no data moved).
 
 ## [0.25.0] — 2026-11-11

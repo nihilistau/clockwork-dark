@@ -593,6 +593,7 @@ def test_leaving_the_pin_grants_no_pin(flagship) -> None:
     ("militia_press", 1, "nf_press_gave_name"),
     ("the_last_quiet_thing", 2, "nf_lastquiet_told_her"),
     ("the_last_quiet_thing", 2, "nf_lastquiet_said_nothing"),
+    ("naming_the_wound", 0, "nf_naming_laid_it_out"),
 ])
 def test_the_narrator_cannot_raise_a_card_carried_flag(flagship, quest_id, index, flag_id) -> None:
     from engine.game.quests import QuestEngine

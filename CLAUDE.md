@@ -765,20 +765,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   v0.25.0 T11 (`GET /api/intents/overlay`, `overlay_action`); the others are the
   v0.28.0 (NEON CITY) and v0.27.0 (Garden) overhauls' work. The flagship's
   barter buys one thing a press (no multi-item bargain, a GOVERNANCE row).
-- The no-session atlas route lists secret places: `/api/codex/places` with no session
-  calls `engine/scenes/default_api.py::codex_places(None)`, which does not filter
-  them, and `ui/src/core/screens/Map.jsx` asks it with no session before a run has
-  one, so a sessionless map names the flagship's `the_works` and `the_join` (and HUE
-  & CRY's secrets, which share the route). Not fixed in v0.25.0: the fix moves HUE &
-  CRY's recording. Candidate for v0.26.0 (v0.25.0 T5).
-- The narrator can raise `nf_naming_laid_it_out` before `spreading`
-  (`games/clockwork-dark/data/quests/convergence/naming_the_wound.yaml`, `lay_it_out`
-  keeps it in `narrative_flags`): the card, `the_naming`'s `G1`, waits for `spreading`
-  (v0.25.0 T9 fix round 1) because `say_it_aloud` needs it and fails four days after it
-  opens, so a narrated run can still lay the naming out early and lose The Named
-  Wound, The Price Asked and The Pin and the Join with it. The card path is the
-  designed one; T10's harness raises only flags no card writes, so it does not
-  measure around it. Candidate for v0.26.0.
 - A fire-once `when:` declared event inside one multi-day step:
   `engine/world/schedules.py::declared_events_due` evaluates a fire-once `when:` event
   against a multi-day step's end and appends it once per day crossed, `apply_events`
@@ -1124,11 +1110,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   quests. And `scripts/simulate.py` without `--game` builds no state schema, so the levy clock's
   `value` effects are logged as unknown and ignored there (no number moves; `--game clockwork-dark`
   measures the same).
-- An open card is not closed when the player leaves its place (pre-existing, every story): a dealt hand
-  lives in `state.scene` (`engine/content/director.py`), and `director.end` runs only when the hand
-  finishes, a card's beat kills the player or a card plays an ending, never on a move or a survival
-  respawn. Seen in v0.25.0 T14's follow-up: after a starve-respawn the levy table's `L1` still owned the
-  turn in `edgewood_square`. A docs/GOVERNANCE.md NOT WIRED row; the fix moves recorded turns.
+- An open card is not closed when the player MOVES away from its place (pre-existing, every story): a dealt hand
+  lives in `state.scene` (`engine/content/director.py`). Since v0.26.0 T9 a survival respawn closes it
+  (`director.abandon`, called by `encounter._check_death_inner`: a hand with no card answered is un-spent so
+  its deck is dealt again by its own rule, one with an answered card ends spent; a card's own death keeps its
+  path, `check_death(keep_hand=True)`). A hand left by a plain move (`Engine.move_to`, social `world.py`) is
+  still open where the player stands, and an `arrest` effect on a card's beat carries the hand to the gaol by
+  design. A docs/GOVERNANCE.md NOT WIRED row; the fix moves recorded turns.
 - Counterfactual echoes (v0.26.0 T6, the flagship only) often keep nothing at a door: a fork deals no card,
   and locking an ending against a beat that locks nothing moves no signal over seven days (measured over the
   doors harness's seeds 0-39: `W1_the_list`, `J1_the_pin` and `Q1_tell_her_or_dont` scored 0 every time,

@@ -143,3 +143,28 @@ def test_a_story_with_no_graph_yields_no_map() -> None:
         assert isinstance(map_points(state), dict)
     finally:
         registry.activate("clockwork-dark")
+
+
+@pytest.mark.parametrize("slug", ["clockwork-dark", "hue-and-cry"])
+def test_the_no_session_map_keeps_every_secret(slug: str) -> None:
+    from engine.game.locations import LOCATIONS
+
+    registry.activate(slug)
+    try:
+        secret = {pid for pid, row in LOCATIONS.items() if row.get("secret")}
+        assert secret
+        places = codex_places(None)
+        assert not secret & {p["id"] for p in places}
+        assert not secret & {road["to"] for p in places for road in p["roads"]}
+    finally:
+        registry.activate("clockwork-dark")
+
+
+def test_a_secret_place_stood_in_is_still_drawn() -> None:
+    from engine.game.locations import LOCATIONS
+    from engine.game.procgen import new_game_state
+
+    registry.activate("clockwork-dark")
+    state = new_game_state(seed=3)
+    state.location_id = next(pid for pid, row in LOCATIONS.items() if row.get("secret"))
+    assert state.location_id in {p["id"] for p in codex_places(state)}

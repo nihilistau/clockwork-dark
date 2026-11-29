@@ -13,6 +13,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The no-session map no longer names `the_works` and `the_join` (v0.26.0 T9, S26): a player who has found neither never sees them, nor the road to either, before a run has a session.
+- `nf_naming_laid_it_out` is the card's, never the narrator's: `naming_the_wound`'s `lay_it_out` stage lost its `narrative_flags`, so a narrated run cannot lay the naming out before `spreading` and lose The Named Wound, The Price Asked and The Pin and the Join with it (the_naming's `G1` writes it).
+- A respawn closes an open hand: the levy table's `L1`, dealt and unanswered when the player is carried out, is un-spent and dealt again by its own rule.
+
 ### Added
 
 - **The barter screen** (v0.26.0 T8): Odran's and Maris's counters list the stale road bread and any other thing you carry that they would take (the `sell` verb's rows, at the price charged); the prices on a counter are the ones the trade skill charges; and a trader you have not met can be pressed from the overlay at once, listed by the same opaque token on both routes and named as "the caravan master".
