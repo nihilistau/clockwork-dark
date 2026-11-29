@@ -117,6 +117,27 @@ describe("Studio's Runs tab", () => {
     expect(button(view.host, /What-if: Go the other/)).not.toBeNull();
   });
 
+  it("leaves the choice already taken out of the What-if list", async () => {
+    await open(standard());
+    expect(button(view.host, /What-if: Go one way/)).toBeNull();
+    expect(button(view.host, /What-if: Go the other/)).not.toBeNull();
+  });
+
+  it("moves the rendered window when the timeline scrolls", async () => {
+    const many = Array.from({ length: WINDOW_AFTER + 300 }, (_, i) => ROW(i + 1));
+    const map = standard();
+    map[`GET ${base}/s1/turns`] = { rows: many, total: many.length, more: false, next: null };
+    await open(map, 0);
+    const turns = () => [...view.host.querySelectorAll('[data-testid="timeline-row"]')].map((r) => Number(/#(\d+)/.exec(r.textContent)[1]));
+    expect(turns()).toContain(1);
+    expect(turns()).not.toContain(400);
+    const box = byTestId(view.host, "timeline");
+    box.scrollTop = 28 * 400;
+    React.act(() => { box.dispatchEvent(new window.Event("scroll", { bubbles: true })); });
+    expect(turns()).toContain(400);
+    expect(turns()).not.toContain(1);
+  });
+
   it("posts the chosen offered choice for a what-if, and shows the engine's notes", async () => {
     const map = standard();
     map[`POST ${base}/s1/whatif`] = (init) => {
