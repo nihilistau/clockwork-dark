@@ -447,6 +447,9 @@ declared meters and clocks.
   test row.
 - `scripts/validate_content.py` and `scripts/doctor.py` check content before
   you play it.
+- `scripts/compliance_report.py` (v0.26.0) summarises, per role, profile and
+  model, how often a narrator's reply failed a check; the record it reads holds
+  codes and numbers, never play text (docs/MODEL_SERVERS.md).
 - `scripts/author.py` runs an AI-assisted drafting loop that feeds validator
   errors back to the model.
 - **The studio:** `launcher.py --studio` edits stories in the browser, with
@@ -961,7 +964,7 @@ fixed; details may change as each release lands.
 | v0.23.0 | **READ RECEIPTS rework**: people who grow closer at their own pace, no set time on dating, phone numbers that work, places (the player's apartment, the cast's homes) with art, and real-life events and meet-ups outside the phone -- and, after the owner's first playtest, a world you can type into and people who turn up where you wait for them (staff at venues, a contact you run into; no strangers yet) | **shipped** (its balance pass and docs pass ran in v0.24.0; live play with a model was deferred by the owner and has not been done) |
 | v0.24.0 | **Sound effects** for the engine and every story: alerts, ringtones, button presses -- with READ RECEIPTS' morning scene, four more life-event decks, and the v0.23.0 tail (the full balance pass, the docs pass and the whole-branch review; live play with a model was deferred by the owner, 2026-10-26) | **shipped** (live play with a model was deferred by the owner, 2026-10-26) |
 | v0.25.0 | **The Clockwork Dark overhaul**: every ending at a door, the critical path on cards, Sera's levy, four people placed, two secret places, overlays that act, a 47-plate art pack | **shipped** |
-| v0.26.0 | **Engine correctness and tools**: negations read across a whole clause, ranked intent options, a faster test suite, counterfactual echoes in epilogues, a replay inspector in Studio, a per-model compliance report | **next** |
+| v0.26.0 | **Engine correctness and tools**: negations read across a whole clause, ranked intent options, a faster test suite, counterfactual echoes in epilogues, a replay inspector in Studio, a per-model compliance report (`scripts/compliance_report.py`), and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs | **built, awaiting review and release** |
 | v0.27.0 | **The Wicked Garden overhaul** | planned |
 | v0.28.0 | **NEON CITY overhaul** | planned |
 | v0.29.0 | **THE LONG CON overhaul** | planned |
