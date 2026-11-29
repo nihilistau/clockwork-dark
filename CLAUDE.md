@@ -940,12 +940,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   the worker shares. The lever left: a save that writes only the slices an
   action dirtied. (The voicing pass's own commit no longer pays it: T26's
   `voicer.ScopedTransaction`.)
-- READ RECEIPTS' agreement check re-normalises every contact's name forms on
-  every check (v0.22.0 T15, deferred): `engine/social/agreement.py::_another_person`
-  builds `name_forms` for each contact per reply, in the voicing pass and
-  again in its commit's re-check under the turn lock. Measured at the
-  release (same day-30 run, the busiest person, 80 contacts): 7.0 ms a
-  check. The lever: cache the forms per contacts revision.
 - READ RECEIPTS' phone block and catalogue are rebuilt per action (v0.22.0
   T15, deferred): `engine/social/payload.py::phone_block` (14 ms at day 30)
   and `engine/social/intents.py::legal_phone_intents` (10 ms) walk every
@@ -953,11 +947,17 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   Re-measured at day 60 in v0.23.0 T29a, untouched by it: `phone_block`
   25-31 ms (now the largest single part of a world turn's ~100 ms; its
   threads, contacts and deck sections, each spread over many small refusal
-  and name reads), `legal_phone_intents` 17-21 ms.
-- READ RECEIPTS' deck order is reshuffled on every top-card read (v0.22.0
-  T15, recorded): `engine/social/apps.py::order` shuffles the day's whole
-  pool (about 1,800 indices on Matchstick) for each `top_card`, 0.4 ms at
-  day 30. A cache would need a module-state row.
+  and name reads), `legal_phone_intents` 17-21 ms. v0.26.0 T4 cached what
+  the block reads (the population tables' labels, the phrase lists, name
+  forms, the player's key, the deck shuffle, each app's capabilities and
+  label) but not the block itself: B5 (one build shared within an action)
+  was measured and dropped. Over the save-size harness's first 5 days
+  (seed 7, attentive, 474 phone actions, 1,121 builds), the one in-action
+  pair (`turn._run_mechanics`' build, then the harness's `_rebuild` after
+  voicing) gave equal payloads in 354 of 474 actions and had no
+  `apply_effect` between in 166, so no pair is provably equal. A day-20 run
+  after T4: `phone_block` still 45% of the harness's time (59 of 132 s
+  profiled), `messaging._offered_asks` 19%.
 - READ RECEIPTS' texter latency is not measured live (v0.22.0 T14): the
   voicing pass was built and tested with scripted voices only, and no live
   model was called during the release, so the `llm.profiles.texter` call's

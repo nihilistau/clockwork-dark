@@ -55,9 +55,11 @@ says see you tomorrow" is skipped as the sister's claim.
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, Optional, Sequence
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, Mapping, Optional, Sequence
 
 from engine import social
 from engine.social.kinds import STAGE_RANKS, Decision, decision_from_row, stage_rank
@@ -478,8 +480,24 @@ def _data() -> dict[str, Any]:
     return social.data("relationships")
 
 
+def _phrases_of(value: Any) -> tuple[str, ...]:
+    return tuple(p for p in (_norm(str(x)) for x in (value or ())) if p)
+
+
+@functools.lru_cache(maxsize=1)
+def _phrases_table() -> Mapping[str, tuple[str, ...]]:
+    """
+    Every list of relationships.yaml, normalised once per story load (v0.26.0 T4, B2; `_phrases` rebuilt its
+    tuple on every call). Read-only (a `MappingProxyType` of tuples), warmed (`caches._warm_social_tables`)
+    and an LRU_CACHES row, so an activation rebuilds it from the new story's data.
+    """
+    return MappingProxyType({str(key): _phrases_of(value) for key, value in _data().items()
+                             if value is None or isinstance(value, (list, tuple))})
+
+
 def _phrases(name: str) -> tuple[str, ...]:
-    return tuple(p for p in (_norm(str(x)) for x in (_data().get(name) or ())) if p)
+    found = _phrases_table().get(name)
+    return found if found is not None else _phrases_of(_data().get(name))
 
 
 def _table_labels(name: str) -> dict[str, str]:
@@ -947,17 +965,22 @@ def _name_words(name: str) -> set[str]:
     return {w.strip(".,'") for w in _norm(name).split() if len(w.strip(".,'")) >= MIN_NAME_TOKEN}
 
 
-def name_forms(name: str) -> set[str]:
+@functools.lru_cache(maxsize=4096)
+def name_forms(name: str) -> frozenset[str]:
     """The words of a display name read as that name: each token of MIN_NAME_TOKEN letters or more,
     case-folded, never a title or trade (`cast.COMMON_WORDS`) or one of the story's `ordinary_names`;
-    a role worn as a name ("The Archivist") gives none."""
+    a role worn as a name ("The Archivist") gives none.
+
+    Memoised per name (v0.26.0 T4, B2: every check re-normalised every contact's name). It reads the story's
+    `ordinary_names`, so it is an LRU_CACHES row and an activation clears it; a `frozenset`, so no caller can
+    change what the next one is given."""
     from engine.agents.cast import COMMON_WORDS
 
     words = [w.strip(".,'") for w in _norm(name).split()]
     if not words or words[0] == "the":
-        return set()
+        return frozenset()
     ordinary = set(_phrases("ordinary_names"))
-    return {w for w in words if len(w) >= MIN_NAME_TOKEN and w not in COMMON_WORDS and w not in ordinary}
+    return frozenset(w for w in words if len(w) >= MIN_NAME_TOKEN and w not in COMMON_WORDS and w not in ordinary)
 
 
 @check_fn("another_person")

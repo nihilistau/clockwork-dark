@@ -380,6 +380,14 @@ sites:
   engine.social.saves._saver_lock: {verdict: locked}
   engine.social.agreement.PRONOUNS: {verdict: constant, note: "v0.23.0 T15: a companion's pronouns by sex, for scene prose; never mutated"}
   engine.social.agreement.CHECKS: {verdict: registration, note: "filled by @check_fn as engine.social.agreement imports (T24 adds one), read after"}
+  # -- engine.social (v0.26.0 T4: the per-action caches, spec §10.2) -------
+  engine.social.apps._labels(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B1: {id: label} per population table (a MappingProxyType), built per story load; an LRU_CACHES row; warmed only for a story declaring paths.social"}
+  engine.social.agreement._phrases_table(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B2: relationships.yaml's lists normalised once (a MappingProxyType of tuples); an LRU_CACHES row; warmed only for a story declaring paths.social"}
+  engine.social.agreement.name_forms(): {verdict: locked, note: "B2: functools' own lock; keyed on a display name (any name, so nothing to warm), it reads the story's ordinary_names, so an LRU_CACHES row an activation clears; returns a frozenset; bounded at 4096"}
+  engine.social.population._player_key_of(): {verdict: locked, note: "B3: functools' own lock; a pure function of its key (the filter's sex and age_from_discovery, read fresh each call, and the player's sex and discovery ages; typed) that reads no story data; bounded at 256"}
+  engine.social.apps._order_indices(): {verdict: locked, note: "B4: functools' own lock; a pure function of (story, seed, app, day, size) that reads no story data, returning a tuple; bounded at 64; an LRU_CACHES row so an activation starts it cold"}
+  engine.social.apps.capabilities(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B6: an app's capabilities (a tuple) per app name, from apps.yaml; an LRU_CACHES row; warmed only for a story declaring paths.social"}
+  engine.social.apps.label(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B6: an app's display label per app name, from apps.yaml; an LRU_CACHES row; warmed only for a story declaring paths.social"}
   engine.social.payload._BUILDING: {verdict: per_context, note: "a ContextVar set by run_mechanics around one to_client_dict (Plan decision 32) and reset in its finally"}
   engine.social.voicing.CORRECTIONS: {verdict: constant}
   engine.social.voicing.COMMITMENT_WORDS: {verdict: constant}

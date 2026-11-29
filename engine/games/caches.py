@@ -195,6 +195,19 @@ LRU_CACHES: tuple[tuple[str, str], ...] = (
     # assistant.md from the active story's prompt directory. Mtime-keyed and
     # so self-healing, listed for the same reason as the entries above.
     ("engine.agents.prompts", "_read_prompt"),
+    # READ RECEIPTS' per-action caches (v0.26.0 T4, spec §10.2): each a pure function of its key and the
+    # active story's social data, so an activation must start each cold. The population tables' labels
+    # (B1), relationships.yaml's normalised phrase lists (B2), a display name's forms (B2: it reads
+    # `ordinary_names`) and the day's deck shuffle (B4: pure on its key, which names the story; listed so an
+    # activation starts it cold too). B3's `population._player_key_of` is pure on its key and reads no story
+    # data, so it is not here.
+    ("engine.social.apps", "_labels"),
+    ("engine.social.agreement", "_phrases_table"),
+    ("engine.social.agreement", "name_forms"),
+    ("engine.social.apps", "_order_indices"),
+    # B6: an app's capabilities and label (apps.yaml), asked by the catalogue for every thread and media kind.
+    ("engine.social.apps", "capabilities"),
+    ("engine.social.apps", "label"),
 )
 
 # (module, attribute) pairs called with no arguments to rebuild in place.
@@ -310,6 +323,9 @@ WARMERS: tuple[tuple[str, str], ...] = (
     ("engine.games.caches", "_warm_recap_prompt"),
     # Tile Talk's word list (v0.22.0 T22), for a story declaring paths.social only.
     ("engine.games.caches", "_warm_words"),
+    # The population tables' labels, each app's capabilities and label, and relationships.yaml's phrase
+    # lists (v0.26.0 T4), for a story declaring paths.social only.
+    ("engine.games.caches", "_warm_social_tables"),
     ("engine.media.comfyui", "load_comfyui_templates"),
     ("engine.mcp.scene_rules_engine", "get_rules_engine"),
     ("engine.game.quests", "load_arcs"),
@@ -384,6 +400,29 @@ def _warm_words() -> None:
 
     if social.declared():
         importlib.import_module("engine.social.games.wordgame").load_words()
+
+
+#: The population tables a deck card labels from (`apps.card`; `world.py` reads `jobs` too).
+SOCIAL_LABEL_TABLES: tuple[str, ...] = ("jobs", "neighbourhoods", "photo_set", "hobbies")
+
+
+def _warm_social_tables() -> None:
+    """READ RECEIPTS' label tables (``apps._labels``), each app's capabilities and label
+    (``apps.capabilities``, ``apps.label``) and phrase lists (``agreement._phrases_table``), v0.26.0 T4,
+    for a story declaring ``paths.social`` only: a story without it never imports ``engine.social``'s
+    submodules (spec §2.1)."""
+    from engine import social
+
+    if social.declared():
+        apps = importlib.import_module("engine.social.apps")
+        for table in SOCIAL_LABEL_TABLES:
+            apps._labels(table)
+        for name, row in apps._all().items():
+            if not isinstance(row, dict):
+                continue
+            apps.capabilities(name)
+            apps.label(name)
+        importlib.import_module("engine.social.agreement")._phrases_table()
 
 
 def _warm_decks() -> None:

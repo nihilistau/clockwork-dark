@@ -651,13 +651,12 @@ def ask_refusal(state: GameState, pid: str, thread_id: str, what: str) -> str:
     asks of the kind this episode ("Give it a while", spec §6.4, §10.6).
     Never the budget: that is theirs to decline.
     """
-    name = relationships._name(state, pid)
     t = messaging.thread(state, thread_id)
-    noun = dict(messaging.NOUNS).get(what, what)
     if t is not None and what not in apps.capabilities(str(t["app"])):
-        return f"{apps.label(str(t['app']))} can't send {noun}"
+        return f"{apps.label(str(t['app']))} can't send {dict(messaging.NOUNS).get(what, what)}"
     if not unlocked(state, pid, what):
-        return f"It's too soon to ask {name} for {dict(ONE_OF).get(what, what)}."
+        # Their name only when it is said (v0.26.0 T4, B6: it was looked up on every one of ~1 M calls).
+        return f"It's too soon to ask {relationships._name(state, pid)} for {dict(ONE_OF).get(what, what)}."
     if relationships.asks_this_episode(state, pid, what) >= int(relationships._block("asks")["per_episode"]):
         return relationships.GIVE_IT_A_WHILE
     return ""
