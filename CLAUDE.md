@@ -1139,9 +1139,11 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 - Counterfactual echoes (v0.26.0 T6, the flagship only) often keep nothing at a door: a fork deals no card,
   and locking an ending against a beat that locks nothing moves no signal over seven days (measured over the
   doors harness's seeds 0-39: `W1_the_list`, `J1_the_pin` and `Q1_tell_her_or_dont` scored 0 every time,
-  `H1_the_question` in 50 of 80; 149 of 305 computed candidates kept a line). The weights are the spec's first
-  values, kept (root CHANGELOG). Phone stories, stories with legacy event slots and HUE & CRY cannot opt in
-  (docs/GOVERNANCE.md rows).
+  `H1_the_question` in 50 of 80; 103 of 259 door candidates kept a line, every one of the 46 structural ones
+  did). So the ending screen of a run closed at such a door shows only lines kept at earlier standing moves,
+  or none. The levers: a signal that reads the lock itself (the taken fork locked X, the other did not), or a
+  fork that deals the cards due. The weights are the spec's first values, kept (root CHANGELOG). Phone
+  stories, stories with legacy event slots and HUE & CRY cannot opt in (docs/GOVERNANCE.md rows).
 - The NOT WIRED tables: [docs/GOVERNANCE.md](docs/GOVERNANCE.md),
   [docs/STATE.md](docs/STATE.md), [docs/AGENTS.md](docs/AGENTS.md).
 

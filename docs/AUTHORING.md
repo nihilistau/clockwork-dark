@@ -983,12 +983,15 @@ counterfactuals:
   max_alternatives: 2      # 1-2
   max_shown: 2             # 1-2
   text:                    # one template per signal; a signal with none is not worded
-    phase: "Had you chosen to {not_taken}, the count would have reached {phase} by day {day_end}."
+    phase: "Had you chosen “{not_taken}” instead, the count would have reached {phase} by day {day_end}."
 ```
 
-`{not_taken}` is the engine's label for the road not taken (a card beat's `label`, a rest
-entry's `label`, else the intent catalogue's words; never the narrator's), so write the
-template around a label that may start with a capital. The other fields are the receipt's
+`{not_taken}` is the engine's own button words for the road not taken
+(`counterfactuals.phrase`: "Set out for <place>" for a road, the engine's fixed words for a
+verb with no target, "Pay the fine", "Serve your time", else `intents.describe_intent`: a card
+beat's or a rest entry's `label`, else the intent catalogue's words; never the narrator's). An
+option the engine can name only by its raw id (a forage node) is never a road not taken.
+Quote it, as the flagship does: it is a button's words, of any shape or capital. The other fields are the receipt's
 facts: `ending` (the ending's label), `phase` (the phase id), `faction` and `band`, `text` (a
 `moved` line's own words, or the band's) and `day_end`. The validator's four checks
 (`validation.counterfactual_block_problems`): every `{field}` is one of those and every key a

@@ -18,7 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Counterfactual echoes** (v0.26.0 T6, spec §5.6): `data/epilogues/epilogue_index.yaml` opts the
   story in with a `counterfactuals:` block (`horizon_days: 7`, `max_alternatives: 2`, `max_shown: 2`, and
   one template per signal: an ending nearer or further, the count's phase, a standing, a `moved` line, a
-  bargain, a thing begun, the hour, the watch) and places the lines with `counterfactuals` in
+  bargain, a thing begun, the hour, the watch; each quotes the road not taken, `Had you chosen
+  “{not_taken}” instead, ...`, since T6 fix round 1) and places the lines with `counterfactuals` in
   `render_order`, after `echoes`. The flagship is the only story that opts in (its three events are day
   rolls and its doors are cards); no beat or quest stage is marked `pivotal` yet, so its candidates are
   doors and structural moves. The engine is the root CHANGELOG's.

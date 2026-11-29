@@ -5,7 +5,8 @@ data, worded at the end by the story's authored templates and the engine's own l
 
 A story opts in with a `counterfactuals:` block in its epilogue index; with none, nothing here
 runs: no capture, no fork, no `state.counterfactuals`, no epilogue key (byte-identical, spec §9.2).
-Labels are the engine's (`intents.player_label`, else the catalogue's), never the narrator's (I2).
+Labels are the engine's chip wording (`phrase`: "Set out for <place>", a verb's fixed words, else
+`intents.describe_intent`), never the narrator's (I2).
 
 Version: v0.1.0 [2026-11-30]
 """
@@ -62,10 +63,11 @@ def _offered(session: Any) -> list[dict[str, Any]]:
 
 def wanted(session: Any, intent: Optional[dict[str, Any]]) -> bool:
     """Capture only when an opted-in story's turn has the candidate shape (spec §5.4 step 0)."""
-    if not isinstance(intent, dict) or not intent.get("action") or not spec():
+    if not isinstance(intent, dict) or not intent.get("action"):
         return False
     chosen = _pair(intent)
-    return any(_pair(c["intent"]) != chosen for c in _offered(session))
+    # The cheap check first, so a story that has not opted in rarely reads its index at all.
+    return any(_pair(c["intent"]) != chosen for c in _offered(session)) and bool(spec())
 
 
 def capture_if_needed(session: Any, intent: Optional[dict[str, Any]]) -> Optional[fork_module.PreTurn]:
@@ -100,15 +102,28 @@ def keep(kept: list[dict[str, Any]], receipt: dict[str, Any]) -> list[dict[str, 
     return sorted(rows, key=lambda r: (-r["score"], r["turn"]))
 
 
-def _label(state: Any, action: str, target: str) -> str:
-    """The engine's words for an option (spec §5.4, I2), never a narrator's label."""
+def phrase(state: Any, action: str, target: str) -> str:
+    """The engine's own chip wording for an option (spec §5.4, I2; T6 fix round 1), never a narrator's.
+
+    A road is "Set out for <place>" (the floor rows' words, no hours); a verb with no target its fixed
+    words (`intents.ENGINE_CHOICE_WORDS`: "Pay the fine", "Serve your time"); anything else
+    `intents.describe_intent` (a card beat's or a rest entry's player label, else the catalogue's).
+    "" when there is nothing better than the raw id (a forage node, "forage_4"): such an option is
+    never a counterfactual's road not taken, because the line could not name it.
+    """
     from engine.game import intents
 
-    words = intents.player_label(state, action, target)
-    if words:
-        return words
-    verb = intents.find_verb(intents.legal_intents(state), action)
-    return verb.label_for(target) if verb is not None else ""
+    if action == "travel":
+        from engine.game.locations import LOCATIONS
+
+        words = str((LOCATIONS.get(target) or {}).get("name") or "")
+        words = f"Set out for {words}" if words else ""
+    elif not target:
+        words = intents.ENGINE_CHOICE_WORDS.get(action, "")
+    else:
+        words = intents.describe_intent(state, {"action": action, "target": target})
+    words = " ".join(str(words or "").split())
+    return "" if not words or words == target else words
 
 
 def _walk_effects(node: Any) -> Iterator[dict[str, Any]]:
@@ -177,6 +192,9 @@ def classify(pre_state: Any, post_state: Any, intent: dict[str, Any],
         return "b"
     if _beat_flag(pre_state, intent, "pivotal") or _pivotal_stage_completed(pre_state, post_state):
         return "a"
+    # (c) compares the capture with the live state after the whole turn, so a thread expiring or a
+    # phase crossing during the intent's own hours counts too: "this turn's receipts" (spec §5.4),
+    # read as the turn's net change.
     pre_threads = {t.get("id"): t.get("status") for t in pre_state.threads}
     moved_thread = any(pre_threads.get(t.get("id")) != t.get("status") for t in post_state.threads)
     moved_band = any(reputation.standing_id(pre_state, f) != reputation.standing_id(post_state, f)
@@ -222,7 +240,7 @@ def run_pass(session: Any, pre: Optional[fork_module.PreTurn], intent: dict[str,
     alts: list[tuple[str, str]] = []
     for choice in _offered(session):
         pair = _pair(choice["intent"])
-        if pair != chosen and pair not in alts and _legal(base.state, *pair):
+        if pair != chosen and pair not in alts and _legal(base.state, *pair) and phrase(base.state, *pair):
             alts.append(pair)
     alts = alts[: sp["max_alternatives"]]
     if not alts:
@@ -240,8 +258,8 @@ def run_pass(session: Any, pre: Optional[fork_module.PreTurn], intent: dict[str,
         if points and (best is None or points > best["score"]):
             best = {"turn": int(state.turn_number), "day": int(state.world_day),
                     "horizon_days": sp["horizon_days"], "projection": "engine", "score": points,
-                    "taken": {"action": chosen[0], "target": chosen[1], "label": _label(base.state, *chosen)},
-                    "not_taken": {"action": action, "target": target, "label": _label(base.state, action, target)},
+                    "taken": {"action": chosen[0], "target": chosen[1], "label": phrase(base.state, *chosen)},
+                    "not_taken": {"action": action, "target": target, "label": phrase(base.state, action, target)},
                     "deltas": [d.to_dict() for d in deltas]}
     apply_effect(state, {"type": "counterfactual", "op": "mark_day", "day": int(state.world_day), "class": cls})
     if best is not None:
@@ -285,6 +303,7 @@ __all__ = [
     "classify",
     "keep",
     "may_compute",
+    "phrase",
     "render_lines",
     "run_pass",
     "spec",

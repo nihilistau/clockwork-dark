@@ -679,7 +679,11 @@ worker waits as long: measured on the flagship (this workstation, v0.26.0 T6) at
 69 ms and a p95 of 91 ms (at most 278 ms) a card candidate, over 1,462 answered menu cards in the doors harness's eight policies and seeds
 0-39, and 136 ms median, 154 ms p95 for a hand-built three-road candidate
 (`tests/test_fork_cost.py`). It runs at most once a turn, at a door, and otherwise at most once
-an in-game day. A story without the block pays nothing.
+an in-game day. Every captured turn, a candidate or not (on the flagship, most turns that carry an
+intent, since the road floor nearly always offers another), also pays for the capture, one fork
+and the classification: about 4-10 ms on the v0.25.0 flagship saves and a day-42 doors-harness
+state, 37 ms median (45 ms p95) on a day-28 one (T6 fix round 1). A story without the block pays
+nothing.
 
 ### Limits
 

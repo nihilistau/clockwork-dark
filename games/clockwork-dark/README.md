@@ -69,8 +69,9 @@ Since v0.26.0 the ending screen also gives, under the echoes, at most two
 standing or the dark's phase, the engine projected the road taken and up to two
 roads not taken seven days on with no model, and kept the two that differed most,
 worded by the templates in `data/epilogues/epilogue_index.yaml`'s
-`counterfactuals:` block ("Had you chosen to ..., the count would have reached
-spreading by day 19."). They name only an ending the run shows as open.
+`counterfactuals:` block, the road not taken quoted in the engine's own button
+words ("Had you chosen “Set out for Edgewood Square” instead, the count would
+have reached spreading by day 19."). They name only an ending the run shows as open.
 
 ## The endings and their doors
 

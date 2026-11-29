@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Ending from "../src/core/screens/Ending.jsx";
 import { mount as mountHost } from "./helpers/dom.js";
+import flagship from "../src/stories/clockwork-dark/index.jsx";
 
 /** The brief's `mount(node)`: helpers/dom.js's host, rendered, with `container` for its element. */
 function mount(node) {
@@ -24,12 +25,15 @@ describe("the ending's counterfactual lines", () => {
     unmount();
   });
 
-  it("draws them beside the flagship's plate", () => {
-    const Plate = () => <div data-testid="plate">plate</div>;
-    const { container, unmount } = mount(<Ending ending={ending} story={{ EndingArt: Plate }} />);
-    expect(container.textContent).toContain("Had you chosen to stay");
-    expect(container.querySelector('[data-testid="plate"]')).not.toBeNull();
-    unmount();
+  it("draws them beside the flagship's plate", async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ url: "/static/art/gallery/banked-oven.jpg" }) }));
+    const view = mountHost();
+    await view.renderAsync(<Ending ending={ending} story={flagship} onNewRun={() => {}} />);
+    await view.renderAsync(<Ending ending={ending} story={flagship} onNewRun={() => {}} />);
+    expect(view.host.textContent).toContain("Had you chosen to stay");
+    expect(view.host.querySelector(".finale__plate")).not.toBeNull();
+    expect(view.host.querySelector("img[src='/static/art/gallery/banked-oven.jpg']")).not.toBeNull();
+    view.unmount();
   });
 
   it("draws nothing for an empty list", () => {

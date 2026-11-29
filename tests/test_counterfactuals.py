@@ -29,13 +29,17 @@ def test_a_story_with_no_block_takes_no_capture(monkeypatch) -> None:
     from engine.game import counterfactuals
     from engine.scenes.default_state import SessionStore, run_turn
 
+    from engine.game import fork
+
     registry.activate("hue-and-cry")
     calls: list[int] = []
     session = SessionStore().create(seed=3, llm_fn=_narrator([{"id": "a", "text": "Go on"}]))
-    monkeypatch.setattr(type(session.engine.state), "to_save_dict",
-                        lambda self, _orig=type(session.engine.state).to_save_dict: calls.append(1) or _orig(self))
+    monkeypatch.setattr(fork, "capture", lambda *a, _orig=fork.capture: calls.append(1) or _orig(*a))
+    session.last_turn = {"choices": [{"id": str(i), "text": t, "intent": {"action": "travel", "target": t}}
+                                     for i, t in enumerate("xy")]}
     assert not counterfactuals.wanted(session, {"action": "travel", "target": "x"})
-    run_turn(session, "The player chooses: Go on")
+    run_turn(session, "The player chooses: x", intent={"action": "travel", "target": "x"})
+    assert calls == []
     assert "counterfactuals" not in session.engine.state.to_save_dict()
 
 
@@ -236,8 +240,8 @@ def test_a_door_turns_own_counterfactual_is_in_that_turns_epilogue(monkeypatch) 
     payload = default_state.run_turn(session, "The player chooses: stay", intent={"action": "card", "target": "stay"})
     assert state.counterfactuals["class"] == "b"
     assert payload["ending"]["counterfactuals"] == [
-        f"Had you chosen to Let the morning be a morning, the count would have reached stirring by day "
-        f"{state.counterfactuals['kept'][0]['day'] + 7}."]
+        f"Had you chosen “Let the morning be a morning” instead, the count would have reached stirring by "
+        f"day {state.counterfactuals['kept'][0]['day'] + 7}."]
     assert SENTINEL not in json.dumps(payload["ending"])
 
 
@@ -259,6 +263,67 @@ def test_a_real_door_projection_keeps_nothing_when_the_world_walks_on_alike(monk
     payload = default_state.run_turn(session, "The player chooses: stay", intent={"action": "card", "target": "stay"})
     assert session.engine.state.counterfactuals == {"day": session.engine.state.world_day, "class": "b"}
     assert "counterfactuals" not in payload["ending"]
+
+
+# -- the engine's chip wording for an option (fix round 1, review I1) ------------------------------------
+
+def test_a_road_is_worded_set_out_for_its_place() -> None:
+    from engine.game import counterfactuals
+
+    state = _flagship_state()
+    assert counterfactuals.phrase(state, "travel", "edgewood_square") == "Set out for Edgewood Square"
+    assert counterfactuals.phrase(state, "travel", "no_such_place") == ""
+
+
+def test_a_target_less_verb_takes_the_engines_fixed_words() -> None:
+    from engine.game import counterfactuals
+
+    state = _flagship_state()
+    assert counterfactuals.phrase(state, "serve", "") == "Serve your time"
+    assert counterfactuals.phrase(state, "pay_fine", "") == "Pay the fine"
+    assert counterfactuals.phrase(state, "nonsense", "") == ""
+
+
+def test_a_card_beat_takes_its_player_label() -> None:
+    from pathlib import Path
+
+    from engine.game import counterfactuals
+    from engine.game.state import GameState
+
+    _flagship_state()
+    saved = json.loads((Path(__file__).parent / "fixtures" / "v025_saves" / "flagship_door_dealt.json")
+                       .read_text(encoding="utf-8"))
+    state = GameState.from_dict(saved)
+    assert counterfactuals.phrase(state, "card", "not_yet") == "Let the morning be a morning"
+
+
+def test_a_targeted_verb_takes_describe_intent_and_a_raw_id_is_dropped() -> None:
+    from engine.game import counterfactuals, intents
+
+    state = _flagship_state()
+    check = intents.find_verb(intents.legal_intents(state), "check").targets[0]
+    assert counterfactuals.phrase(state, "check", check) == intents.describe_intent(
+        state, {"action": "check", "target": check})
+    assert counterfactuals.phrase(state, "check", check) != check
+    forage = intents.find_verb(intents.legal_intents(state), "forage").targets[0]
+    assert intents.describe_intent(state, {"action": "forage", "target": forage}) == forage
+    assert counterfactuals.phrase(state, "forage", forage) == ""
+
+
+def test_an_option_with_no_wording_is_not_an_alternative(monkeypatch) -> None:
+    from engine.game import counterfactuals, fork, intents
+
+    session = _session([])
+    state = session.engine.state
+    road = intents.find_verb(intents.legal_intents(state), "travel").targets[0]
+    forage = intents.find_verb(intents.legal_intents(state), "forage").targets[0]
+    session.last_turn = {"choices": [{"id": "a", "text": "a", "intent": {"action": "travel", "target": road}},
+                                     {"id": "b", "text": "b", "intent": {"action": "forage", "target": forage}}]}
+    intent = {"action": "travel", "target": road}
+    pre = counterfactuals.capture_if_needed(session, intent)
+    monkeypatch.setattr(counterfactuals, "classify", lambda *a, **k: "b")
+    monkeypatch.setattr(fork, "score", lambda deltas: 7)
+    assert counterfactuals.run_pass(session, pre, intent, []) is None
 
 
 # -- classification (spec §5.4 step 1) -------------------------------------------------------------------
@@ -393,7 +458,7 @@ def test_pivotal_must_be_a_boolean() -> None:
 def _receipt(signal: str, **delta) -> dict:
     return {"turn": 4, "day": 2, "horizon_days": 7, "projection": "engine", "score": 9,
             "taken": {"action": "card", "target": "stay", "label": "Tell her you are staying"},
-            "not_taken": {"action": "card", "target": "not_yet", "label": "let the morning be a morning"},
+            "not_taken": {"action": "card", "target": "not_yet", "label": "Let the morning be a morning"},
             "deltas": [{"signal": signal, **delta}]}
 
 
@@ -404,9 +469,27 @@ def test_the_flagship_renders_its_lines_from_its_templates() -> None:
     state = _flagship_state()
     apply_effect(state, {"type": "counterfactual", "op": "keep",
                          "receipt": _receipt("phase", id="", taken="stirring", not_taken="spreading")})
+    road = dict(_receipt("standing", id="militia", taken="neutral", not_taken="trusted", text="trusted"),
+                turn=6, score=4)
+    road["not_taken"] = {"action": "travel", "target": "edgewood_square",
+                         "label": counterfactuals.phrase(state, "travel", "edgewood_square")}
+    cell = dict(_receipt("law", id="custody", taken=True, not_taken=False), turn=8, score=3)
+    cell["not_taken"] = {"action": "serve", "target": "", "label": counterfactuals.phrase(state, "serve", "")}
+    apply_effect(state, {"type": "counterfactual", "op": "keep", "receipt": road})
+    lines = epilogue.render(state, "the_hearth_holds").to_dict()["counterfactuals"]
+    assert lines[0] == "Had you chosen “Let the morning be a morning” instead, the count would have reached spreading by day 9."
+    assert lines[1].startswith("Had you chosen “Set out for Edgewood Square” instead, ")
+    assert lines[1].endswith(" would have held you trusted.")
+    state.counterfactuals = {}
+    apply_effect(state, {"type": "counterfactual", "op": "keep", "receipt": cell})
+    assert counterfactuals.render_lines(state, counterfactuals.spec()) == [
+        "Had you chosen “Serve your time” instead, the watch would have held you otherwise by day 9."]
+    state.counterfactuals = {}
+    apply_effect(state, {"type": "counterfactual", "op": "keep",
+                         "receipt": _receipt("phase", id="", taken="stirring", not_taken="spreading")})
     rendered = epilogue.render(state, "the_hearth_holds").to_dict()
     assert rendered["counterfactuals"] == [
-        "Had you chosen to let the morning be a morning, the count would have reached spreading by day 9."]
+        "Had you chosen “Let the morning be a morning” instead, the count would have reached spreading by day 9."]
     assert "counterfactuals" in rendered["order"]
     assert counterfactuals.render_lines(state, counterfactuals.spec()) == rendered["counterfactuals"]
 
@@ -423,8 +506,8 @@ def test_the_strongest_delta_picks_the_template_and_max_shown_holds() -> None:
     apply_effect(state, {"type": "counterfactual", "op": "keep",
                          "receipt": dict(_receipt("law", id="custody", taken=False, not_taken=True), turn=9, score=2)})
     lines = counterfactuals.render_lines(state, dict(counterfactuals.spec(), max_shown=1))
-    assert lines == ["Had you chosen to let the morning be a morning, The Long Witness would have stood nearer "
-                     "by day 9."]
+    assert lines == ["Had you chosen “Let the morning be a morning” instead, The Long Witness would have stood "
+                     "nearer by day 9."]
 
 
 def test_an_epilogue_with_nothing_kept_has_no_key() -> None:
