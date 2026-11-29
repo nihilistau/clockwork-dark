@@ -765,15 +765,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   v0.25.0 T11 (`GET /api/intents/overlay`, `overlay_action`); the others are the
   v0.28.0 (NEON CITY) and v0.27.0 (Garden) overhauls' work. The flagship's
   barter buys one thing a press (no multi-item bargain, a GOVERNANCE row).
-- At a trader the player has not met, the flagship's barter rows cannot be pressed
-  until the first turn played at that counter: `/api/trade` names an unmet vendor by
-  an opaque `v<index>` (`engine/scenes/default_api.py::trade_offer`) while
-  `/api/intents/overlay`'s `buy`/`sell` targets carry the real `npc_id/item_id`
-  (`overlay_offer`), so no row matches a listed pair (the overlay says they do not
-  know you yet). The overlay's rows also already carry that vendor's real id and
-  name, which `/api/trade` withholds. The fix is one opaque token shared by both
-  routes, which moves the local-mode golden (a named sanction): v0.26.0, beside the
-  no-session atlas row below (v0.25.0 T11; a GOVERNANCE row).
 - The no-session atlas route lists secret places: `/api/codex/places` with no session
   calls `engine/scenes/default_api.py::codex_places(None)`, which does not filter
   them, and `ui/src/core/screens/Map.jsx` asks it with no session before a run has
@@ -1065,13 +1056,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
     two to three minutes a turn, each turn moved the clock four to six hours. An overlay buy
     offered at 20:00 ran at 23:00, Maris asleep, and was refused ("That is not on offer here and
     now"), the refusal reaching the prose. By design (R-03); measured, left.
-  - **The barter screen offers no sale the engine would take**: "Nothing you carry interests them"
-    (Maris, Odran) while `/api/intents/overlay` offers both the stale road bread for 1g, so the
-    flagship's `sell` overlay cannot be pressed. `default_api.trade_offer` builds its `buys` from the
-    vendor's stock-list `buys` alone, while `intents._sell_rows` asks `trade.deals_in`, which also
-    counts what a vendor SELLS and, with no `deals_in` filter, anything not `never_traded_tags`.
-    The fix moves the flagship's recorded `/api/trade` (measured in T16 fix round 1, reverted): its
-    own docs/GOVERNANCE.md row, for v0.26.0.
   - A reload showed the last narration twice in the log (the resumed frame's narration under the
     same paragraph). Cosmetic; not traced.
 - A READ RECEIPTS world turn with an injected model function still probes the

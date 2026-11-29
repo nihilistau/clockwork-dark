@@ -301,7 +301,7 @@ def _check(state: GameState) -> Optional[IntentVerb]:
     )
 
 
-def _buy_rows(state: GameState) -> list[OptionRow]:
+def _buy_rows(state: GameState, vendor_name: Any = None) -> list[OptionRow]:
     """
     What a vendor standing here will sell, that the player can afford, uncapped.
 
@@ -323,7 +323,9 @@ def _buy_rows(state: GameState) -> list[OptionRow]:
         listing = trade.browse(state, npc_id)
         if not listing.get("ok"):
             continue
-        vendor_name = str(listing.get("vendor") or npc_id)
+        vendor_name_text = str(listing.get("vendor") or npc_id)
+        if vendor_name is not None:
+            vendor_name_text = vendor_name(npc_id, vendor_name_text)
         nth = 0
         for row in listing.get("sells") or []:
             if not row.get("affordable"):
@@ -331,7 +333,7 @@ def _buy_rows(state: GameState) -> list[OptionRow]:
             item_id, price = str(row["item_id"]), int(row.get("price") or 0)
             options.append(OptionRow(
                 f"{npc_id}/{item_id}",
-                f"{row.get('name') or item_id} from {vendor_name}, " + trade.currency_label(price),
+                f"{row.get('name') or item_id} from {vendor_name_text}, " + trade.currency_label(price),
                 # Not already carried first, then each vendor's own order, then the cheaper.
                 rank=lambda item_id=item_id, nth=nth, price=price: (
                     1 if inventory.holds(state, item_id) else 0, nth, price),
@@ -998,7 +1000,7 @@ _OVERLAY_ROWS = {
 }
 
 
-def overlay_targets(state: GameState) -> dict[str, list[tuple[str, str]]]:
+def overlay_targets(state: GameState, *, vendor_name: Any = None) -> dict[str, list[tuple[str, str]]]:
     """
     What an overlay may press now: every ``OVERLAY_ACTIONS`` verb, its legal
     ``(target, label)`` rows UNCAPPED. Built BESIDE ``legal_intents``, never into
@@ -1008,14 +1010,15 @@ def overlay_targets(state: GameState) -> dict[str, list[tuple[str, str]]]:
     out: dict[str, list[tuple[str, str]]] = {}
     for action in sorted(OVERLAY_ACTIONS):
         try:
-            out[action] = [(str(row[0]), str(row[1])) for row in _OVERLAY_ROWS[action](state)]
+            rows = _buy_rows(state, vendor_name) if action == "buy" and vendor_name is not None                 else _OVERLAY_ROWS[action](state)
+            out[action] = [(str(row[0]), str(row[1])) for row in rows]
         except Exception as exc:  # noqa: BLE001 -- one verb must not cost the list
             logger.debug("[intents] No overlay rows for %s: %s", action, exc)
             out[action] = []
     return out
 
 
-def describe_overlay_intent(state: GameState, intent: Any) -> str:
+def describe_overlay_intent(state: GameState, intent: Any, *, vendor_name: Any = None) -> str:
     """
     The engine's sentence for an overlay press -- ``"Use: Poultice bandage"`` --
     from ``overlay_targets``' label, never a raw id. ``describe_intent`` cannot
@@ -1026,7 +1029,7 @@ def describe_overlay_intent(state: GameState, intent: Any) -> str:
     action, target = str(row.get("action") or ""), str(row.get("target") or "")
     if action not in OVERLAY_ACTIONS or not target:
         return ""
-    for candidate, label in overlay_targets(state).get(action, []):
+    for candidate, label in overlay_targets(state, vendor_name=vendor_name).get(action, []):
         if candidate == target:
             return f"{OVERLAY_WORDS[action]}: {label}"
     return ""

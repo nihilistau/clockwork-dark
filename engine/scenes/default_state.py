@@ -33,6 +33,7 @@ Version: v0.1.0 [2026-08-13]
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any, Callable, Optional
 
@@ -1022,7 +1023,25 @@ def resolve_overlay_intent(session: GameSession, raw: Any) -> tuple[dict[str, An
     if action not in intents.OVERLAY_ACTIONS or getattr(session, "narration_turnstile", None) is not None:
         return {}, "", intents.OVERLAY_STALE
     state = session.engine.state
-    sentence = intents.describe_overlay_intent(state, row)
+    target = str(row.get("target") or "")
+    head, sep, item_id = target.partition("/")
+    vendor_name = None
+    if action in ("buy", "sell"):
+        from engine.scenes.default_api import vendor_tokens
+
+        tokens = vendor_tokens(state, session.ledger)
+        if sep and re.fullmatch(r"v\d+", head):
+            real = {tok: npc for npc, (tok, _label, _met) in tokens.items()}
+            positional = {f"v{i}": npc for i, npc in enumerate(tokens)}
+            npc_id = real.get(head) or positional.get(head)
+            if not npc_id:
+                return {}, "", intents.OVERLAY_STALE
+            row = {**row, "target": f"{npc_id}/{item_id}"}
+        strangers = {npc: label for npc, (_tok, label, met) in tokens.items() if not met}
+        if strangers:
+            def vendor_name(npc_id: str, listed: str) -> str:
+                return strangers.get(npc_id, listed)
+    sentence = intents.describe_overlay_intent(state, row, vendor_name=vendor_name)
     if not sentence:
         return {}, "", intents.overlay_refusal(state, row)
     return {"action": action, "target": str(row.get("target") or "")}, sentence, ""

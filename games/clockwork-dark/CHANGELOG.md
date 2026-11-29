@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The barter screen** (v0.26.0 T8): Odran's and Maris's counters list the stale road bread and any other thing you carry that they would take (the `sell` verb's rows, at the price charged); the prices on a counter are the ones the trade skill charges; and a trader you have not met can be pressed from the overlay at once, listed by the same opaque token on both routes and named as "the caravan master".
 - **Counterfactual echoes** (v0.26.0 T6, spec §5.6): `data/epilogues/epilogue_index.yaml` opts the
   story in with a `counterfactuals:` block (`horizon_days: 7`, `max_alternatives: 2`, `max_shown: 2`, and
   one template per signal: an ending nearer or further, the count's phase, a standing, a `moved` line, a

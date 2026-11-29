@@ -34,7 +34,8 @@ and S22 (HUE & CRY's narrated turns in an open `watch_stop` gain its four
 approaches, v0.25.0 T16) and S23 (the flagship's six narrated turns in
 Edgewood Square gain its nine roads, v0.25.0 T16 fix round 1) and S24 (the
 flagship's manifest `version` 0.2.0 -> 0.3.0 in its catalogue rows and the
-launcher line, v0.25.0 T17). There are no others.
+launcher line, v0.25.0 T17) and S25 (the flagship's barter rows from the `sell` verb, priced by
+`trade.quote`, v0.26.0 T8). There are no others.
 
 The capture opens no socket (Flask's and Socket.IO's test clients), writes
 nothing outside the test's temp directory (asserted, by an audit hook), and
@@ -1231,13 +1232,48 @@ VERSION_SANCTION: list[tuple[str, Callable[[str], str]]] = [
 ]
 
 
+#: S25 (v0.26.0 T8, spec 16.1, 16.7): the flagship's barter rows are the verbs' rows, priced as
+#: charged. Exactly these rows of `/api/trade?session_id` move; each was read off the failing diff.
+S25_BUYS: list[dict[str, Any]] = [
+    {"id": "road_bread", "image": "/static/art/things/loaf-split.jpg", "name": "Stale road bread",
+     "price": 1, "qty": 2},
+]
+S25_PRICES: dict[str, tuple[int, int]] = {
+    "road_map": (15, 17), "whetstone": (5, 6), "salt_measure": (16, 18), "tinderbox": (8, 9),
+    "wool_cloak": (34, 39), "oiled_hood": (14, 16), "travel_pack": (22, 25),
+    "hobnail_boots": (50, 57), "hearth_knife": (16, 18), "linen_cloth": (17, 20),
+}
+
+
+def barter_rows_are_the_verbs(value: Any) -> None:
+    """
+    S25 on the flagship's `/api/trade?session_id`. Applied AFTER S8 (`SANCTIONED` order), which made
+    the recorded caravan master a stranger: `npc_id` "v0", "the caravan master", `known: false`.
+    `vendor_tokens` numbers him `v0` too, so no token moves; only his rows do.
+    """
+    trade = value[TRADE_ROUTE]["json"]
+    odran = trade["vendors"][0]
+    assert odran["npc_id"] == "v0" and odran["known"] is False, ("S25 needs S8 first", odran["npc_id"])
+    assert odran["buys"] == [], "S25 applied twice"
+    odran["buys"] = copy.deepcopy(S25_BUYS)
+    for row in odran["sells"]:
+        if row["id"] in S25_PRICES:
+            before, after = S25_PRICES[row["id"]]
+            assert row["price"] == before, ("S25", row["id"], row["price"])
+            row["price"] = after
+
+
+BARTER_SANCTION: tuple[str, Callable[[str], str]] = (
+    "clockwork-dark/story_routes.json", json_sanction(barter_rows_are_the_verbs))
+
+
 #: ``(fixture name, transform)``: the recording, as the sanctioned change
 #: makes it. S1 since v0.20.0 T2, S2 since T3, S3-S10 since v0.21.0
 #: (spec §1.2; S7 added in T3 fix round 1, S8 in fix round 2, S9 in the
 #: encounter-resume fix, S10 in T13 fix round 1, S5 in T14), S11 since
 #: v0.22.0 T2, S13 since v0.24.0 T4, S12 since T10, S14 since v0.25.0 T2, S15 since
 #: v0.25.0 T3, S16 and S17 since v0.25.0 T4, S18 since v0.25.0 T5, S19 since v0.25.0 T6,
-#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17; there are no others.
+#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8; there are no others.
 SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     BIND_SANCTION,
     *SAVES_SANCTION,
@@ -1263,6 +1299,7 @@ SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     *SCENE_CHOICES_SANCTION,
     *ROADS_SANCTION,
     *VERSION_SANCTION,
+    BARTER_SANCTION,
 ]
 
 
@@ -1861,3 +1898,18 @@ def test_the_version_sanction_is_exact() -> None:
             assert value == json.loads(recorded[name]), name
         with pytest.raises(AssertionError, match="S24 applied twice"):
             sanction(moved)
+
+
+def test_the_barter_sanction_is_exact() -> None:
+    """S25 (after every sanction before it, S8's stranger included) changes the routes; never twice."""
+    name, sanction = BARTER_SANCTION
+    before = _recorded()[name]
+    for other_name, other in SANCTIONED:
+        if other_name == name and other is sanction:
+            break
+        if other_name == name:
+            before = other(before)
+    moved = sanction(before)
+    assert moved != before
+    with pytest.raises(AssertionError, match="S25 applied twice"):
+        sanction(moved)
