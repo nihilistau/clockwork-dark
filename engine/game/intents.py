@@ -1010,7 +1010,8 @@ def overlay_targets(state: GameState, *, vendor_name: Any = None) -> dict[str, l
     out: dict[str, list[tuple[str, str]]] = {}
     for action in sorted(OVERLAY_ACTIONS):
         try:
-            rows = _buy_rows(state, vendor_name) if action == "buy" and vendor_name is not None                 else _OVERLAY_ROWS[action](state)
+            rows = (_buy_rows(state, vendor_name) if action == "buy" and vendor_name is not None
+                    else _OVERLAY_ROWS[action](state))
             out[action] = [(str(row[0]), str(row[1])) for row in rows]
         except Exception as exc:  # noqa: BLE001 -- one verb must not cost the list
             logger.debug("[intents] No overlay rows for %s: %s", action, exc)

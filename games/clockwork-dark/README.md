@@ -181,10 +181,6 @@ WIRED table, the rows that touch this story:
   locked ending, by design (`ui/src/stories/clockwork-dark/screens/Ends.jsx`).
   The overlay's hiding is the client's: the payload's endings block ships
   every tier (`engine/game/endings.py::to_client`).
-- At a trader the player has not met, barter's rows cannot be pressed until
-  the first turn played at that counter, and the overlay's list already
-  carries that trader's real id and name (`engine/scenes/default_api.py`,
-  `trade_offer` and `overlay_offer`; v0.26.0).
 - With no session, the atlas route lists the works and the Join
   (`engine/scenes/default_api.py::codex_places`; v0.26.0).
 - The narrator can raise `nf_naming_laid_it_out` before `spreading`, laying

@@ -1256,11 +1256,14 @@ def barter_rows_are_the_verbs(value: Any) -> None:
     assert odran["npc_id"] == "v0" and odran["known"] is False, ("S25 needs S8 first", odran["npc_id"])
     assert odran["buys"] == [], "S25 applied twice"
     odran["buys"] = copy.deepcopy(S25_BUYS)
+    seen: set[str] = set()
     for row in odran["sells"]:
         if row["id"] in S25_PRICES:
             before, after = S25_PRICES[row["id"]]
             assert row["price"] == before, ("S25", row["id"], row["price"])
             row["price"] = after
+            seen.add(row["id"])
+    assert seen == set(S25_PRICES), ("S25", set(S25_PRICES) - seen)
 
 
 BARTER_SANCTION: tuple[str, Callable[[str], str]] = (

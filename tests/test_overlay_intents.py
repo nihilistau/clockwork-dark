@@ -309,6 +309,7 @@ def test_a_pair_listed_a_turn_ago_and_gone_now_is_refused_with_nothing_run(game)
     # A stranger's row carries the barter screen's token (spec 16.2): read the real id back.
     real = {tok: npc for npc, (tok, _l, _k) in vendor_tokens(state, session.ledger).items()}
     head, _, item_id = target.partition("/")
+    assert head in real, head                                  # the stranger is a token, not an id
     assert f"{real.get(head, head)}/{item_id}" in [t for t, _ in intents.overlay_targets(state)["buy"]]
     apply_effect(state, {"type": "gold", "delta": -state.stats.gold})     # the coin spent since
     assert f"{real.get(head, head)}/{item_id}" not in [t for t, _ in intents.overlay_targets(state)["buy"]]
