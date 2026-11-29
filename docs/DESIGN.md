@@ -943,16 +943,20 @@ stage completed; custody; `moved` lines), and `fork.score` weighs it as an int
 sum. Everything runs inside `fork.forking()`, a `ContextVar` scope
 (`engine/game/forkstate.py::FORKING`) under which: every session-reached side
 effect raises `ForkEscaped` (`SessionStore.create`, `resume` and `_build`,
-`default_state._autosave`, `SaveStore.save`, the phone's `mark_dirty`,
-`MediaQueue.enqueue`, `FlaskScene.emit_to_session`, and the model backend's
-`chat`, `chat_stream` and `chat_probe`); `advance_time` holds survival
+`default_state._autosave`, `SaveStore.save`, the phone's `mark_dirty`, the four
+media submissions -- `MediaQueue.enqueue`, `ImageWorker.submit`,
+`SpeechWorker.submit` and the phone's `MediaJobWorker.submit` --
+`FlaskScene.emit_to_session`, and the model backend's `chat`, `chat_stream` and
+`chat_probe`); `advance_time` holds survival
 (`survival.tick`) and the death check, so the idle player neither starves nor
 eats and two forks stepped alike measure the world, not a cut-dependent hunger
 lump; and a dice roll with no world stream raises instead of falling back to
 the unseeded generator. Outside `forking()` the clock pays one `ContextVar.get`
 and every story's turns are byte-identical. Holding survival does not make the
 rest of the world cut-invariant, so the cut is fixed per story, never tuned.
-What a fork does not run is NOT WIRED in docs/GOVERNANCE.md.
+`FORKING` is a `ContextVar`, so these hold on the forking thread only: a
+thread started inside `forking()` reads it false (a fork starts none). What a
+fork does not run is NOT WIRED in docs/GOVERNANCE.md.
 
 ### EvilTicker
 

@@ -72,6 +72,9 @@ def _calls(tmp_path):
     from engine.session.store import SessionStore
     from engine.social import saves as social_saves
     from engine.llm import backend
+    from engine.media.comfy.jobs import MediaJobWorker
+    from engine.media.providers import ImageWorker
+    from engine.media.tts import SpeechWorker
 
     state, _ledger = _live("clockwork-dark")
     return {
@@ -84,11 +87,15 @@ def _calls(tmp_path):
         "llm_probe": lambda: backend.chat_probe(),
         "media_submit": lambda: MediaQueue().enqueue(MediaJob.__new__(MediaJob)),
         "scene_emit": lambda: FlaskScene.emit_to_session(object.__new__(FlaskScene), "s", "e", {}),
+        "image_submit": lambda: ImageWorker.__new__(ImageWorker).submit(None),
+        "speech_submit": lambda: SpeechWorker.__new__(SpeechWorker).submit(""),
+        "phone_media_submit": lambda: MediaJobWorker.__new__(MediaJobWorker).submit(None),
     }
 
 
 @pytest.mark.parametrize("site", ["session_store", "autosave", "save_store", "mark_dirty", "llm_chat",
-                                  "llm_stream", "llm_probe", "media_submit", "scene_emit"])
+                                  "llm_stream", "llm_probe", "media_submit", "scene_emit",
+                                  "image_submit", "speech_submit", "phone_media_submit"])
 def test_every_guarded_entry_point_raises_in_a_fork(site: str, tmp_path) -> None:
     from engine.game import fork
     from engine.game.forkstate import ForkEscaped

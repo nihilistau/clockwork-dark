@@ -5,6 +5,8 @@ A fork is `GameState.from_dict(capture)` with its own ledger copy and a new sess
 never reach the live run: every session-reached side effect raises `ForkEscaped` under `forking()`.
 Survival is held and the cut is fixed, so two forks stepped alike are comparable. A fork deals no
 card, runs no patrol, no authored consequence and no negotiation (NOT WIRED, docs/GOVERNANCE.md).
+`FORKING` is a ContextVar, so the guards hold on the forking thread only: a thread or pool started
+inside `forking()` gets a fresh context and reads it false (a fork starts none: it runs no model).
 
 Version: v0.1.0 [2026-11-16]
 """
@@ -19,9 +21,11 @@ from typing import Any, Iterator, Optional
 
 from engine.game.forkstate import FORKING
 
-#: Signals a 24-hour and a 1-hour cut may disagree on (v0.25.0's recorded cut-dependent paths: a
-#: fire-once `when:` declared event inside a multi-day step journals into `moved` once per day
-#: crossed, and a clock beat read at a step's end). The cut is fixed per story, never tuned (§5.2).
+#: Signals a 24-hour and a 1-hour cut may disagree on (spec §5.2's two recorded cut-dependent paths:
+#: a fire-once `when:` declared event inside a multi-day step, journalled into `moved` once per day
+#: crossed, and the rumour tier read at a step's end, which reaches `moved` too). `clock` is the
+#: brief's: a beat whose condition reads a value sampled at a step's end can fire in one cut only.
+#: The flagship's seven days showed neither. The cut is fixed per story, never tuned (§5.2).
 CUT_DEPENDENT: frozenset[str] = frozenset({"moved", "clock"})
 #: The closed set of signals `diff` reads (spec §5.3), with their weights.
 SIGNALS: dict[str, int] = {"ending_closer": 5, "ending_further": 5, "phase": 4, "thread": 3, "stage": 3,
@@ -140,7 +144,9 @@ def _shown_endings(fk: Fork) -> tuple[dict[str, float], set[str]]:
 def diff(a: Fork, b: Fork) -> list[Delta]:
     """What differs between fork A (taken) and fork B (not taken), over the closed signal set.
 
-    Names no ending fork A does not already show as open (spec §5.3).
+    Names no ending fork A does not already show as open (spec §5.3). Not read-only:
+    `endings.eligible` can create each fork's empty `quests._meta` block (the quest predicates'
+    get-or-create, CLAUDE.md's deferred row), so never call it on a state meant to stay pristine.
     """
     from engine.game import endings, reputation
 
