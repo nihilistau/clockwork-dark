@@ -219,3 +219,33 @@ def test_the_phone_story_checkpoint_cost_at_day_60(receipts_active, tmp_path, ca
 
 
 from tests.social_fixtures import receipts_active  # noqa: E402,F401
+
+
+def test_a_pivotal_turn_through_run_turn_survives_later_thinning(tmp_path, monkeypatch) -> None:
+    """Spec §6.3/§6.7 (review I1): a turn whose counterfactual pass classed a candidate is journalled
+    `pivotal: true`, and its checkpoint is kept by every later thinning, though nothing was kept as a
+    counterfactual (the diff is empty) and the turn is on no 10/50 boundary."""
+    from engine.game import counterfactuals, fork, intents
+    from engine.scenes import default_state
+
+    session = _session(tmp_path)
+    monkeypatch.setattr(default_state, "_background_tick", lambda st: 0.0)
+    monkeypatch.setattr(counterfactuals, "classify", lambda *a, **k: "c")
+    monkeypatch.setattr(fork, "diff", lambda a, b: [])
+    for _ in range(2):
+        default_state.run_turn(session, "The player chooses: Go on")
+    roads = intents.find_verb(intents.legal_intents(session.engine.state), "travel").targets
+    session.last_turn = dict(session.last_turn or {}, choices=[
+        {"id": "a", "text": "a", "intent": {"action": "travel", "target": roads[0]}},
+        {"id": "b", "text": "b", "intent": {"action": "travel", "target": roads[-1]}}])
+    default_state.run_turn(session, "The player chooses: a", intent={"action": "travel", "target": roads[0]})
+    assert session.engine.state.turn_number == 3
+    assert not (session.engine.state.counterfactuals or {}).get("kept")
+    for _ in range(60):
+        default_state.run_turn(session, "The player chooses: Go on")
+    folder = session.saves.path_for(session.save_id)
+    rows = [json.loads(line) for line in (folder / "turns.jsonl").read_text("utf-8").splitlines()]
+    assert [r["turn"] for r in rows if r["pivotal"]] == [3]
+    assert (folder / "checkpoint-3.json.gz").exists()
+    assert not (folder / "checkpoint-4.json.gz").exists()          # the ordinary thinning still ran
+    assert json.loads((folder / "pivotal.json").read_text("utf-8")) == [3]

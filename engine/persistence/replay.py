@@ -36,8 +36,13 @@ CHECKPOINT_PREFIX = "checkpoint-"
 CHECKPOINT_SUFFIX = ".json.gz"
 JOURNAL = "turns.jsonl"
 TRANSCRIPT = "transcript.jsonl"
+#: The save's pivotal turns, a sorted JSON list of ints (spec §6.3: "plus every pivotal turn").
+PIVOTAL = "pivotal.json"
+#: A branch's origin, ``{"save_id", "turn"}``, beside its save so ``reindex`` can restore the index row's.
+BRANCHED_FROM = "branched_from.json"
 
 PHONE_REFUSAL = "Branching a phone story is not wired"
+HOSTED_REFUSAL = "Branching and what-if are local only"
 NOTE_EVERY_STORY = "decks, the patrol and NPC plans are not projected"
 NOTE_LEGACY_SLOTS = "the caravan, tinker and press slots are not projected (wall-clock)"
 NOTE_PHONE = "the phone is silent in a projection"
@@ -133,6 +138,48 @@ def thin(folder: Path, *, now: int, pivotal: set[int], max_files: int) -> None:
         checkpoint_path(folder, turn).unlink(missing_ok=True)
 
 
+def read_pivotal(folder: Path) -> set[int]:
+    """The turns recorded pivotal in ``pivotal.json`` (empty when there is none or it does not parse)."""
+    from engine.persistence.atomic import read_json
+
+    path = Path(folder) / PIVOTAL
+    if not path.is_file():
+        return set()
+    raw = read_json(path, fallback_to_backup=False)
+    out: set[int] = set()
+    for value in raw if isinstance(raw, list) else []:
+        try:
+            out.add(int(value))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def record_pivotal(folder: Path, turn: int) -> set[int]:
+    """Add ``turn`` to ``pivotal.json`` (written atomically, flat beside the save) and return the set."""
+    from engine.persistence.atomic import write_json_atomic
+
+    turns = read_pivotal(folder)
+    if int(turn) not in turns:
+        turns.add(int(turn))
+        write_json_atomic(Path(folder) / PIVOTAL, sorted(turns), keep_backup=False, compact=True)
+    return turns
+
+
+def read_branched_from(folder: Path) -> Optional[dict[str, Any]]:
+    """A branch's origin from ``branched_from.json``, or None."""
+    from engine.persistence.atomic import read_json
+
+    path = Path(folder) / BRANCHED_FROM
+    raw = read_json(path, fallback_to_backup=False) if path.is_file() else None
+    if not isinstance(raw, dict) or not raw.get("save_id"):
+        return None
+    try:
+        return {"save_id": str(raw["save_id"]), "turn": int(raw.get("turn") or 0)}
+    except (TypeError, ValueError):
+        return None
+
+
 def append_turn(folder: Path, row: dict[str, Any]) -> bool:
     """One journal row, rotated at ``replay.journal.max_bytes`` keeping ``replay.journal.keep`` files.
     Never raises (``jsonl.append_rotating``); whether it was written."""
@@ -188,9 +235,13 @@ def journal_row(folder: Path, turn: int) -> Optional[dict[str, Any]]:
 
 
 def _refuse_another_story(store: Any) -> None:
-    """Another story's save is refused before any read: activation is process-global (spec §6.4)."""
+    """Hosted mode, then another story's save, refused before any read: the journal and checkpoints
+    are local only, and activation is process-global (spec §6.4)."""
+    from engine.config import hosting_enabled
     from engine.games.registry import active_slug
 
+    if hosting_enabled():
+        raise ReplayRefused(HOSTED_REFUSAL)
     slug = str(getattr(store, "slug", "") or "")
     if slug and slug != active_slug():
         raise ReplayRefused(f"Activate {slug} first")
@@ -202,9 +253,20 @@ def _checkpoint(store: Any, save_id: str, turn: int) -> tuple[Path, PreTurn]:
         from engine.persistence.saves import missing_save_message
 
         raise FileNotFoundError(missing_save_message(save_id))
-    if not has_checkpoint(folder, turn):
-        raise ReplayRefused(f"Turn {int(turn)} has no checkpoint")
-    return folder, read_checkpoint(folder, turn)
+    try:
+        return folder, read_checkpoint(folder, turn)
+    except FileNotFoundError:
+        # Absent, or thinned between a check and the read (a turn's thinning, local play).
+        raise ReplayRefused(_no_checkpoint(turn)) from None
+
+
+def _no_checkpoint(turn: int) -> str:
+    from engine import social
+
+    text = f"Turn {int(turn)} has no checkpoint"
+    if social.declared() and every_phone() > 1:
+        text += f" (a phone story keeps one every {every_phone()}th world turn)"
+    return text
 
 
 def _copy_rows_before(sources: list[Path], target: Path, turn: int) -> None:
@@ -243,7 +305,11 @@ def branch(store: Any, save_id: str, turn: int) -> str:
     transcript = folder / TRANSCRIPT
     _copy_rows_before([transcript] if transcript.is_file() else [], target / TRANSCRIPT, turn)
     _copy_rows_before(journal_files(folder), target / JOURNAL, turn)
-    store.mark_branched(new_id, {"save_id": str(save_id), "turn": int(turn)})
+    origin = {"save_id": str(save_id), "turn": int(turn)}
+    from engine.persistence.atomic import write_json_atomic
+
+    write_json_atomic(target / BRANCHED_FROM, origin, keep_backup=False)
+    store.mark_branched(new_id, origin)
     return new_id
 
 
@@ -289,7 +355,11 @@ def whatif(store: Any, save_id: str, turn: int, choice_index: int, horizon_days:
         index = -1
     if not 0 <= index < len(offered) or _intent(offered[index]) is None:
         raise ReplayRefused(f"Turn {int(turn)} has no offered choice {choice_index!r} with an intent")
-    days = max(HORIZON_DAYS[0], min(HORIZON_DAYS[1], int(horizon_days or 0)))
+    try:
+        days = max(HORIZON_DAYS[0], min(HORIZON_DAYS[1], int(horizon_days or 0)))
+    except (TypeError, ValueError):
+        raise ReplayRefused(f"The horizon must be a number of days from {HORIZON_DAYS[0]} to "
+                            f"{HORIZON_DAYS[1]}") from None
     chosen = row.get("chosen") if isinstance(row.get("chosen"), dict) else {}
     started = time.perf_counter()
     taken, other = fork_module.fork(pre), fork_module.fork(pre)
@@ -313,11 +383,14 @@ def whatif(store: Any, save_id: str, turn: int, choice_index: int, horizon_days:
 
 
 __all__ = [
+    "BRANCHED_FROM",
     "HORIZON_DAYS",
+    "HOSTED_REFUSAL",
     "NOTE_EVERY_STORY",
     "NOTE_LEGACY_SLOTS",
     "NOTE_PHONE",
     "PHONE_REFUSAL",
+    "PIVOTAL",
     "ReplayRefused",
     "append_turn",
     "branch",
@@ -329,7 +402,10 @@ __all__ = [
     "journal_row",
     "kept_turns",
     "max_files",
+    "read_branched_from",
     "read_checkpoint",
+    "read_pivotal",
+    "record_pivotal",
     "thin",
     "whatif",
     "write_checkpoint",

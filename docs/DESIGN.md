@@ -1009,11 +1009,17 @@ Beside each save, as flat files in the save's own folder (so `SaveStore.delete`,
   pass's own capture when it took one), gzipped with mtime 0 so equal content
   is equal bytes. Thinned at write time (`replay.kept_turns`): every turn of
   the last 50, every 10th back to turn n-500, every 50th before that, turn 1
-  and every pivotal turn (each kept counterfactual's turn, and this turn when
-  its counterfactual pass classed a candidate), capped at
+  and every pivotal turn (a turn whose counterfactual pass classed a
+  candidate, recorded in the flat `pivotal.json` beside the save, written
+  atomically, read at each thinning), capped at
   `replay.checkpoints.max_files` (200) by dropping the oldest thinned turns.
   The thinning deletes one exact path at a time and never globs. A phone story
   checkpoints every `replay.checkpoints.every_phone`-th world turn.
+- **The ceiling per save**: the journal at most 8 MiB x 3 files (24 MiB);
+  checkpoints at most 200, about 2 KB each for the flagship (about 0.4 MB),
+  10-12 KB for HUE & CRY (about 2.4 MB) and 91 KB for READ RECEIPTS at day 60
+  (about 18 MB, reached later at one every 5th world turn). Local only, and
+  deleted with the save.
 
 Written only while `replay.journal.enabled` (default true), never in hosted
 mode (forced off with the checkpoints: nobody reads them there), and only into
@@ -1025,7 +1031,8 @@ capture. A save from before v0.26.0 starts its journal at its next turn.
 save id and session id, the ledger as it stood at that turn), copies the
 transcript and journal rows before that turn (rotated files included), and
 records `branched_from: {save_id, turn}` in its index row
-(`SaveStore.mark_branched`; kept by later saves, not by `reindex`). The
+(`SaveStore.mark_branched`) and in a flat `branched_from.json` beside it, from
+which `reindex`, and a save after the index bound pruned the row, restore it. The
 original folder is only read. A branch keeps the checkpoint's
 `last_sim_tick_at`, so its first resumed turn earns `tick_max_hours`, as any
 resume does. `replay.whatif(store, save_id, turn, choice_index, horizon_days)`
@@ -1034,7 +1041,8 @@ one, steps both 1-14 days with no model (`fork.step`, under `forking()`), and
 returns `fork.diff`'s deltas and three banners (decks, the patrol and NPC plans
 are not projected; legacy event slots; a phone story's silent phone). Nothing
 is saved. Both refuse a save of a story that is not active ("Activate <story>
-first"); a branch of a phone story is refused (NOT WIRED, docs/GOVERNANCE.md).
+first"), and both refuse in hosted mode ("Branching and what-if are local
+only"); a branch of a phone story is refused (NOT WIRED, docs/GOVERNANCE.md).
 
 ### EvilTicker
 

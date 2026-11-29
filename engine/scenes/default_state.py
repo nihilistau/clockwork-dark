@@ -155,7 +155,8 @@ def _checkpoint_turn(session: GameSession) -> bool:
 
 
 def _pivotal_turns(state: Any) -> set[int]:
-    """The turns the thinning always keeps: each kept counterfactual's (``state.counterfactuals``)."""
+    """Each kept counterfactual's turn (``state.counterfactuals``): pivotal turns too, kept with the
+    save's ``pivotal.json`` record (a save journalled before that file existed has only these)."""
     kept = (getattr(state, "counterfactuals", None) or {}).get("kept") or []
     out: set[int] = set()
     for row in kept:
@@ -171,12 +172,16 @@ def _write_journal(store: Any, save_id: str, state: Any, turn: TurnRecord) -> No
     from engine.persistence import replay
 
     folder = store.path_for(save_id)
-    replay.append_turn(folder, turn.journal_row(state))
+    now = int(state.turn_number)
+    if not replay.append_turn(folder, turn.journal_row(state)):
+        # `append_rotating` logs nothing itself (its callers may hold a leaf lock; this one holds none).
+        logger.warning("[default_state] Turn journal row not written (operation=_write_journal, turn=%d)", now)
+    # Every pivotal turn, recorded flat beside the save (`pivotal.json`), so every later thinning keeps
+    # its checkpoint (spec §6.3) without reading the journal back.
+    pivotal = replay.record_pivotal(folder, now) if turn.pivotal else replay.read_pivotal(folder)
     if turn.pre is not None:
-        now = int(state.turn_number)
         replay.write_checkpoint(folder, now, turn.pre)
-        pivotal = _pivotal_turns(state) | ({now} if turn.pivotal else set())
-        replay.thin(folder, now=now, pivotal=pivotal, max_files=replay.max_files())
+        replay.thin(folder, now=now, pivotal=pivotal | _pivotal_turns(state), max_files=replay.max_files())
 
 def _character_agent(session: GameSession) -> Any:
     """
@@ -1423,7 +1428,7 @@ def _autosave(
         if turn is not None and isinstance(session.save_id, str) and session.save_id and _journals(session):
             try:
                 _write_journal(store, session.save_id, state, turn)
-            except (OSError, ValueError) as exc:
+            except Exception as exc:  # noqa: BLE001 -- the save is written; a record must not cost the turn
                 # The save is written; a journal or checkpoint lost costs Studio one row, never the turn.
                 logger.warning("[default_state] Turn journal not written (operation=_autosave, id=%s): %s",
                                session.session_id, exc)

@@ -422,6 +422,15 @@ def index_lock_for(root: Path) -> Any:
         return lock
 
 
+def _branched_from(directory: Path) -> Optional[dict[str, Any]]:
+    """A branch's origin from its folder's ``branched_from.json`` (v0.26.0 item 5), or None."""
+    if not (directory / "branched_from.json").is_file():
+        return None
+    from engine.persistence.replay import read_branched_from
+
+    return read_branched_from(directory)
+
+
 class SaveStore:
     """
     File-backed save storage for ONE story.
@@ -644,6 +653,9 @@ class SaveStore:
                 rebuilt[save_id]["created_at"] = float(
                     envelope.get("created_at") or row["updated_at"]
                 )
+                origin = _branched_from(directory)
+                if origin is not None:
+                    rebuilt[save_id]["branched_from"] = origin
             self._write_index(rebuilt, limit=limit, keep_backup=True)
             total = len(self._load_index())
         logger.info(
@@ -767,6 +779,8 @@ class SaveStore:
             values=summary_values(state),
         ).to_dict()
         limit = self._index_limit()
+        # Read before the index lock (a leaf): a stat, and a small read only for a branch.
+        origin_on_disk = _branched_from(directory)
 
         def write_files() -> None:
             # Compact only for a phone story (a state carrying its `social` slice, v0.22.0 T26: spec
@@ -794,6 +808,11 @@ class SaveStore:
             if "branched_from" in previous:
                 # A branch's origin (v0.26.0 item 5, ``mark_branched``) outlives its autosaves.
                 index[save_id]["branched_from"] = previous["branched_from"]
+            elif not previous:
+                # A new row -- or one the index bound pruned: a branch's origin comes back from its
+                # folder's `branched_from.json`.
+                if origin_on_disk is not None:
+                    index[save_id]["branched_from"] = origin_on_disk
             self._write_index(index, limit=limit)
 
         logger.info(

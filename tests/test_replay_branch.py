@@ -193,3 +193,83 @@ def test_whatif_banners_name_a_legacy_slot_and_a_phone_story(monkeypatch) -> Non
     monkeypatch.setattr(schedules, "load_schedules", lambda: {"events": {"caravan_arrival": {}}})
     monkeypatch.setattr(social, "declared", lambda: False)
     assert replay._notes() == [replay.NOTE_EVERY_STORY]
+
+
+def test_a_branch_origin_survives_reindex_and_pruning(tmp_path, monkeypatch) -> None:
+    """`branched_from.json` beside the branch restores the index row's origin after `reindex` and after
+    the index bound pruned the row (review M4)."""
+    from engine.persistence import replay
+
+    session, store = _played(tmp_path, monkeypatch, turns=2)
+    new_id = replay.branch(store, session.save_id, 2)
+    origin = {"save_id": session.save_id, "turn": 2}
+    assert json.loads((store.path_for(new_id) / "branched_from.json").read_text("utf-8")) == origin
+    store.reindex()
+    rows = {e["save_id"]: e for e in json.loads((tmp_path / "index.json").read_text("utf-8"))["saves"]}
+    assert rows[new_id]["branched_from"] == origin and "branched_from" not in rows[session.save_id]
+    index = json.loads((tmp_path / "index.json").read_text("utf-8"))
+    index["saves"] = [e for e in index["saves"] if e["save_id"] != new_id]      # as the bound prunes it
+    (tmp_path / "index.json").write_text(json.dumps(index), encoding="utf-8")
+    state, _memory = store.load(new_id)
+    store.save(state, save_id=new_id)
+    rows = {e["save_id"]: e for e in json.loads((tmp_path / "index.json").read_text("utf-8"))["saves"]}
+    assert rows[new_id]["branched_from"] == origin
+
+
+def test_branch_and_whatif_are_refused_in_hosted_mode(tmp_path, monkeypatch) -> None:
+    import engine.config as config
+    from engine.persistence import replay
+
+    session, store = _played(tmp_path, monkeypatch, turns=2)
+    monkeypatch.setattr(config, "hosting_enabled", lambda: True)
+    with pytest.raises(replay.ReplayRefused, match="local only"):
+        replay.branch(store, session.save_id, 2)
+    with pytest.raises(replay.ReplayRefused, match="local only"):
+        replay.whatif(store, session.save_id, 2, 1, 2)
+
+
+def test_whatif_refuses_a_horizon_that_is_not_a_number(tmp_path, monkeypatch) -> None:
+    from engine.persistence import replay
+
+    session, store = _played(tmp_path, monkeypatch, turns=2)
+    with pytest.raises(replay.ReplayRefused, match="number of days"):
+        replay.whatif(store, session.save_id, 2, 1, "soon")
+
+
+def test_a_phone_storys_missing_checkpoint_says_why(tmp_path, monkeypatch) -> None:
+    from engine import social
+    from engine.persistence import replay
+
+    session, store = _played(tmp_path, monkeypatch, turns=1)
+    monkeypatch.setattr(social, "declared", lambda: True)
+    with pytest.raises(replay.ReplayRefused, match=r"Turn 9 has no checkpoint \(a phone story keeps one every 5th"):
+        replay.whatif(store, session.save_id, 9, 0, 2)
+
+
+def test_whatif_on_a_phone_story_saves_nothing_and_says_the_phone_is_silent(tmp_path) -> None:
+    """READ RECEIPTS end to end (review M5): a checkpoint and its journal row, `whatif`, the phone's
+    banner, and nothing under the store's root changed."""
+    from engine.game import fork, intents
+    from engine.game.procgen import new_game_state
+    from engine.memory import StoryLedger
+    from engine.persistence import replay
+    from engine.persistence.saves import SaveStore
+
+    registry.activate("read-receipts")
+    state = new_game_state(seed=3)
+    store = SaveStore(root=tmp_path / "saves", slug="read-receipts")
+    save_id = store.save(state)
+    folder = store.path_for(save_id)
+    verbs = [v for v in intents.legal_intents(state) if v.targets]
+    assert verbs, "a READ RECEIPTS world verb with a target"
+    offered = [{"label": "one", "intent": {"action": verbs[0].action, "target": verbs[0].targets[0]}},
+               {"label": "two", "intent": {"action": verbs[-1].action, "target": verbs[-1].targets[-1]}}]
+    replay.write_checkpoint(folder, 1, fork.capture(state, StoryLedger()))
+    replay.append_turn(folder, {"turn": 1, "offered": offered, "chosen": dict(offered[0])})
+    before = {p.relative_to(tmp_path).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+              for p in sorted(tmp_path.rglob("*")) if p.is_file()}
+    out = replay.whatif(store, save_id, 1, 1, 1)
+    after = {p.relative_to(tmp_path).as_posix(): (p.read_bytes(), p.stat().st_mtime_ns)
+             for p in sorted(tmp_path.rglob("*")) if p.is_file()}
+    assert after == before
+    assert replay.NOTE_PHONE in out["notes"] and out["steps"] > 0
