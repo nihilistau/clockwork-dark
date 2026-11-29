@@ -921,6 +921,39 @@ in `(at, seq)` order, each through `apply_effect`, bounded by
 social submodule there; a declared story whose submodule fails to import
 logs one ERROR (`engine.social.import_fault`) rather than passing silently.
 
+### Forks (`engine/game/fork.py`, v0.26.0)
+
+A fork is a headless copy of a run, stepped with no model, for the
+counterfactuals (v0.26.0 item 4) and Studio's what-if. `fork.capture(state,
+ledger)` serialises the state (`to_save_dict()`) and the ledger (`to_dict()`)
+into a `PreTurn`; `fork.fork(pre)` rebuilds both (`GameState.from_dict`,
+`StoryLedger.from_dict`) under a new session id (`fork-<hex>`), so a fork
+carries its own ledger and never reads the live one. `fork.apply_intent` runs
+one intent through `tool_dispatcher.execute_intent` on a `GameEngine(fork.state)`
+and tags each receipt `projection: engine`: the intent alone, with no
+`authored_choice.resolve`, no patrol, no deck dealt, no negotiation and no
+narration. `fork.step(fork, days)` calls `clock.advance_time` in fixed cuts of
+`world.tick_hours` clamped to [1, 24] (1 when a story ticks nothing,
+`fork.cut_hours`), and runs `QuestEngine.evaluate` once for each in-game
+midnight crossed; it never calls `WorldSim.on_tick`, so no wall-clock value is
+read. `fork.diff(a, b)` compares two forks over a closed signal set (an
+ending's score, for an ending fork A shows as open and not the fail-forward;
+the phase; a faction's band; a thread's status; a clock beat's flag; a quest
+stage completed; custody; `moved` lines), and `fork.score` weighs it as an int
+sum. Everything runs inside `fork.forking()`, a `ContextVar` scope
+(`engine/game/forkstate.py::FORKING`) under which: every session-reached side
+effect raises `ForkEscaped` (`SessionStore.create`, `resume` and `_build`,
+`default_state._autosave`, `SaveStore.save`, the phone's `mark_dirty`,
+`MediaQueue.enqueue`, `FlaskScene.emit_to_session`, and the model backend's
+`chat`, `chat_stream` and `chat_probe`); `advance_time` holds survival
+(`survival.tick`) and the death check, so the idle player neither starves nor
+eats and two forks stepped alike measure the world, not a cut-dependent hunger
+lump; and a dice roll with no world stream raises instead of falling back to
+the unseeded generator. Outside `forking()` the clock pays one `ContextVar.get`
+and every story's turns are byte-identical. Holding survival does not make the
+rest of the world cut-invariant, so the cut is fixed per story, never tuned.
+What a fork does not run is NOT WIRED in docs/GOVERNANCE.md.
+
 ### EvilTicker
 
 > **The doom clock is a capability, not a given** (`engine/game/evil_ticker.py`).

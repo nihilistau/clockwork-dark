@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 from engine.game.evil_ticker import EvilTicker
+from engine.game.forkstate import survival_held
 from engine.game.plot import PlotFormula
 from engine.game.state import GameState
 
@@ -204,7 +205,9 @@ def advance_time(state: GameState, hours: float) -> TimeAdvance:
     try:
         from engine.game import survival
 
-        survival.tick(state, hours)
+        # Held in a fork (v0.26.0 item 4, spec §5.2 trap 1): one ContextVar read, the default outside.
+        if not survival_held():
+            survival.tick(state, hours)
     except ImportError:
         pass
 
@@ -307,7 +310,7 @@ def advance_time(state: GameState, hours: float) -> TimeAdvance:
     # which re-enters this function. Unguarded, each nested call ran the death
     # check again and the calendar ran away -- measured jumping day 2 to day 123
     # in a single 8-hour step.
-    if not _in_death_check():
+    if not _in_death_check() and not survival_held():
         try:
             from engine.game import encounter
 

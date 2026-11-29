@@ -14,6 +14,8 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
+from engine.game import forkstate
+
 logger = logging.getLogger(__name__)
 
 #: Last-resort generator for a caller that passed no world stream. Private, so
@@ -80,6 +82,8 @@ def roll_dice(
     # needs fixing is findable rather than invisible.
     gen = rng
     if gen is None:
+        # In a fork (v0.26.0 item 4) an unseeded roll raises: a projection must replay.
+        forkstate.guard("an unseeded dice roll")
         gen = _UNSEEDED
         logger.warning(
             "[dice] Roll with no world stream (operation=roll_dice, reason=%s). "

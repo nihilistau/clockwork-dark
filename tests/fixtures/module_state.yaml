@@ -108,6 +108,8 @@ sites:
   engine.game.epilogue._read(): {verdict: warmed, loader: [engine.game.epilogue.load_index, engine.game.epilogue.load_cards]}
   engine.game.evil_ticker.PHASE_THRESHOLDS: {verdict: constant}
   engine.game.evil_ticker._DOOM_DECLARED: {verdict: warmed, loader: engine.game.evil_ticker.doom_enabled}
+  engine.game.fork.SIGNALS: {verdict: constant, note: "the closed signal set and its weights (spec §5.3), only read"}
+  engine.game.forkstate.FORKING: {verdict: per_context, note: "a fork's scope; never a module bool (v0.26.0 T5, set and reset by fork.forking)"}
   engine.game.foraging._read_rules(): {verdict: warmed, loader: engine.game.foraging.load_rules}
   engine.game.intents.ENGINE_CHOICE_WORDS: {verdict: constant}
   engine.game.intents.OVERLAY_WORDS: {verdict: constant}

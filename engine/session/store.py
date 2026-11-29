@@ -77,6 +77,7 @@ from typing import Any, Callable, Optional
 
 from engine.agents.assistant import AssistantAgent
 from engine.agents.storyteller import StorytellerAgent
+from engine.game import forkstate
 from engine.game.engine import GameEngine
 from engine.game.procgen import new_game_state
 from engine.game.state import GameState
@@ -599,6 +600,7 @@ class SessionStore:
         owner: str = "",
         saves: Any = None,
     ) -> GameSession:
+        forkstate.guard("SessionStore._build")
         from engine import social   # config-only (v0.22 Plan decision 2)
         from engine.social import kinds as social_kinds
 
@@ -714,6 +716,7 @@ class SessionStore:
             engine.social.creation.CreationError: ``creation`` refused (a
                 ``ValueError`` naming the field); nothing was built or saved.
         """
+        forkstate.guard("SessionStore.create")
         owner = request_owner(owner) or ""
         self._refuse_if_owner_busy(owner)
         if owner:
@@ -778,6 +781,7 @@ class SessionStore:
             SessionBusy: hosted, and the account's other run has a turn
                 running.
         """
+        forkstate.guard("SessionStore.resume")
         owner = request_owner(owner) or ""
         self._refuse_if_owner_busy(owner)
         saves = self._store_for(owner)

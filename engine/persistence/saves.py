@@ -56,6 +56,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from engine.config import get_config
+from engine.game import forkstate
 from engine.game.state import CURRENT_SAVE_VERSION, GameState
 
 # ONE home for the engine's version: engine/games/__init__.py is authoritative
@@ -718,6 +719,7 @@ class SaveStore:
             SaveRoomFull: ``max_rows`` given, and no room for a new row
                 (nothing is written).
         """
+        forkstate.guard("SaveStore.save")
         chosen = bool(save_id)
         save_id = save_id or uuid.uuid4().hex[:12]
         directory = self._dir(save_id)

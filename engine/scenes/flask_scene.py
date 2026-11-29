@@ -37,6 +37,7 @@ from flask import Blueprint, Flask, jsonify
 from flask_socketio import SocketIO
 
 from engine.config import hosting_enabled
+from engine.game import forkstate
 from engine.scenes.host_guard import HostGuard
 from engine.scenes.spec import exposure_warning, scene_host, scene_port
 
@@ -186,6 +187,7 @@ class FlaskScene:
         threads): the same room check a turn's emit runs first, so a login
         revoked elsewhere stops receiving the run at once (spec §17.1).
         """
+        forkstate.guard("FlaskScene.emit_to_session")
         room_check = self._room_check
         if room_check is not None:
             room_check(session_id)

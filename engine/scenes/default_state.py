@@ -39,6 +39,7 @@ from typing import Any, Callable, Optional
 from engine.agents.character import CharacterTurn
 from engine.agents.pipeline import merge_choices, narration_block, run_pipeline
 from engine.game import epilogue as epilogue_module
+from engine.game import forkstate
 from engine.game.engine import active_engine
 from engine.game.state import GameState
 from engine.memory import StoryLedger, TurnRecord, present_npc_ids, summarize
@@ -1241,6 +1242,7 @@ def _autosave(
     Returns whether the save was written (False: ending, or the write
     failed); a turn ignores it, the phone's ``save_now`` retries on False.
     """
+    forkstate.guard("default_state._autosave")
     state = session.engine.state
     if getattr(session, "ending", False):
         # Hosted (v0.20.0 T15 fix round 1, I1): the account was disabled or

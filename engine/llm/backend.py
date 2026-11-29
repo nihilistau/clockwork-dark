@@ -80,6 +80,7 @@ import threading
 from typing import Any, Callable, Generator, Optional
 
 from engine.config import get_config
+from engine.game import forkstate
 from engine.llm.client import (
     LMSClient,
     compat_cap,
@@ -602,6 +603,7 @@ class LMStudioBackend:
         Returns:
             LMSResponse with both output channels populated.
         """
+        forkstate.guard("backend.chat")
         mp = resolve_profile(profile)
         # `cap` is the CONTENT budget throughout this module. The transports add
         # `reasoning_budget` on top themselves, because only they know whether
@@ -1062,6 +1064,7 @@ class LMStudioBackend:
         Returns:
             LMSResponse via StopIteration.value.
         """
+        forkstate.guard("backend.chat_stream")
         mp = resolve_profile(profile)
         # The CONTENT budget. The transport adds `reasoning_budget` to it.
         cap = int(max_tokens or mp.max_tokens)
@@ -1158,6 +1161,7 @@ def chat_probe(
         "latency_ms", "content"}``. ``status`` is one of ``ok``, ``http``,
         ``timeout``, ``unreachable``, ``empty``.
     """
+    forkstate.guard("backend.chat_probe")
     import time
 
     import httpx
