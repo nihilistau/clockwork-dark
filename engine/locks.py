@@ -85,7 +85,7 @@ What the order means in practice:
   reads and fills a dict (v0.20.0 T8: one index lock per save folder, shared
   by every ``SaveStore`` over it).
 
-LEAF LOCKS. Twenty-two locks sit outside the list because nothing is ever taken
+LEAF LOCKS. Twenty-four locks sit outside the list because nothing is ever taken
 under them: their holders make no BLOCKING acquisition of any
 other lock (the config's included -- a caller reads what it needs from the
 config before it takes one). A non-blocking try, which cannot wait, is the
@@ -113,9 +113,16 @@ one thing allowed under a leaf.
 - engine.media.tts.SpeechWorker._lock
 - engine.social.games.wordgame._WORDS_LOCK
 - engine.social.turnstile.Turnstile._cond
+- engine.telemetry.compliance._WRITE_LOCK
+- engine.telemetry.compliance._SALT_LOCK
 
-(``_PROFILES_LOCK``, v0.22.0 T3, and ``_WORDS_LOCK``, v0.22.0 T22, are the two
-MODULE locks among the leaves. The population's profile LRU is only looked
+(``_PROFILES_LOCK``, v0.22.0 T3, ``_WORDS_LOCK``, v0.22.0 T22, and the
+compliance record's two, v0.26.0 T7, are the MODULE locks among the leaves.
+``compliance._WRITE_LOCK`` is held across one append to the compliance file
+(an open, a size read, a rotation's renames, a write: file I/O only, no log
+line), its config, path and line read before it is taken;
+``compliance._SALT_LOCK`` across the salt file's first read or creation, its
+path read before it is taken. The population's profile LRU is only looked
 up, inserted into and trimmed under ``_PROFILES_LOCK``, and a profile is
 generated -- reading story data through loaders that take ordered locks --
 with it released. ``_WORDS_LOCK`` is held while Tile Talk's word list file is

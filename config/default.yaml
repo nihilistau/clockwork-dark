@@ -704,6 +704,19 @@ storage:
   # the working directory, so the launcher may be run from anywhere.
   root: "data"
 
+# What the engine records about its own model calls (v0.26.0; docs/MODEL_SERVERS.md
+# § The compliance report). Metadata only: names from closed sets, codes and
+# numbers, never narration, a message or a name.
+telemetry:
+  compliance:
+    # One JSON line per model call, narrated turn, voiced reply and scene check,
+    # in <storage.root>/telemetry/compliance.jsonl (hosted: one file per process,
+    # compliance-<story>.jsonl), read by scripts/compliance_report.py. false
+    # writes nothing.
+    enabled: true
+    max_bytes: 16777216   # 16 MiB, then rotated (compliance.jsonl.1, .2 ...)
+    keep: 4               # rotated files kept; the oldest beyond this is deleted
+
 # Hosted mode (v0.20.0; docs/HOSTING.md): a small group plays the operator's
 # stories in a browser, each with an account the operator made
 # (scripts/users.py). OFF by default, and off means local single-player

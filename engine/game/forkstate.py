@@ -10,7 +10,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 
 #: True inside `fork.forking()`. Per context, never a module bool (AGENTS.md, module state).
-FORKING: ContextVar[bool] = ContextVar("clockwork_forking", default=False)
+FORKING: ContextVar[bool] = ContextVar("forking", default=False)
 
 
 class ForkEscaped(RuntimeError):

@@ -1952,6 +1952,25 @@ tail it needs, and goes back at most 5000 rows; a filtered view searches
 at most the newest 8 MiB (some 25,000 rows) and says "Older rows not
 searched" when it stopped there. Read older rows in the files themselves.
 
+### The compliance record
+
+Hosted mode writes the per-model compliance record local mode does
+([MODEL_SERVERS.md](MODEL_SERVERS.md#the-compliance-report)), one file per
+process so no two append to one: `<storage.root>/telemetry/compliance-<slug>.jsonl`
+for each story's worker (the supervisor's `CLOCKWORK_GAME`) and
+`compliance-frontdoor.jsonl` for the front door (which makes no model call,
+so it normally writes none). Each rotates on its own past
+`telemetry.compliance.max_bytes` (16 MiB) to `.1`, `.2` ..., keeping
+`telemetry.compliance.keep` (4); copy the rotated files elsewhere to keep more.
+A record carries no account, no save id and no play text: the session is a
+12-digit hash of the session id under a salt, `<storage.root>/telemetry/compliance.salt`
+(32 random bytes made on first use, shared by every worker on the root, so one
+session hashes alike across workers and restarts; delete it to unlink future
+records from past ones). The admin panel does not show it (a NOT WIRED row in
+[GOVERNANCE.md](GOVERNANCE.md)) and the metrics schema is unchanged: run
+`python scripts/compliance_report.py` against the data root (`CLOCKWORK_DATA_DIR`,
+or `--path <root>/telemetry`). `telemetry.compliance.enabled: false` turns it off.
+
 ## Docker
 
 One image, one container, every story you list: the

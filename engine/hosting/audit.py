@@ -78,6 +78,7 @@ from pathlib import Path
 from typing import Any, Iterator, Optional
 
 from engine.hosting.accounts import ID_RE, open_private, secure_dir, try_lock, unlock
+from engine.persistence import jsonl
 
 logger = logging.getLogger(__name__)
 
@@ -244,9 +245,6 @@ def audit_path(directory: Optional[Path] = None) -> Path:
 DEFAULT_MAX_MB = 20
 DEFAULT_KEEP = 10
 
-#: How many times a rename blocked by a reader (Windows) is retried.
-_RENAME_ATTEMPTS = 20
-
 
 def rotation() -> tuple[int, int]:
     """``(bytes before a rotation, rotated files kept)``, from the config."""
@@ -262,20 +260,12 @@ def rotation() -> tuple[int, int]:
 
 def rotated_path(directory: Path, index: int) -> Path:
     """``audit.jsonl`` (index 0) or its ``index``-th rotated file, ``audit.jsonl.<index>``."""
-    return Path(directory) / (AUDIT_FILE if index == 0 else f"{AUDIT_FILE}.{index}")
+    return jsonl.rotated_path(directory, index, AUDIT_FILE)
 
 
 def _replace(source: Path, target: Path) -> bool:
     """``os.replace``, retried while a reader holds a file (Windows); whether it went."""
-    for _ in range(_RENAME_ATTEMPTS):
-        try:
-            os.replace(source, target)
-            return True
-        except FileNotFoundError:
-            return True
-        except PermissionError:
-            time.sleep(0.01)
-    return False
+    return jsonl.replace(source, target)
 
 
 def _rotate(directory: Path, keep: int) -> None:
@@ -286,32 +276,23 @@ def _rotate(directory: Path, keep: int) -> None:
     N2: deleting the oldest first lost it whenever a later move was blocked).
     A move a reader blocks (Windows) undoes the moves already made, newest
     first, so the chain is left as it was, and the append goes on into the
-    current file; the next append tries again.
+    current file; the next append tries again. The moves themselves are
+    ``engine/persistence/jsonl.py::rotate``'s (v0.26.0 T7); the words are here.
     """
-    done: list[tuple[Path, Path]] = []
-    for index in range(keep, -1, -1):
-        source = rotated_path(directory, index)
-        if not source.exists():
-            continue
-        target = rotated_path(directory, index + 1)
-        if not _replace(source, target):
+    events = jsonl.rotate(directory, AUDIT_FILE, keep, replace_fn=lambda s, t: _replace(s, t))
+    for event, value in events:
+        if event == "blocked":
             logger.warning(
-                "[hosting] An audit file could not be rotated; undone (operation=audit.rotate, index=%d)", index
+                "[hosting] An audit file could not be rotated; undone (operation=audit.rotate, index=%d)", value
             )
-            for moved_from, moved_to in reversed(done):
-                if not _replace(moved_to, moved_from):
-                    logger.error(
-                        "[hosting] An audit rotation could not be undone (operation=audit.rotate, file=%s)",
-                        moved_to.name,
-                    )
-            return
-        done.append((source, target))
-    overflow = rotated_path(directory, keep + 1)
-    try:
-        overflow.unlink(missing_ok=True)
-    except OSError:
-        logger.warning("[hosting] The oldest audit file could not be deleted yet (operation=audit.rotate)")
-    logger.info("[hosting] The audit log was rotated (operation=audit.rotate, keep=%d)", keep)
+        elif event == "undo_failed":
+            logger.error(
+                "[hosting] An audit rotation could not be undone (operation=audit.rotate, file=%s)", value
+            )
+        elif event == "overflow_kept":
+            logger.warning("[hosting] The oldest audit file could not be deleted yet (operation=audit.rotate)")
+        elif event == "rotated":
+            logger.info("[hosting] The audit log was rotated (operation=audit.rotate, keep=%d)", value)
 
 
 def _write_line(directory: Path, line: bytes) -> None:

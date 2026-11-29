@@ -958,6 +958,32 @@ rest of the world cut-invariant, so the cut is fixed per story, never tuned.
 thread started inside `forking()` reads it false (a fork starts none). What a
 fork does not run is NOT WIRED in docs/GOVERNANCE.md.
 
+### The compliance record (`engine/telemetry/compliance.py`, v0.26.0)
+
+Results the engine already computes, kept per model: one JSON line per model
+call (`engine/llm/backend.py`: transport, rung, latency, tokens, finish, the
+retry net, the outcome), per narrated turn (`default_state.run_turn`, after the
+evaluator: its subscores and pass, each note as its rule code, the retries and
+their reasons, the fallback, the governance rule ids, whether an intent was
+declared and honoured, how many of the narrator's choices carried none), per
+voiced reply (`voicing.voice`: attempts, failed check names, outcome) and per
+scene prose check (`ProseCheck.record`), in `<storage.root>/telemetry/compliance.jsonl`
+(one file per process in hosted mode), rotated by size
+(`engine/persistence/jsonl.py`, the audit log's scheme). A `ContextVar` names
+the role (`compliance_context`; `carrying` takes it into `pipeline._gather`'s
+pool threads as the `planner`), and a call record leaves its provider, model
+and profile on the live context so the turn, reply and scene records name the
+model that produced them. Metadata only: every string is from a closed set or
+reduced (a model id to its last path component, a finish reason to a closed
+set, a dropped key named only when the turn schema knows it), the session a
+salted hash, never play text (`tests/test_compliance_no_play_text.py`). It is
+mechanical agreement, not a content judgement (rule 12). No request byte moves
+(the LM Studio golden). `scripts/compliance_report.py` groups it by role,
+profile and model and runs no model; `telemetry.compliance.enabled: false`
+writes nothing, and `scripts/simulate_social.py` switches it off for its runs
+(`compliance.switched_off`). docs/MODEL_SERVERS.md § The compliance report has
+the columns.
+
 ### EvilTicker
 
 > **The doom clock is a capability, not a given** (`engine/game/evil_ticker.py`).

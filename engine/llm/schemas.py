@@ -800,3 +800,20 @@ def _conform_choices(
             choice["id"] = ids[index] if index < len(ids) else chr(ord("a") + index)
         renumbered.append(choice)
     return renumbered
+
+
+#: The parser's own keys (``engine/agents/storyteller.py::_PARSE_DEFAULTS``),
+#: named here so this module imports nothing from the agents; held equal to
+#: that table by ``tests/test_compliance.py``.
+PARSE_DEFAULT_KEYS: frozenset[str] = frozenset(
+    {"tool_calls", "stat_changes", "items_gained", "items_lost", "skill_check", "tags_inline"}
+)
+
+#: The top-level keys a narration reply may name that are not the model's own
+#: invention (v0.26.0 T7, spec §7.2): the turn schema's properties (read off the
+#: schema itself, so the set cannot drift), the parser's keys and
+#: ``tool_calls``. A compliance record names a key ``conform`` dropped only
+#: when it is in this set; any other is counted, its name never written.
+KNOWN_TURN_KEYS: frozenset[str] = frozenset(
+    set(storyteller_turn_schema()["schema"]["properties"]) | PARSE_DEFAULT_KEYS | {"tool_calls"}
+)

@@ -830,6 +830,14 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
     p.statuses = []
     p.voiced_people = set()
     limit = max(1, int(social.setting("voice.max_per_pass", 3)))
+    # The compliance record's context (v0.26.0 item 6, spec §7.1): this pass runs on its own worker thread,
+    # so it enters the context here -- each voiced reply as the `texter`'s, the recap as the `summarizer`'s,
+    # under the session's hash. Nothing is copied from another thread.
+    from engine.telemetry import compliance
+
+    voice_ctx = {"story": compliance.story_slug(),
+                 "session": str(getattr(getattr(getattr(session, "engine", None), "state", None), "session_id", "")
+                                or "")}
     try:
         calls = 0
         for i in range(limit):
@@ -839,7 +847,8 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
                 return _deferred(p)
             p.deferrals = 0                                # a call proceeds: the next deferral starts afresh
             try:
-                step = _one_call(p, llm_fn=llm_fn, admit=admit, store=store, final=(i == limit - 1))
+                with compliance.compliance_context("texter", **voice_ctx):
+                    step = _one_call(p, llm_fn=llm_fn, admit=admit, store=store, final=(i == limit - 1))
             finally:
                 gate.release(turnstile.VOICE)
                 turnstile.report_share(session)
@@ -858,7 +867,8 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
         took = gate.try_acquire_voice()
         if took:
             try:
-                recapped = _recap_one(session, p, store=store)   # at most one utility call, under the turnstile too
+                with compliance.compliance_context("summarizer", **voice_ctx):
+                    recapped = _recap_one(session, p, store=store)   # at most one utility call, under the turnstile too
             finally:
                 gate.release(turnstile.VOICE)
                 turnstile.report_share(session)

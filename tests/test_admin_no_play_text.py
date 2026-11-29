@@ -549,6 +549,26 @@ def test_no_audit_line_holds_play_text(instance: HostingInstance, played: dict[s
     _no_sentinel("the audit log", text)
 
 
+def test_no_compliance_record_holds_play_text(instance: HostingInstance, played: dict[str, Any]) -> None:
+    """
+    v0.26.0 T7 (spec §7.2, §7.4): each hosted worker writes its own compliance file
+    (``compliance-<slug>.jsonl``), holding the turns and the phone's replies it ran, and none holds
+    the sentinel, a typed line or the planted play text.
+    """
+    folder = instance.data_dir / "telemetry"
+    instance.until(lambda: any(folder.glob(f"compliance-{A}.jsonl*")), 30, "the flagship worker's compliance file")
+    files = sorted(p for p in folder.glob("compliance*.jsonl*") if p.is_file())
+    names = {p.name.split(".jsonl")[0] for p in files}
+    assert f"compliance-{A}" in names and "compliance" not in names, names
+    text = "".join(path.read_text(encoding="utf-8") for path in files)
+    kinds = {json.loads(line)["kind"] for line in text.splitlines() if line}
+    assert "turn" in kinds, kinds
+    _no_sentinel("the compliance records", text)
+    assert TYPED.lower() not in text.lower()
+    for planted in PLANTED:
+        assert planted.lower() not in text.lower(), planted
+
+
 def test_no_bus_message_the_supervisor_received_holds_play_text(
     instance: HostingInstance, played: dict[str, Any]
 ) -> None:

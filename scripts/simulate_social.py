@@ -693,10 +693,13 @@ def _quiet_summaries() -> Iterator[None]:
     For the run: the thread summary's deterministic fallback (never a model),
     the pass deadline pinned past reach (``PASS_DEADLINE_SECONDS``), and no
     model server (profiles resolve offline; no backend is built); all
-    restored after.
+    restored after. And the run's own config layer for the compliance record
+    (v0.26.0 T7, spec §7.2, I13): switched off, so a run and its `slow` pins
+    write no record per stub reply (`engine/telemetry/compliance.py`).
     """
     from engine.llm import backend, profiles
     from engine.social import voicer
+    from engine.telemetry import compliance
 
     before = voicer._summary_fn
     deadline = voicer._deadline_seconds
@@ -710,7 +713,8 @@ def _quiet_summaries() -> Iterator[None]:
     backend.get_backend = _no_backend                          # type: ignore[assignment]
     profiles._cache.clear()
     try:
-        yield
+        with compliance.switched_off():
+            yield
     finally:
         profiles._cache.clear()
         profiles._bind, backend.get_backend = bind, get_backend  # type: ignore[assignment]

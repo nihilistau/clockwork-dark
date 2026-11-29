@@ -853,6 +853,66 @@ key`) shows the key's length, never the key. For a layer still holding a
 `lmstudio:` block the doctor reports a `Config` FAIL row naming the file
 (`legacy lmstudio`), and the game refuses to start (v0.21.0).
 
+## The compliance report
+
+Which model keeps the engine's contract best is a question the engine can
+answer from what it already computes (v0.26.0). Every model call, narrated
+turn, voiced reply and scene prose check leaves one JSON line in
+`<storage.root>/telemetry/compliance.jsonl` (`engine/telemetry/compliance.py`),
+naming the role that asked (`storyteller`, `assistant`, `character`,
+`planner`, `texter`, `scene`, `world`, `summarizer`, `draft`, `probe`, or
+`unknown` for a call made outside any), the profile, the provider and the
+model:
+
+- a **call** (`engine/llm/backend.py`, once per HTTP request, each retry net's
+  included): the transport, the ladder rung its own `response_format` put it
+  on, latency, the token counts (`null` where the server sent none), the
+  finish reason, whether it starved, which net fired (`reasoning_off`,
+  `measured_room`, `think_false`) and the outcome (`ok`, `starved`,
+  `unparsed`: a grammared answer that is no JSON object, `error`,
+  `unavailable`);
+- a **turn** (`default_state.run_turn`, after the evaluator): the evaluator's
+  subscores and pass, each note as its rule code (`evaluator.NOTE_CODES`), the
+  retries and their reasons (`cut_short`, `evaluator`, `prose_check`), the
+  fallback used, the governance rule ids, whether an intent was declared and
+  honoured, how many of the narrator's own choices carried no intent, whether
+  the reply parsed, and the top-level keys `conform` dropped (a count, and the
+  names only of keys in the turn schema's own set);
+- a **reply** (`engine/social/voicing.py`): attempts, the failed check names,
+  and `first_pass`, `corrected`, `dropped_bubble` or `fallback`;
+- a **scene** (`engine/social/scene.py`): the same for a scene's prose checks.
+
+**Metadata only.** Names from closed sets, codes and numbers: never narration,
+a message, a choice's words, a name, a save id or a key the model chose. A
+server's model id is cut to its last path component (a llama-server file path
+writes no home directory) and the session is a salted 12-digit hash. It is
+mechanical agreement, never a judgement of what a model wrote.
+
+Read it with the report, which runs no model and writes nothing:
+
+```
+python scripts/compliance_report.py                       # by role, profile, model
+python scripts/compliance_report.py --by model --story clockwork-dark
+python scripts/compliance_report.py --since 2026-11-01 --role texter --json
+python scripts/compliance_report.py --path <another folder>
+```
+
+One row per group: calls, turns, replies and scenes; schema pass (calls not
+`unparsed`) and turns that parsed; the evaluator's pass rate and each
+subscore's mean; retries per turn (mean, p95) and the top reasons; the
+fallback rate (turns and replies); the refusal rate (honoured intents over
+declared ones); the share of the narrator's choices with no intent; replies
+first-pass / corrected / dropped / fallback, with the top three failing
+checks; scenes first-pass; starved calls and nets fired; latency p50 and p95;
+mean output tokens and the reasoning share. A malformed line is skipped and
+counted in the footer.
+
+`telemetry.compliance.enabled: false` writes nothing. The file rotates past
+`telemetry.compliance.max_bytes` (16 MiB) to `compliance.jsonl.1`, `.2` ...,
+keeping `telemetry.compliance.keep` (4). `scripts/simulate_social.py` switches
+it off for its runs. Hosted mode writes one file per process
+([HOSTING.md](HOSTING.md#the-compliance-record)).
+
 ## MCP: LM Studio only
 
 `llm.mcp` (the two-phase turn's Phase A: the model calls the engine's skills

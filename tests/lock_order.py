@@ -92,6 +92,9 @@ LEAVES: tuple[str, ...] = (
     "engine.media.tts.SpeechWorker._lock",
     "engine.social.games.wordgame._WORDS_LOCK",
     "engine.social.turnstile.Turnstile._cond",
+    # v0.26.0 T7: the compliance record's writer and its salt (module leaves).
+    "engine.telemetry.compliance._WRITE_LOCK",
+    "engine.telemetry.compliance._SALT_LOCK",
 )
 
 #: Instance locks: ``(module, name)``; the module's ``threading.Lock`` and

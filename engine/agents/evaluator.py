@@ -194,6 +194,52 @@ def contradicts(narration: str, receipts: Sequence[Mapping[str, Any]]) -> str:
     return ""
 
 
+#: Each note the evaluator writes, by its stable rule code (v0.26.0 T7, spec
+#: §7.2): a compliance record keeps the CODE, never the note, which can name a
+#: character. The fixed notes are keyed by their text; the two that name a
+#: character (``cast_note``, ``continuity_note``) are matched by their shape in
+#: ``note_code``. ``storyteller.CUT_OFF_NOTE`` is the storyteller's own retry
+#: note, not the evaluator's, and is counted as a retry reason instead.
+NOTE_CODES: dict[str, str] = {
+    "Missing narration in JSON epilogue.": "missing_narration",
+    "Mechanical outcome claimed without tool receipt.": "unreceipted_mechanics",
+    "skill_check requested in JSON but no resolve_skill_check called.": "skill_check_unrolled",
+    "narrated success over a failed check": "success_over_failed_check",
+    "narrated arrival over a refused move": "arrival_over_refused_move",
+    "narrated a clean getaway over a receipt marked noticed": "getaway_over_noticed",
+    "narrated a clean, silent entry over an entry stage marked noisy or seen": "clean_entry_over_noisy",
+    "narrated getting inside over an entry stage that did not advance": "inside_over_unadvanced_entry",
+    "narrated a moment landing over a misstep": "landing_over_misstep",
+}
+
+_NAMED = "\x00NAME\x00"
+
+
+def _shape(template: str) -> "re.Pattern[str]":
+    """A note built around a name, as a pattern: the name's every place matches anything."""
+    return re.compile("^" + ".+?".join(re.escape(part) for part in template.split(_NAMED)) + "$", re.S)
+
+
+#: The notes that name a character, by their builder's own text (so a reworded
+#: note cannot drift from its code).
+_NAMED_NOTES: tuple[tuple["re.Pattern[str]", str], ...] = (
+    (_shape(cast_note(_NAMED)), "cast_intrusion"),
+    (_shape(continuity_note(_NAMED)), "continuity_reintroduction"),
+)
+
+
+def note_code(note: object) -> str:
+    """The stable rule code of one evaluator note; ``other`` for a note no table names."""
+    text = str(note or "")
+    code = NOTE_CODES.get(text)
+    if code is not None:
+        return code
+    for pattern, named in _NAMED_NOTES:
+        if pattern.match(text):
+            return named
+    return "other"
+
+
 @dataclass
 class EvaluationResult:
     """Evaluator scorecard."""

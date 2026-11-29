@@ -246,7 +246,12 @@ violation rate, violations by rule, assistant intervention rate, how often the
 companion was **unreliable**, gifts, latency, challenges started, and
 `unearned_claims` per stat with counts and max size.
 
-Nothing is persisted — these are numbers about a running process.
+Nothing is persisted — these are numbers about a running process. The
+per-model compliance record (`engine/telemetry/compliance.py`, v0.26.0) is
+the persisted one: a JSON line per model call, narrated turn, voiced reply and
+scene check under `<storage.root>/telemetry/`, read by
+`scripts/compliance_report.py` (docs/MODEL_SERVERS.md § The compliance
+report). Metadata only, and mechanical agreement, never a content judgement.
 
 ---
 
@@ -422,6 +427,7 @@ either.
 | Counterfactuals for phone stories (v0.26.0 item 4, T6) | `engine/game/fork.py`, `engine/games/validation.py::counterfactual_block_problems` | A story with `paths.social` may not declare a `counterfactuals:` block (the validator refuses it): `social.events.advance` would fill a fork's phone with due messages no voicer answers. Needs a no-model voice in the fork (the engine's `fallback_reply`) and a phone signal set. |
 | Counterfactuals for stories with legacy event slots (v0.26.0 item 4, T6) | `engine/game/fork.py`, `engine/world/schedules.py` | A fork never runs `WorldSim.on_tick`, the only roller of the three legacy slots (`caravan_arrival`, `tinker_camp`, `militia_press` configured outside `events:`), so the validator refuses a `counterfactuals:` block in a story whose `schedules.yaml` has one. Needs the slots converted to declared day rolls (The Wicked Garden: v0.27.0; Dev Story: unscheduled). |
 | Counterfactuals for HUE & CRY (v0.26.0 item 4, T6) | `engine/game/epilogue.py` | HUE & CRY's endings render through ending modules, not epilogue cards, so it has no epilogue index to carry the block and no place for the lines. Needs a `counterfactuals` block in the module renderer. |
+| Compliance in the admin panel (v0.26.0 item 6, T7) | `engine/telemetry/compliance.py`, `scripts/compliance_report.py`; `engine/hosting/admin/`, `engine/hosting/metrics_schema.py` (untouched) | Hosted workers write the compliance record (one `compliance-<slug>.jsonl` each) but the admin panel shows none of it and the closed metrics schema carries no model, profile or check name (spec Non-goals): an operator runs `scripts/compliance_report.py` against the data root. Needs a panel page that reads the files (metadata only, as they are) and a decision on whether the metrics schema gains a model dimension. The `call` record's `conformed_away` is on the `turn` record instead (the backend never parses a turn; `storyteller.conform_turn` does). |
 
 
 ### Deliberately deferred -- the Law (v0.10.0)

@@ -46,7 +46,8 @@ sites:
   engine.agents.governance._GOVERNANCE: {verdict: warmed, loader: engine.agents.governance.get_governance, reset: engine.agents.governance.reset_governance}
   engine.agents.governance._REGISTRY: {verdict: registration}
   engine.agents.governance.EvilPhaseTone._TONE: {verdict: constant, note: "a class-level literal table, only read"}
-  engine.agents.pipeline._gather#ThreadPoolExecutor: {verdict: per_context, note: "per turn by design and bounded: one pool per turn, max_workers = the story's pipeline agents, joined (the with block) before _gather returns; its workers get no copy of the caller's ContextVars but one: the turn's held lane (engine.llm.gate.carrying_held_lane, v0.20.0 T9), set and reset around each plan"}
+  engine.agents.pipeline._gather#ThreadPoolExecutor: {verdict: per_context, note: "per turn by design and bounded: one pool per turn, max_workers = the story's pipeline agents, joined (the with block) before _gather returns; its workers get no copy of the caller's ContextVars but two: the turn's held lane (engine.llm.gate.carrying_held_lane, v0.20.0 T9) and the compliance context, role planner (engine.telemetry.compliance.carrying, v0.26.0 T7), each set and reset around each plan"}
+  engine.agents.evaluator.NOTE_CODES: {verdict: constant, note: "v0.26.0 T7: each evaluator note's stable rule code, only read"}
   engine.agents.json_stream._ESCAPES: {verdict: constant}
   engine.agents.mechanics._ENGINES: {verdict: not_served_hosted, note: "MCP mechanics, refused in hosted mode; locked already (_ENGINES_LOCK)"}
   engine.agents.mechanics._ENGINES_LOCK: {verdict: locked}
@@ -273,6 +274,7 @@ sites:
   engine.llm.registry._registry: {verdict: locked}
   engine.llm.registry._registry_lock: {verdict: locked}
   engine.llm.routes._DEFAULT_PORTS: {verdict: constant}
+  engine.llm.backend._RAW_OUTCOMES: {verdict: constant, note: "v0.26.0 T7: chat_probe's raw post status as a compliance outcome, only read"}
   engine.llm.schemas.ASSISTANT_TURN_SCHEMA: {verdict: constant}
   engine.llm.schemas.CHOICE_HINTS: {verdict: constant}
   engine.llm.schemas._LEDGER_SHAPES: {verdict: constant}
@@ -440,6 +442,13 @@ sites:
   engine.studio.api.EDITABLE: {verdict: constant}
 
   # -- engine.telemetry ---------------------------------------------------
+  engine.telemetry.compliance._CONTEXT: {verdict: per_context, note: "v0.26.0 T7: the compliance record's role, story, turn and session hash, set and reset around each call site; carried into pool threads by compliance.carrying"}
+  engine.telemetry.compliance._EMPTY: {verdict: constant, note: "the no-context defaults, only read (copied before use)"}
+  engine.telemetry.compliance._NET: {verdict: per_context, note: "the retry net a backend call is made under, set and reset by compliance.net"}
+  engine.telemetry.compliance._OFF: {verdict: per_context, note: "compliance.switched_off's scope (scripts/simulate_social.py), never a module bool"}
+  engine.telemetry.compliance._SALT: {verdict: locked, note: "(storage root, salt): double-checked under _SALT_LOCK, a leaf; re-read when the root moves"}
+  engine.telemetry.compliance._SALT_LOCK: {verdict: locked}
+  engine.telemetry.compliance._WRITE_LOCK: {verdict: locked}
   engine.telemetry.oracle._oracle: {verdict: locked, note: "double-checked; the Oracle locks every record_*, metrics and recent"}
   engine.telemetry.oracle._oracle_lock: {verdict: locked}
 

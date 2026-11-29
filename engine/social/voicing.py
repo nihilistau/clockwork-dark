@@ -1438,7 +1438,25 @@ def voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn]) -> VoicedReply:
     call with its mode's `max_tokens`, the reply held to the schema, the
     agreement checks, one retry with a correction, then the offending items
     dropped, else the fallback. Pure over the snapshot: writes no state.
+
+    A reply a model was asked for leaves one compliance ``reply`` record
+    (v0.26.0 item 6, spec §7.2) under the caller's context (``texter`` in
+    ``voicer.run_pass``): the attempts, the failed check NAMES and the outcome
+    (``first_pass``, ``corrected``, ``dropped_bubble``, ``fallback``) -- never
+    a bubble, a fact or a name.
     """
+    trace: dict[str, Any] = {"attempts": 0, "outcome": ""}
+    reply = _voice(snap, llm_fn, trace)
+    if llm_fn is not None and trace["attempts"]:
+        from engine.telemetry import compliance
+
+        compliance.record("reply", attempts=int(trace["attempts"]), failures=list(reply.failures),
+                          outcome="fallback" if reply.fallback else (trace["outcome"] or "first_pass"))
+    return reply
+
+
+def _voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn], trace: dict[str, Any]) -> VoicedReply:
+    """``voice``'s body; ``trace`` gets the attempts made and how a voiced reply got through."""
     decision = _decision(snap)
     if llm_fn is None:
         fault = _content_fault(snap, decision)
@@ -1460,6 +1478,7 @@ def voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn]) -> VoicedReply:
     cap = int(mode_caps(decision.mode, degraded=degraded)["max_tokens"])
     failures: list[str] = []
     for attempt in range(2):
+        trace["attempts"] = attempt + 1
         try:
             if getattr(llm_fn, "takes_max_tokens", False):
                 raw = llm_fn(msgs, fmt, max_tokens=cap)            # type: ignore[call-arg]
@@ -1476,6 +1495,7 @@ def voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn]) -> VoicedReply:
             continue
         found = agreement.check(reply, decision, view) + transcript_failures(reply, decision, view)
         if not found:
+            trace["outcome"] = "corrected" if attempt else "first_pass"
             return _voiced(snap, reply, failures=failures)
         failures.extend(f.check for f in found)
         if attempt == 0:
@@ -1484,6 +1504,7 @@ def voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn]) -> VoicedReply:
             continue
         trimmed = _drop(reply, found)          # the offending bubbles/facts dropped, never stored
         if trimmed.get("bubbles"):
+            trace["outcome"] = "dropped_bubble"
             return _voiced(snap, trimmed, failures=failures)
     return fallback_reply(snap, "two failures", failures=failures)   # the record of why survives (F9)
 

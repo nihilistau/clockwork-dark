@@ -1346,6 +1346,55 @@ def _background_tick(state: Any) -> float:
     return tick_hours
 
 
+def _record_turn_compliance(
+    ctx: dict[str, Any],
+    result: Any,
+    intent: Optional[dict[str, Any]],
+    payload: dict[str, Any],
+    prose_check: Any,
+) -> None:
+    """
+    One ``turn`` record (and a scene turn's ``scene`` record) under the narrator's context (spec §7.2).
+
+    Counts, codes and scores only: the narration, the choices' words, the player's action and any key
+    the model chose are never written (``engine/telemetry/compliance.py``). ``choices`` and
+    ``choices_without_intent`` count the NARRATOR's own choices (after ``conform``), not the engine's
+    floor rows, so a model that never declares an intent is seen as one.
+    """
+    try:
+        from engine.llm.schemas import CONFORMED_AWAY
+        from engine.telemetry import compliance
+
+        parsed = result.parsed if isinstance(getattr(result, "parsed", None), dict) else {}
+        offered = [c for c in (result.choices or []) if isinstance(c, dict)]
+        away = parsed.get(CONFORMED_AWAY)
+        if getattr(result, "llm_unavailable", False):
+            fallback = "llm_unavailable"
+        elif getattr(result, "prose_fallback", False):
+            fallback = "scene_receipts"
+        else:
+            fallback = ""
+        compliance.record_in(
+            ctx,
+            "turn",
+            evaluation=result.evaluation.to_dict(),
+            retries=int(result.retries),
+            retry_reasons=list(getattr(result, "retry_reasons", []) or []),
+            fallback=fallback,
+            governance=list(result.governance or []),
+            intent_declared=bool(intent),
+            intent_resolved=bool(payload.get("intent_resolved")) if intent else None,
+            choices=len(offered),
+            choices_without_intent=sum(1 for c in offered if not c.get("intent")),
+            schema_valid=not bool(parsed.get("parse_failed")),
+            conformed_away=list(away) if isinstance(away, dict) else [],
+        )
+        if prose_check is not None:
+            prose_check.record(ctx, fell_back=bool(getattr(result, "prose_fallback", False)))
+    except Exception as exc:  # noqa: BLE001 -- a measurement must never cost a turn
+        logger.debug("[default_state] No compliance record (operation=run_turn): %s", exc)
+
+
 def run_turn(
     session: GameSession,
     player_action: str,
@@ -1449,6 +1498,19 @@ def run_turn(
                 # The scene line and companion block as the turn began (review I1): a closer ends the scene
                 # before the prompt is built, and its goodbye is narrated -- and checked -- against these.
                 scene_lines = social_scene.narrator_lines(state)
+
+        # THE COMPLIANCE CONTEXT (v0.26.0 item 6, spec §7.1): every model call this turn makes is recorded
+        # under its role -- the narrator's (`scene` in a phone story's in-person scene, `world` for its world
+        # narration, else `storyteller`), the planners' (carried into `_gather`'s threads), the character's
+        # and the companion's. Metadata only; the turn's own bytes are untouched.
+        from engine.telemetry import compliance
+
+        compliance_turn = {
+            "story": compliance.story_slug(),
+            "turn": int(state.turn_number) + 1,
+            "session": str(state.session_id or ""),
+        }
+        narrator_role = "scene" if scene_pid else ("world" if social.declared() else "storyteller")
 
         # COUNTERFACTUALS (v0.26.0 item 4, spec §5.4 step 0): the pre-intent capture, taken after the
         # background tick and gossip and before the choice runs -- only for a story with a
@@ -1587,31 +1649,32 @@ def run_turn(
         # flagship, which declares no roster: `agreed` is empty, the block is
         # empty, and the turn below is byte-for-byte the turn it had. The
         # Wicked Garden declares two agents and takes the pipeline path.
-        agreed = _negotiate(
-            state,
-            player_action,
-            ledger=session.ledger,
-            # THE SESSION'S MODEL, NOT THE PIPELINE'S OWN DEFAULT.
-            #
-            # `SessionStore._build` hands `llm_fn` to the Storyteller and the
-            # Assistant and to nothing else, so before this line there was NO
-            # WAY FOR A CALLER TO STUB THE PIPELINE'S AGENTS -- `_gather` fell
-            # through to the real backend and made what its docstring calls
-            # "blocking HTTP calls to LM Studio", several per turn.
-            #
-            # That made every test of a multi-agent story quietly non-hermetic
-            # and non-deterministic, and it was 69% of the suite's wall clock:
-            # measured at 171s for NEON CITY (three agents), 90s for the Garden
-            # and 82s for dev-story, against 8.4s for the flagship (fewer than
-            # two PIPELINE participants, so the pipeline never ran) and 7.8s for
-            # a rosterless story. The shape of that spread is the
-            # tell: it tracks roster size, not test difficulty.
-            #
-            # Production behaviour is unchanged. `StorytellerAgent.__init__`
-            # stores `llm_fn` exactly as given, so a real run passes None here
-            # and `run_pipeline` resolves its backend as it always did.
-            llm_fn=session.storyteller.llm_fn,
-        )
+        with compliance.compliance_context(narrator_role, **compliance_turn):
+            agreed = _negotiate(
+                state,
+                player_action,
+                ledger=session.ledger,
+                # THE SESSION'S MODEL, NOT THE PIPELINE'S OWN DEFAULT.
+                #
+                # `SessionStore._build` hands `llm_fn` to the Storyteller and the
+                # Assistant and to nothing else, so before this line there was NO
+                # WAY FOR A CALLER TO STUB THE PIPELINE'S AGENTS -- `_gather` fell
+                # through to the real backend and made what its docstring calls
+                # "blocking HTTP calls to LM Studio", several per turn.
+                #
+                # That made every test of a multi-agent story quietly non-hermetic
+                # and non-deterministic, and it was 69% of the suite's wall clock:
+                # measured at 171s for NEON CITY (three agents), 90s for the Garden
+                # and 82s for dev-story, against 8.4s for the flagship (fewer than
+                # two PIPELINE participants, so the pipeline never ran) and 7.8s for
+                # a rosterless story. The shape of that spread is the
+                # tell: it tracks roster size, not test difficulty.
+                #
+                # Production behaviour is unchanged. `StorytellerAgent.__init__`
+                # stores `llm_fn` exactly as given, so a real run passes None here
+                # and `run_pipeline` resolves its backend as it always did.
+                llm_fn=session.storyteller.llm_fn,
+            )
 
         # The scene's fact checks on the prose (v0.23.0 T15): passed only on a turn that began in a scene,
         # so every other turn's call is exactly the one it was.
@@ -1635,13 +1698,14 @@ def run_turn(
                 agreed_text = "\n\n".join(filter(None, [agreed_text, scene_lines]))
 
         try:
-            storyteller_result = session.storyteller.run_turn(
-                player_action,
-                on_delta=stream_to_client,
-                agreed_block=agreed_text,
-                intent_receipts=intent_receipts,
-                **checks,
-            )
+            with compliance.compliance_context(narrator_role, **compliance_turn) as narrator_ctx:
+                storyteller_result = session.storyteller.run_turn(
+                    player_action,
+                    on_delta=stream_to_client,
+                    agreed_block=agreed_text,
+                    intent_receipts=intent_receipts,
+                    **checks,
+                )
         finally:
             # What the prompt rendered from the moved journal has now been
             # narrated (or the turn failed trying; either way it was offered).
@@ -1681,11 +1745,13 @@ def run_turn(
         else:
             character = _character_agent(session)
             if character is not None:
-                character_result = character.run_turn(storyteller_result.narration)
+                with compliance.compliance_context("character", **compliance_turn):
+                    character_result = character.run_turn(storyteller_result.narration)
                 assistant_result = None
             else:
                 character_result = None
-                assistant_result = session.assistant.run_turn(storyteller_result.narration)
+                with compliance.compliance_context("assistant", **compliance_turn):
+                    assistant_result = session.assistant.run_turn(storyteller_result.narration)
 
     # Quest evaluation APPLIES effects -- reward gold, items, boons, and the
     # `ending_lock`/`ending_module` pair a finale quest carries. So it has to
@@ -1835,6 +1901,12 @@ def run_turn(
             "(operation=run_turn): %s",
             exc,
         )
+
+    # The compliance record's `turn` row (v0.26.0 item 6, spec §7.2), and a scene turn's `scene` row: the
+    # evaluator's scores (each note as its rule code), the retries and their reasons, whether the narrator
+    # declared an intent and the engine honoured it, how many of the narrator's own choices carried none.
+    # `retries`, `model` and `profile` travel here, beside the payload, never in it. Never fails a turn.
+    _record_turn_compliance(narrator_ctx, storyteller_result, intent, turn_payload, checks.get("prose_check"))
 
     # READ RECEIPTS (v0.23.0 T13, pre-flight F30): a scene turn's narration goes to the run's archive as a
     # `scene` row, never into state or memory (spec §7.1). Before the autosave, which keeps the row's number.
