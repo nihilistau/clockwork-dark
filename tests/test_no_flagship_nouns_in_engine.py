@@ -165,10 +165,6 @@ def test_agent_ids_are_the_only_clockwork_identifiers_left() -> None:
         "engine/hosting/boot.py",
         "engine/hosting/bus.py",
         "engine/hosting/supervisor/process.py",
-        # The compliance record (v0.26.0 T7) names a hosted process's file by
-        # CLOCKWORK_GAME / CLOCKWORK_BUS_ROLE, read by name: local mode imports
-        # no engine.hosting module to borrow the constants from.
-        "engine/telemetry/compliance.py",
         # The front door's proxy token header (v0.20.0 T12, spec §14.5):
         # X-Clockwork-Proxy, the project's header prefix.
         "engine/hosting/gate.py",

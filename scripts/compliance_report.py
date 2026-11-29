@@ -153,7 +153,10 @@ class Group:
         calls, turns, replies, scenes = self.calls, self.turns, self.replies, self.scenes
         out.update(calls=len(calls), turns=len(turns), replies=len(replies), scenes=len(scenes))
 
-        out["schema_pass"] = _share(sum(1 for c in calls if c.get("outcome") != "unparsed"), len(calls))
+        # Over the calls that carried a grammar (rung 1 or 2) and came back with an answer (review M4): a
+        # rung-3 call, an error and an unreachable server say nothing about a schema.
+        grammared = [c for c in calls if int(c.get("rung") or 3) < 3 and c.get("outcome") in ("ok", "unparsed", "starved")]
+        out["schema_pass"] = _share(sum(1 for c in grammared if c.get("outcome") != "unparsed"), len(grammared))
         out["turn_schema_valid"] = _share(sum(1 for t in turns if t.get("schema_valid")), len(turns))
 
         evaluations = [t.get("evaluation") for t in turns if isinstance(t.get("evaluation"), dict)]

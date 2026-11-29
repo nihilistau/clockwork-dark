@@ -966,7 +966,7 @@ retry net, the outcome), per narrated turn (`default_state.run_turn`, after the
 evaluator: its subscores and pass, each note as its rule code, the retries and
 their reasons, the fallback, the governance rule ids, whether an intent was
 declared and honoured, how many of the narrator's choices carried none), per
-voiced reply (`voicing.voice`: attempts, failed check names, outcome) and per
+voiced reply (`voicing.voice` traces it; `voicer.run_pass` writes it once it holds nothing: attempts, failed check names, outcome) and per
 scene prose check (`ProseCheck.record`), in `<storage.root>/telemetry/compliance.jsonl`
 (one file per process in hosted mode), rotated by size
 (`engine/persistence/jsonl.py`, the audit log's scheme). A `ContextVar` names

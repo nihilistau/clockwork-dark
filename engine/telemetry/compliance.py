@@ -161,8 +161,12 @@ def _file_name() -> str:
     if not hosting_enabled():
         return FILE_NAME
     # The supervisor sets both per child (engine/hosting/supervisor/process.py):
-    # a worker's story slug, else the child's role (`frontdoor`).
-    process = os.environ.get("CLOCKWORK_GAME", "").strip() or os.environ.get("CLOCKWORK_BUS_ROLE", "").strip()
+    # a worker's story slug, else the child's role (`frontdoor`). Hosted only,
+    # so the bus's constant may be imported here.
+    from engine.games.registry import GAME_ENV_VAR
+    from engine.hosting.bus import BUS_ROLE_ENV
+
+    process = os.environ.get(GAME_ENV_VAR, "").strip() or os.environ.get(BUS_ROLE_ENV, "").strip()
     process = _PROCESS_RE.sub("", process)[:64] or "main"
     return f"compliance-{process}.jsonl"
 
@@ -295,6 +299,39 @@ def codes(values: Iterable[Any], allowed: Iterable[str]) -> list[str]:
     return [str(v) if str(v) in known else "other" for v in (values or [])]
 
 
+#: How long a reader waits for another process's salt to be written whole (tries x seconds).
+_SALT_TRIES, _SALT_WAIT = 50, 0.01
+
+
+def _read_or_make_salt(root: Path, path: Path) -> bytes:
+    """
+    The root's salt: read, or made ONCE across every process on the root (review M1): created with
+    ``O_CREAT | O_EXCL`` (mode 0600), so of two workers racing to make it one writes and the other, on
+    ``FileExistsError``, reads what the first wrote, waiting briefly while it is shorter than 32 bytes.
+    """
+    for _ in range(_SALT_TRIES):
+        try:
+            salt = path.read_bytes()
+        except FileNotFoundError:
+            salt = None
+        if salt is not None and len(salt) >= 32:
+            return salt
+        if salt is None:
+            root.mkdir(parents=True, exist_ok=True)
+            fresh = os.urandom(32)
+            try:
+                fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            except FileExistsError:
+                continue  # another process made it: read theirs
+            try:
+                os.write(fd, fresh)
+            finally:
+                os.close(fd)
+            return fresh
+        time.sleep(_SALT_WAIT)  # another process is writing it
+    raise OSError("the compliance salt stayed short")
+
+
 def _salt() -> bytes:
     """The storage root's salt, made on first use (a double-checked lazy getter)."""
     global _SALT
@@ -309,11 +346,7 @@ def _salt() -> bytes:
         if held is not None and held[0] == key:
             return held[1]
         try:
-            salt = path.read_bytes() if path.is_file() else b""
-            if len(salt) < 16:
-                root.mkdir(parents=True, exist_ok=True)
-                salt = os.urandom(32)
-                path.write_bytes(salt)
+            salt = _read_or_make_salt(root, path)
         except OSError:
             # No file can be kept: a salt for this process only, so the hash
             # still names no session (it changes across a restart).
@@ -490,6 +523,8 @@ def record(kind: str, **fields: Any) -> None:
     disabled. A ``call`` record leaves its ``provider``, ``model`` and
     ``profile`` on the live context for the records after it.
     """
+    # The live dict is updated in place (the session hash, a call's model). That assumes no
+    # `contextvars.copy_context().run` shares it with a parent (none in the engine; `carrying` copies).
     live = _CONTEXT.get()
     if live is not None and kind in KINDS and enabled():
         _hashed(live)  # kept on the live context, so the session is hashed once per context

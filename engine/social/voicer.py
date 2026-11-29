@@ -153,6 +153,9 @@ class VoicePass:
     parked: set[str] = field(default_factory=set)
     #: Each commit's status in this run (`ok`, `fallback`, `discarded`): the pass's ONE metric is read off them.
     statuses: list[str] = field(default_factory=list)
+    #: v0.26.0 T7: the compliance ``reply`` records of this pass's calls (counts and check names only),
+    #: written by `run_pass` after each call has let go of the turnstile and admission (fix round 1).
+    reply_records: list[dict[str, Any]] = field(default_factory=list)
     #: v0.23.0 T8 (spec §20.1 N3): how many times the pass found the session's narration turnstile
     #: busy (`deferred`: never an attempt), and the due people its last snapshot left beyond the one
     #: it took (`snapshot(limit=1)`: whether this call's commit is the pass's last).
@@ -847,11 +850,11 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
                 return _deferred(p)
             p.deferrals = 0                                # a call proceeds: the next deferral starts afresh
             try:
-                with compliance.compliance_context("texter", **voice_ctx):
-                    step = _one_call(p, llm_fn=llm_fn, admit=admit, store=store, final=(i == limit - 1))
+                step = _one_call(p, llm_fn=llm_fn, admit=admit, store=store, final=(i == limit - 1))
             finally:
                 gate.release(turnstile.VOICE)
                 turnstile.report_share(session)
+                _write_reply_records(p, voice_ctx)
             if step == "busy" and p.statuses:
                 # Busy after this pass committed (admission is per call): its commits are reported, and
                 # the scheduler does not count the busy as a failed attempt (`_after`).
@@ -886,6 +889,23 @@ def run_pass(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, stor
         return outcome
     finally:
         _clear_marks(session, p)
+
+
+def _write_reply_records(p: VoicePass, voice_ctx: dict[str, Any]) -> None:
+    """
+    The pass's pending compliance ``reply`` records, under the ``texter`` context, written HOLDING
+    NOTHING: after the call's admission is released (`_one_call`'s finally) and the VOICE turnstile let go
+    (v0.26.0 T7 fix round 1, review I1: the file's I/O inside the held window moved which due messages
+    shared a burst). Never raises.
+    """
+    from engine.telemetry import compliance
+
+    rows, p.reply_records = list(p.reply_records), []
+    if not rows:
+        return
+    with compliance.compliance_context("texter", **voice_ctx):
+        for row in rows:
+            compliance.record("reply", **row)
 
 
 def _deferred(p: VoicePass) -> str:
@@ -982,10 +1002,14 @@ def _one_call(p: VoicePass, *, llm_fn: Optional[voicing.LLMFn], admit: bool, sto
             reply = voicing.fallback_reply(snap, "deadline")
         else:
             session.typing.add(snap.thread_id)         # read by every payload built meanwhile (§9.4)
+            trace: dict[str, Any] = {}
             try:
-                reply = voicing.voice(snap, llm_fn)
+                reply = voicing.voice(snap, llm_fn, trace)
             finally:
                 session.typing.discard(snap.thread_id)
+            row = voicing.reply_record(reply, trace)
+            if row is not None:
+                p.reply_records.append(row)             # written by run_pass, holding nothing (T7 fix round 1)
         if p.cancel.cancelled:
             return "cancelled"                         # an answer that came back after cancel is discarded
         result = commit(session, p, reply, store=store, last=final or not _more_due_unlocked(session, p))

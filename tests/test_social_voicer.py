@@ -414,6 +414,29 @@ def test_marks_are_never_saved(receipts_active) -> None:
     assert voicer.in_flight() == 0
 
 
+def test_the_reply_record_is_written_after_the_pass_lets_go(receipts_active, monkeypatch) -> None:
+    """
+    v0.26.0 T7 fix round 1 (review I1): a voiced reply's compliance record is written with the VOICE
+    turnstile released and the thread no longer marked typing -- never inside the pass's held window,
+    where its file I/O once moved which due messages shared a burst.
+    """
+    from engine.social import turnstile, voicer
+    from engine.telemetry import compliance
+
+    scene, session = _live_session()
+    thread = _matched_in(session, "matchstick")
+    _due(scene, session, thread)
+    gate = turnstile.of(session)
+    seen: list[tuple[str, Any, set, str]] = []
+    monkeypatch.setattr(compliance, "_write",
+                        lambda ctx, kind, fields: seen.append((kind, gate.holder, set(session.typing), ctx["role"])))
+    assert voicer.run_pass(voicer.VoicePass(session, session.epoch), llm_fn=StubVoice("warm"), admit=False) == "ok"
+    replies = [row for row in seen if row[0] == "reply"]
+    assert replies, seen
+    for _kind, holder, typing, role in replies:
+        assert holder is None and typing == set() and role == "texter"
+
+
 # -- T14's own: the push, the queue, the helpers ------------------------------------------------------------
 
 

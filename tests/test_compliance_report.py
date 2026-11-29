@@ -146,3 +146,14 @@ def test_the_script_prints_a_table_and_a_footer_and_writes_nothing(tmp_path: Pat
     data = json.loads(capsys.readouterr().out)
     assert data["malformed"] == 2 and {g["model"] for g in data["groups"]} == {"A", "B"}
     assert sorted((p.name, p.stat().st_size) for p in tmp_path.iterdir()) == before
+
+
+def test_schema_pass_counts_only_grammared_answered_calls() -> None:
+    """Review M4: a rung-3 call, an error and an unreachable server are not schema passes."""
+    rows = [_call("C", "storyteller", rung=3), _call("C", "storyteller", outcome="error"),
+            _call("C", "storyteller", outcome="unavailable"), _call("C", "storyteller", outcome="unparsed"),
+            _call("C", "storyteller", rung=2)]
+    (summary,) = report.build_report(rows, by=["model"])
+    assert summary["calls"] == 5 and summary["schema_pass"] == 0.5
+    (none,) = report.build_report([_call("D", "storyteller", rung=3)], by=["model"])
+    assert none["schema_pass"] is None

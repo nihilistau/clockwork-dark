@@ -878,7 +878,7 @@ model:
   honoured, how many of the narrator's own choices carried no intent, whether
   the reply parsed, and the top-level keys `conform` dropped (a count, and the
   names only of keys in the turn schema's own set);
-- a **reply** (`engine/social/voicing.py`): attempts, the failed check names,
+- a **reply** (traced by `engine/social/voicing.py`, written by `voicer.run_pass` after it lets go of the turnstile and admission): attempts, the failed check names,
   and `first_pass`, `corrected`, `dropped_bubble` or `fallback`;
 - a **scene** (`engine/social/scene.py`): the same for a scene's prose checks.
 
@@ -897,8 +897,10 @@ python scripts/compliance_report.py --since 2026-11-01 --role texter --json
 python scripts/compliance_report.py --path <another folder>
 ```
 
-One row per group: calls, turns, replies and scenes; schema pass (calls not
-`unparsed`) and turns that parsed; the evaluator's pass rate and each
+One row per group: calls, turns, replies and scenes; schema pass (of the calls
+that carried a grammar, rung 1 or 2, and came back `ok`, `unparsed` or
+`starved`, those not `unparsed`; a rung-3 call, an error or an unreachable
+server is not counted) and turns that parsed; the evaluator's pass rate and each
 subscore's mean; retries per turn (mean, p95) and the top reasons; the
 fallback rate (turns and replies); the refusal rate (honoured intents over
 declared ones); the share of the narrator's choices with no intent; replies

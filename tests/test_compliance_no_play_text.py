@@ -85,7 +85,9 @@ def test_a_voiced_reply_and_a_backend_call_hold_no_sentinel(
     snap = _snapshot(player={"name": SENTINEL, "age": 29, "sex": "female", "neighbourhood": "harbourside",
                              "looking_for": "long_term", "hobbies": ["climbing"], "attributes": {"job": SENTINEL}})
     with compliance.compliance_context("texter", story="read-receipts", session=f"{SENTINEL}-session"):
-        voicing.voice(snap, lambda m, f: _good(f"{SENTINEL} how was your day?"))
+        trace: dict[str, Any] = {}
+        reply = voicing.voice(snap, lambda m, f: _good(f"{SENTINEL} how was your day?"), trace)
+        compliance.record("reply", **voicing.reply_record(reply, trace))
 
     # A backend call: the server's model id is a path through the sentinel, its finish reason free text.
     class _Client:
@@ -134,3 +136,28 @@ def test_a_played_flagship_turn_holds_no_sentinel(tmp_path: Path, monkeypatch: p
     assert SENTINEL not in text
     assert SENTINEL.lower() not in text.lower()
     assert SENTINEL[:12] not in text
+
+
+def test_a_conformed_away_sentinel_key_is_counted_never_named(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review M5: a turn whose reply `conform` stripped of an invented key, through the turn writer itself."""
+    from types import SimpleNamespace
+
+    from engine.agents.evaluator import EvaluationResult
+    from engine.agents.storyteller import conform_turn
+    from engine.llm.schemas import storyteller_turn_schema
+    from engine.scenes.default_state import _record_turn_compliance
+    from engine.telemetry import compliance
+
+    monkeypatch.setattr(compliance, "_root", lambda: tmp_path)
+    parsed = conform_turn({"narration": "x" * 240, "choices": [{"id": "a", "text": "Wait"}, {"id": "b", "text": "Go"}],
+                           SENTINEL: {"claim": SENTINEL}}, storyteller_turn_schema())
+    result = SimpleNamespace(parsed=parsed, choices=parsed["choices"], llm_unavailable=False, prose_fallback=False,
+                             evaluation=EvaluationResult(0.8, 0.75, 0.8, 1.0, 1.0, 1.0, 1.0, True), retries=0,
+                             retry_reasons=[], governance=[])
+    with compliance.compliance_context("storyteller", story="clockwork-dark", turn=1) as ctx:
+        pass
+    _record_turn_compliance(ctx, result, None, {}, None)
+    text = _text(tmp_path)
+    assert SENTINEL not in text
+    (row,) = [json.loads(line) for line in text.splitlines()]
+    assert row["conformed_away"] == {"count": 1, "known": [], "other": 1}

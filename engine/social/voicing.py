@@ -1432,27 +1432,35 @@ def _usable_context(llm_fn: Any) -> Optional[int]:
     return value if value > 0 else None
 
 
-def voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn]) -> VoicedReply:
+def voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn],
+          trace: Optional[dict[str, Any]] = None) -> VoicedReply:
     """
     One person's due burst voiced (§13): the prompt in this call's window, the
     call with its mode's `max_tokens`, the reply held to the schema, the
     agreement checks, one retry with a correction, then the offending items
     dropped, else the fallback. Pure over the snapshot: writes no state.
 
-    A reply a model was asked for leaves one compliance ``reply`` record
-    (v0.26.0 item 6, spec §7.2) under the caller's context (``texter`` in
-    ``voicer.run_pass``): the attempts, the failed check NAMES and the outcome
-    (``first_pass``, ``corrected``, ``dropped_bubble``, ``fallback``) -- never
-    a bubble, a fact or a name.
+    ``trace``, when given, is filled with the attempts made and how a voiced
+    reply got through; ``reply_record`` turns it into the compliance ``reply``
+    record's fields (v0.26.0 item 6, spec §7.2), which ``voicer.run_pass``
+    writes once it has let go of the turnstile and admission (T7 fix round 1):
+    this function writes nothing.
     """
-    trace: dict[str, Any] = {"attempts": 0, "outcome": ""}
-    reply = _voice(snap, llm_fn, trace)
-    if llm_fn is not None and trace["attempts"]:
-        from engine.telemetry import compliance
+    out = trace if trace is not None else {}
+    out.update(attempts=0, outcome="", asked=llm_fn is not None)
+    return _voice(snap, llm_fn, out)
 
-        compliance.record("reply", attempts=int(trace["attempts"]), failures=list(reply.failures),
-                          outcome="fallback" if reply.fallback else (trace["outcome"] or "first_pass"))
-    return reply
+
+def reply_record(reply: VoicedReply, trace: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """
+    The compliance ``reply`` record's fields for a reply a model was asked for (None otherwise): the
+    attempts, the failed check NAMES and the outcome (``first_pass``, ``corrected``, ``dropped_bubble``,
+    ``fallback``) -- never a bubble, a fact or a name.
+    """
+    if not trace.get("asked") or not trace.get("attempts"):
+        return None
+    return {"attempts": int(trace["attempts"]), "failures": list(reply.failures),
+            "outcome": "fallback" if reply.fallback else (trace.get("outcome") or "first_pass")}
 
 
 def _voice(snap: PersonSnapshot, llm_fn: Optional[LLMFn], trace: dict[str, Any]) -> VoicedReply:

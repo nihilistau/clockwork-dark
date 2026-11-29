@@ -55,6 +55,17 @@ def replace(source: Path, target: Path) -> bool:
     return False
 
 
+def _replace_once(source: Path, target: Path) -> bool:
+    """``os.replace`` once; whether it went (a missing source counts as gone)."""
+    try:
+        os.replace(source, target)
+        return True
+    except FileNotFoundError:
+        return True
+    except PermissionError:
+        return False
+
+
 def rotate(
     directory: Path,
     name: str,
@@ -115,7 +126,9 @@ def append_rotating(directory: Path, name: str, record: Any, *, max_bytes: int, 
         except FileNotFoundError:
             size = 0
         if size and size + len(line) > max(1, int(max_bytes)):
-            rotate(folder, name, max(1, int(keep)))
+            # One try per move (review M8): a reader holding a file only defers the rotation to the next
+            # append, never holds the caller's lock through `replace`'s retries.
+            rotate(folder, name, max(1, int(keep)), replace_fn=_replace_once)
         with open(path, "ab") as handle:
             handle.write(line)
         return True

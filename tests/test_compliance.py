@@ -371,8 +371,12 @@ def test_a_voiced_reply_is_recorded_with_its_check_names(records, receipts_activ
     from tests.test_social_voicing import _good, _snapshot
 
     with compliance.compliance_context("texter", story="read-receipts"):
-        voicing.voice(_snapshot(), lambda m, f: _good())
-        voicing.voice(_snapshot(), lambda m, f: "not json")
+        for stub in (lambda m, f: _good(), lambda m, f: "not json"):
+            trace: dict[str, Any] = {}
+            reply = voicing.voice(_snapshot(), stub, trace)
+            assert records() == [] or len(records()) == 1, "voice itself writes nothing"
+            compliance.record("reply", **voicing.reply_record(reply, trace))
+        assert voicing.reply_record(voicing.voice(_snapshot(), None, {}), {"asked": False}) is None
     first, second = records()
     assert first["kind"] == "reply" and first["role"] == "texter"
     assert first["attempts"] == 1 and first["outcome"] == "first_pass" and first["failures"] == []
@@ -393,3 +397,15 @@ def test_the_harness_turns_compliance_off() -> None:
     with sim._quiet_summaries():
         assert not compliance.enabled()
     assert compliance.enabled()
+
+
+def test_a_salt_another_process_made_is_read_never_replaced(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review M1: the salt is made with O_EXCL, so a worker that finds one reads it."""
+    import hashlib
+
+    monkeypatch.setattr(compliance, "_root", lambda: tmp_path)
+    monkeypatch.setattr(compliance, "_SALT", None)
+    theirs = bytes(range(32))
+    (tmp_path / "compliance.salt").write_bytes(theirs)
+    assert compliance.session_hash("s") == hashlib.sha256(theirs + b"s").hexdigest()[:12]
+    assert (tmp_path / "compliance.salt").read_bytes() == theirs
