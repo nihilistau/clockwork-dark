@@ -45,6 +45,7 @@ def test_the_unspent_deck_deals_l1_again_when_its_when_holds() -> None:
     state = _flagship_with_the_levy_dealt()
     state.stats.hp = 0
     encounter.check_death(state)
+    assert not director.active(state) and not state.scene   # the hand is closed, so the deal below is new
     doors.stand(state, "edgewood_square", 19)              # back where, and when, Sera is
     doors.at_stage(state, "militia_press", 0)              # the stage as it was, if the hours moved it
     director.ensure_scene(state)

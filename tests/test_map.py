@@ -145,7 +145,7 @@ def test_a_story_with_no_graph_yields_no_map() -> None:
         registry.activate("clockwork-dark")
 
 
-@pytest.mark.parametrize("slug", ["clockwork-dark", "hue-and-cry"])
+@pytest.mark.parametrize("slug", ["clockwork-dark", "hue-and-cry", "the-long-con"])
 def test_the_no_session_map_keeps_every_secret(slug: str) -> None:
     from engine.game.locations import LOCATIONS
 

@@ -1110,7 +1110,7 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   quests. And `scripts/simulate.py` without `--game` builds no state schema, so the levy clock's
   `value` effects are logged as unknown and ignored there (no number moves; `--game clockwork-dark`
   measures the same).
-- An open card is not closed when the player MOVES away from its place (pre-existing, every story): a dealt hand
+- A dealt hand open across a move that is not a respawn (pre-existing, every story): a hand
   lives in `state.scene` (`engine/content/director.py`). Since v0.26.0 T9 a survival respawn closes it
   (`director.abandon`, called by `encounter._check_death_inner`: a hand with no card answered is un-spent so
   its deck is dealt again by its own rule, one with an answered card ends spent; a card's own death keeps its

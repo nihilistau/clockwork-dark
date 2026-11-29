@@ -181,11 +181,6 @@ WIRED table, the rows that touch this story:
   locked ending, by design (`ui/src/stories/clockwork-dark/screens/Ends.jsx`).
   The overlay's hiding is the client's: the payload's endings block ships
   every tier (`engine/game/endings.py::to_client`).
-- With no session, the atlas route lists the works and the Join
-  (`engine/scenes/default_api.py::codex_places`; v0.26.0).
-- The narrator can raise `nf_naming_laid_it_out` before `spreading`, laying
-  the naming out before its card would (`data/quests/convergence/naming_the_wound.yaml`;
-  the card, `G1`, waits for `spreading`; v0.26.0).
 - A v0.24.0 save already past 0.50 or 0.88 keeps Ilya and Sera on their
   routines: those doom beats fired before a move placed anyone
   (`engine/game/clocks.py::_apply_npc_moves`).
