@@ -38,7 +38,15 @@ def test_a_story_with_no_block_takes_no_capture(monkeypatch) -> None:
     session.last_turn = {"choices": [{"id": str(i), "text": t, "intent": {"action": "travel", "target": t}}
                                      for i, t in enumerate("xy")]}
     assert not counterfactuals.wanted(session, {"action": "travel", "target": "x"})
-    run_turn(session, "The player chooses: x", intent={"action": "travel", "target": "x"})
+    # The turn journal (v0.26.0 T10) takes its own checkpoint capture on a store that keeps files;
+    # switched off here, so the count is the counterfactual pass's alone.
+    from engine.config import set_overlay
+
+    set_overlay({"replay": {"journal": {"enabled": False}}})
+    try:
+        run_turn(session, "The player chooses: x", intent={"action": "travel", "target": "x"})
+    finally:
+        set_overlay(None)
     assert calls == []
     assert "counterfactuals" not in session.engine.state.to_save_dict()
 

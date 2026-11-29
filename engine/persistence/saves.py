@@ -787,9 +787,13 @@ class SaveStore:
                 if save_id not in index and len(index) >= int(max_rows):
                     raise SaveRoomFull(int(max_rows))
                 write_files()
-            created = index.get(save_id, {}).get("created_at", now)
+            previous = index.get(save_id, {})
+            created = previous.get("created_at", now)
             index[save_id] = summary
             index[save_id]["created_at"] = created
+            if "branched_from" in previous:
+                # A branch's origin (v0.26.0 item 5, ``mark_branched``) outlives its autosaves.
+                index[save_id]["branched_from"] = previous["branched_from"]
             self._write_index(index, limit=limit)
 
         logger.info(
@@ -800,6 +804,30 @@ class SaveStore:
             state.turn_number,
         )
         return save_id
+
+    def mark_branched(self, save_id: str, origin: dict[str, Any]) -> None:
+        """
+        Write ``branched_from: {save_id, turn}`` into a save's index row (v0.26.0 item 5,
+        ``engine/persistence/replay.py::branch``), through the one index writer under the folder's
+        lock. Kept by every later ``save`` of that id; ``reindex`` rebuilds rows from ``save.json``
+        and does not restore it (the index is a derived listing).
+        """
+        forkstate.guard("SaveStore.mark_branched")
+        self._dir(save_id)
+        limit = self._index_limit()
+        with self._lock:
+            index = self._load_index()
+            if save_id not in index:
+                raise FileNotFoundError(missing_save_message(save_id))
+            index[save_id]["branched_from"] = {"save_id": str(origin.get("save_id") or ""),
+                                               "turn": int(origin.get("turn") or 0)}
+            self._write_index(index, limit=limit)
+
+    def append_turn(self, save_id: str, row: dict[str, Any]) -> bool:
+        """One turn journal row beside the save (v0.26.0 item 5; ``replay.append_turn``)."""
+        from engine.persistence import replay
+
+        return replay.append_turn(self._dir(save_id), row)
 
     def append_transcript(self, save_id: str, record: dict[str, Any]) -> None:
         """Append one turn to the run's narration log."""

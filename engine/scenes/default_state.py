@@ -35,6 +35,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from engine.agents.character import CharacterTurn
@@ -43,7 +44,9 @@ from engine.game import epilogue as epilogue_module
 from engine.game import forkstate
 from engine.game.engine import active_engine
 from engine.game.state import GameState
-from engine.memory import StoryLedger, TurnRecord, present_npc_ids, summarize
+from engine.game.fork import PreTurn
+from engine.memory import StoryLedger, present_npc_ids, summarize
+from engine.memory import TurnRecord as LedgerTurn
 from engine.persistence import get_save_store
 from engine.session import GameSession
 from engine.session import SessionStore as EngineSessionStore
@@ -56,6 +59,124 @@ logger = logging.getLogger(__name__)
 #: What the player of a turn that ran but was not saved is told (hosted:
 #: their account was closed during it; v0.20.0 T15 fix round 2, N4).
 TURN_NOT_SAVED = "This turn was not saved: your account was closed by the server's operator."
+
+
+@dataclass
+class TurnRecord:
+    """
+    One narrated turn, for the turn journal and its checkpoint (v0.26.0 item 5, spec §6.2).
+
+    Built by ``run_turn`` BESIDE the payload, never in it, and handed to ``_autosave(turn=...)``,
+    which writes it as one ``turns.jsonl`` row (``journal_row``) and, when ``pre`` is set, the
+    checkpoint of this turn. No narration: the transcript holds it. Not the ledger's
+    ``engine.memory.TurnRecord`` (imported here as ``LedgerTurn``).
+    """
+
+    offered: list[dict[str, Any]] = field(default_factory=list)
+    chosen: dict[str, Any] = field(default_factory=dict)
+    intent_resolved: Optional[bool] = None
+    tool_receipts: list[Any] = field(default_factory=list)
+    evaluation: dict[str, Any] = field(default_factory=dict)
+    negotiation: Optional[dict[str, Any]] = None
+    governance: list[Any] = field(default_factory=list)
+    quest_events: list[Any] = field(default_factory=list)
+    finish_reason: str = ""
+    llm_unavailable: bool = False
+    retries: int = 0
+    model: str = ""
+    profile: str = ""
+    tick_hours: float = 0.0
+    rng_counters_before: dict[str, int] = field(default_factory=dict)
+    pre: Optional[PreTurn] = None
+    pivotal: bool = False
+    counterfactual: Optional[dict[str, Any]] = None
+
+    def journal_row(self, state: Any) -> dict[str, Any]:
+        """The row, spec §6.2's keys in its order; ``checkpoint`` is whether ``pre`` was captured."""
+        return {
+            "turn": int(state.turn_number),
+            "day": int(state.world_day),
+            "hour": int(state.world_hour),
+            "location_id": str(state.location_id or ""),
+            "offered": list(self.offered),
+            "chosen": dict(self.chosen),
+            "intent_resolved": self.intent_resolved,
+            "tool_receipts": list(self.tool_receipts),
+            "evaluation": dict(self.evaluation),
+            "negotiation": self.negotiation,
+            "governance": list(self.governance),
+            "quest_events": list(self.quest_events),
+            "finish_reason": str(self.finish_reason or ""),
+            "llm_unavailable": bool(self.llm_unavailable),
+            "retries": int(self.retries),
+            "model": str(self.model or ""),
+            "profile": str(self.profile or ""),
+            "tick_hours": float(self.tick_hours),
+            "rng_counters_before": dict(self.rng_counters_before),
+            "checkpoint": self.pre is not None,
+            "pivotal": bool(self.pivotal),
+            "counterfactual": self.counterfactual,
+        }
+
+
+#: The words ``resolve_player_choice`` and the overlays put before a chosen option's text.
+_CHOSEN_PREFIX = "The player chooses: "
+
+
+def _chosen_label(player_action: str) -> str:
+    """The journal's chosen label: the option's own words, without the engine's "The player chooses: "."""
+    text = str(player_action or "")
+    return text[len(_CHOSEN_PREFIX):] if text.startswith(_CHOSEN_PREFIX) else text
+
+
+def _journals(session: GameSession) -> bool:
+    """Whether this session's turns are journalled (spec §6.2, I13): the journal on (never hosted),
+    and a store that keeps files -- a harness store (``keeps_nothing``) and any non-``SaveStore``
+    write none and take no capture for them."""
+    from engine.persistence import replay
+    from engine.persistence.saves import SaveStore
+    from engine.social.saves import keeps_nothing
+
+    if keeps_nothing(session) or not replay.enabled():
+        return False
+    store = session.saves if session.saves is not None else get_save_store()
+    return isinstance(store, SaveStore)
+
+
+def _checkpoint_turn(session: GameSession) -> bool:
+    """Whether the turn about to run takes a checkpoint: every narrated turn, or a phone story's every
+    ``replay.checkpoints.every_phone``-th world turn (spec §6.3)."""
+    from engine import social
+    from engine.persistence import replay
+
+    if not social.declared():
+        return True
+    return (int(session.engine.state.turn_number) + 1) % replay.every_phone() == 0
+
+
+def _pivotal_turns(state: Any) -> set[int]:
+    """The turns the thinning always keeps: each kept counterfactual's (``state.counterfactuals``)."""
+    kept = (getattr(state, "counterfactuals", None) or {}).get("kept") or []
+    out: set[int] = set()
+    for row in kept:
+        try:
+            out.add(int(row.get("turn")))
+        except (AttributeError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _write_journal(store: Any, save_id: str, state: Any, turn: TurnRecord) -> None:
+    """The journal row and, with a capture, the checkpoint and its thinning (spec §6.2-§6.3)."""
+    from engine.persistence import replay
+
+    folder = store.path_for(save_id)
+    replay.append_turn(folder, turn.journal_row(state))
+    if turn.pre is not None:
+        now = int(state.turn_number)
+        replay.write_checkpoint(folder, now, turn.pre)
+        pivotal = _pivotal_turns(state) | ({now} if turn.pivotal else set())
+        replay.thin(folder, now=now, pivotal=pivotal, max_files=replay.max_files())
 
 def _character_agent(session: GameSession) -> Any:
     """
@@ -1199,7 +1320,7 @@ def _record_memory(
         )
 
     evicted = ledger.record_turn(
-        TurnRecord(
+        LedgerTurn(
             turn=state.turn_number,
             day=state.world_day,
             location_id=state.location_id,
@@ -1242,6 +1363,7 @@ def _autosave(
     *,
     record: bool = True,
     entry: Optional[dict[str, Any]] = None,
+    turn: Optional[TurnRecord] = None,
 ) -> bool:
     """
     Persist after every completed turn.
@@ -1257,6 +1379,11 @@ def _autosave(
     its dirty timer or a flush passes ``record=False`` (no transcript line
     per save); a phone action passes its own ``entry`` as the transcript
     line. A turn passes neither and writes exactly what it always did.
+
+    ``turn`` (v0.26.0 item 5): only ``run_turn``'s narrated path passes it, and then, after the
+    transcript line, the turn journal's row and (when it carries a capture) the turn's checkpoint
+    are written beside the save -- only while the journal is on (never hosted) and the store is a
+    ``SaveStore`` that keeps files (``_journals``).
 
     Returns whether the save was written (False: ending, or the write
     failed); a turn ignores it, the phone's ``save_now`` retries on False.
@@ -1293,6 +1420,13 @@ def _autosave(
                     "narration": narration,
                 },
             )
+        if turn is not None and isinstance(session.save_id, str) and session.save_id and _journals(session):
+            try:
+                _write_journal(store, session.save_id, state, turn)
+            except (OSError, ValueError) as exc:
+                # The save is written; a journal or checkpoint lost costs Studio one row, never the turn.
+                logger.warning("[default_state] Turn journal not written (operation=_autosave, id=%s): %s",
+                               session.session_id, exc)
     except (OSError, ValueError) as exc:
         logger.warning(
             "[default_state] Autosave failed (operation=_autosave, id=%s): %s",
@@ -1543,6 +1677,29 @@ def run_turn(
             logger.warning("[default_state] Counterfactual capture skipped (operation=run_turn): %s", exc)
             pre_turn = None
 
+        # THE TURN JOURNAL (v0.26.0 item 5, spec §6.2-§6.3): on a store that keeps files, never hosted,
+        # the choices the player chose from (the previous payload's), the counters before the choice,
+        # and -- on a checkpoint turn -- the same pre-intent capture, taken once: the counterfactual
+        # pass's when it took one, else here. Nothing else in the turn reads any of it.
+        journal_pre: Optional[PreTurn] = None
+        journal_offered: list[dict[str, Any]] = []
+        rng_before: dict[str, int] = {}
+        try:
+            journalling = _journals(session)
+            if journalling:
+                rng_before = {str(k): int(v) for k, v in (state.rng_counters or {}).items()}
+                journal_offered = [
+                    {"label": str(c.get("text") or ""),
+                     "intent": dict(c["intent"]) if isinstance(c.get("intent"), dict) else None}
+                    for c in ((session.last_turn or {}).get("choices") or []) if isinstance(c, dict)]
+                if _checkpoint_turn(session):
+                    from engine.game import fork as fork_module
+
+                    journal_pre = pre_turn if pre_turn is not None else fork_module.capture(state, session.ledger)
+        except Exception as exc:  # noqa: BLE001 -- a record must never cost a turn
+            logger.warning("[default_state] Turn journal capture skipped (operation=run_turn): %s", exc)
+            journalling, journal_pre = False, None
+
         intent_receipts: list[dict[str, Any]] = []
         if intent:
             from engine.agents.tool_dispatcher import execute_intent
@@ -1786,12 +1943,19 @@ def run_turn(
     # The counterfactual pass (spec §5.5): after the quests, before the payload, so a door's own
     # counterfactual is in the epilogue this turn renders and in the autosave. Never a reason to
     # lose the turn. A no-op without a capture.
+    counterfactual: Optional[dict[str, Any]] = None
+    pivotal = False
     if pre_turn is not None:
+        marks_before = state.counterfactuals
         try:
             with active_engine(session.engine):
-                counterfactuals.run_pass(session, pre_turn, intent or {}, quest_events, intent_receipts)
+                counterfactual = counterfactuals.run_pass(session, pre_turn, intent or {}, quest_events,
+                                                          intent_receipts)
         except Exception as exc:  # noqa: BLE001 -- a projection must never cost a turn
             logger.warning("[default_state] Counterfactual pass skipped (operation=run_turn): %s", exc)
+        # A candidate was classed and computed: `mark_day` replaced the block (the effect assigns a new
+        # dict on every op), so the journal calls the turn pivotal and the thinning keeps its checkpoint.
+        pivotal = state.counterfactuals is not marks_before
 
     choices = _label_intents(state, merge_choices(agreed, storyteller_result.choices))
     if social.declared():
@@ -1927,6 +2091,33 @@ def run_turn(
     # `retries`, `model` and `profile` travel here, beside the payload, never in it. Never fails a turn.
     _record_turn_compliance(narrator_ctx, storyteller_result, intent, turn_payload, checks.get("prose_check"))
 
+    # The turn journal's record (v0.26.0 item 5, spec §6.2): beside the payload, never in it; `_autosave`
+    # writes it after the transcript line. `model` and `profile` are the narrator's call's (item 6's context).
+    turn_record: Optional[TurnRecord] = None
+    if journalling:
+        from engine.telemetry import compliance
+
+        turn_record = TurnRecord(
+            offered=journal_offered,
+            chosen={"label": _chosen_label(player_action), "intent": dict(intent) if intent else None},
+            intent_resolved=turn_payload.get("intent_resolved") if intent else None,
+            tool_receipts=list(storyteller_result.tool_receipts or []),
+            evaluation=dict(turn_payload.get("evaluation") or {}),
+            negotiation=turn_payload.get("negotiation"),
+            governance=list(storyteller_result.governance or []),
+            quest_events=list(quest_events or []),
+            finish_reason=str(storyteller_result.finish_reason or ""),
+            llm_unavailable=bool(storyteller_result.llm_unavailable),
+            retries=int(storyteller_result.retries),
+            model=compliance.model_name(narrator_ctx.get("model", "")) if narrator_ctx.get("model") else "",
+            profile=str(narrator_ctx.get("profile") or ""),
+            tick_hours=float(tick_hours or 0.0),
+            rng_counters_before=rng_before,
+            pre=journal_pre,
+            pivotal=pivotal,
+            counterfactual={"score": int(counterfactual["score"])} if counterfactual else None,
+        )
+
     # READ RECEIPTS (v0.23.0 T13, pre-flight F30): a scene turn's narration goes to the run's archive as a
     # `scene` row, never into state or memory (spec §7.1). Before the autosave, which keeps the row's number.
     # `engine.social` itself is config-only (v0.22 Plan decision 2): for every other story this reads
@@ -1939,7 +2130,7 @@ def run_turn(
         social_scene.archive_turn(session, storyteller_result.narration)
 
     _record_memory(session, player_action, storyteller_result)
-    _autosave(session, player_action, storyteller_result.narration)
+    _autosave(session, player_action, storyteller_result.narration, turn=turn_record)
     if getattr(session, "ending", False):
         # Hosted (v0.20.0 T15 fix round 2, N4; rule 1): the turn ran but was
         # not saved, because the account was closed during it. The player is

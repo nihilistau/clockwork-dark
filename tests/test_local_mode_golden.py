@@ -36,7 +36,8 @@ Edgewood Square gain its nine roads, v0.25.0 T16 fix round 1) and S24 (the
 flagship's manifest `version` 0.2.0 -> 0.3.0 in its catalogue rows and the
 launcher line, v0.25.0 T17) and S25 (the flagship's barter rows from the `sell` verb, priced by
 `trade.quote`, v0.26.0 T8) and S26 (the no-session map without its secret places and the
-roads to them, v0.26.0 T9). There are no others.
+roads to them, v0.26.0 T9) and S27 (each recorded run's turn journal and checkpoints beside its
+save, v0.26.0 T10). There are no others.
 
 The capture opens no socket (Flask's and Socket.IO's test clients), writes
 nothing outside the test's temp directory (asserted, by an audit hook), and
@@ -1297,13 +1298,47 @@ SECRETS_SANCTION: list[tuple[str, Callable[[str], str]]] = [
 ]
 
 
+#: S27 (v0.26.0 T10, spec §6.2-§6.3, §16.8): each recorded run's save folder gains its turn journal
+#: (`turns.jsonl`, one row per narrated turn) and a checkpoint per narrated turn
+#: (`checkpoint-<n>.json.gz`, read decompressed by `save_tree`), exactly these keys with exactly
+#: these contents (read off the capture, the normaliser's placeholders included), kept in
+#: `tests/fixtures/local_mode_sanctions/` because each is a whole state. Nothing else in the tree moves.
+S27_ADDITIONS = Path(__file__).parent / "fixtures" / "local_mode_sanctions"
+S27_FIXTURES: dict[str, str] = {
+    "save_tree_clockwork-dark.json": "<save-1>",
+    "save_tree_hue-and-cry.json": "<save-4>",
+}
+
+
+def s27_additions(name: str) -> dict[str, Any]:
+    return json.loads((S27_ADDITIONS / f"s27_{name}").read_text(encoding="utf-8"))
+
+
+def with_the_turn_journal(name: str) -> Callable[[str], str]:
+    folder = S27_FIXTURES[name]
+
+    def transform(value: Any) -> None:
+        added = s27_additions(name)
+        assert sorted(added) == sorted([f"{folder}/turns.jsonl"] + [
+            f"{folder}/checkpoint-{n}.json.gz" for n in range(1, 5)]), ("S27", sorted(added))
+        assert not any(k.endswith(("/turns.jsonl", ".json.gz")) for k in value), "S27 applied twice"
+        value.update(copy.deepcopy(added))
+
+    return json_sanction(transform)
+
+
+JOURNAL_SANCTION: list[tuple[str, Callable[[str], str]]] = [
+    (name, with_the_turn_journal(name)) for name in S27_FIXTURES
+]
+
+
 #: ``(fixture name, transform)``: the recording, as the sanctioned change
 #: makes it. S1 since v0.20.0 T2, S2 since T3, S3-S10 since v0.21.0
 #: (spec §1.2; S7 added in T3 fix round 1, S8 in fix round 2, S9 in the
 #: encounter-resume fix, S10 in T13 fix round 1, S5 in T14), S11 since
 #: v0.22.0 T2, S13 since v0.24.0 T4, S12 since T10, S14 since v0.25.0 T2, S15 since
 #: v0.25.0 T3, S16 and S17 since v0.25.0 T4, S18 since v0.25.0 T5, S19 since v0.25.0 T6,
-#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9 (S27 is not issued yet: C1 decides item 5); there are no others.
+#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9, S27 since v0.26.0 T10; there are no others.
 SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     BIND_SANCTION,
     *SAVES_SANCTION,
@@ -1331,6 +1366,7 @@ SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     *VERSION_SANCTION,
     BARTER_SANCTION,
     *SECRETS_SANCTION,
+    *JOURNAL_SANCTION,
 ]
 
 
@@ -1962,4 +1998,24 @@ def test_the_secrets_sanction_is_exact() -> None:
         assert not S26_SECRETS[name] & {p["id"] for p in places}, name
         assert not S26_SECRETS[name] & {r["to"] for p in places for r in p["roads"]}, name
         with pytest.raises(AssertionError, match="S26 applied twice"):
+            sanction(moved)
+
+
+def test_the_journal_sanction_is_exact() -> None:
+    """S27 adds each run's journal and four checkpoints, and nothing else; never twice (the canary)."""
+    recorded = _recorded()
+    for name, sanction in JOURNAL_SANCTION:
+        before = recorded[name]
+        moved = sanction(before)
+        assert moved != before, name
+        old, new = json.loads(before), json.loads(moved)
+        assert {k: v for k, v in new.items() if k in old} == old, name
+        added = set(new) - set(old)
+        folder = S27_FIXTURES[name]
+        assert added == {f"{folder}/turns.jsonl", *(f"{folder}/checkpoint-{n}.json.gz" for n in range(1, 5))}
+        rows = new[f"{folder}/turns.jsonl"]
+        assert [r["turn"] for r in rows] == [1, 2, 3, 4], name
+        assert all("narration" not in r and r["checkpoint"] is True for r in rows), name
+        assert [new[f"{folder}/checkpoint-{n}.json.gz"]["turn"] for n in range(1, 5)] == [1, 2, 3, 4]
+        with pytest.raises(AssertionError, match="S27 applied twice"):
             sanction(moved)

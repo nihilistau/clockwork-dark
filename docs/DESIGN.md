@@ -984,6 +984,58 @@ writes nothing, and `scripts/simulate_social.py` switches it off for its runs
 (`compliance.switched_off`). docs/MODEL_SERVERS.md § The compliance report has
 the columns.
 
+### The turn journal and checkpoints (`engine/persistence/replay.py`, v0.26.0)
+
+Beside each save, as flat files in the save's own folder (so `SaveStore.delete`,
+`reindex` and the hosted purge delete them unchanged; a subfolder would make
+`delete` raise, which `tests/test_checkpoints.py`'s canary shows):
+
+- **`turns.jsonl`**: one row per narrated turn, written by
+  `default_state._autosave(turn=...)` after the transcript line from a
+  `default_state.TurnRecord` that `run_turn` builds beside the payload (never in
+  it: the payload is unchanged). The row: turn, day, hour, place, the choices
+  the player chose from (the previous payload's, label and intent), the chosen
+  label and intent, `intent_resolved`, the receipts, the evaluation, the
+  negotiation, the governance ids, the quest events, the finish reason,
+  `llm_unavailable`, the retries, the narrator call's model and profile (item
+  6's context), the background tick's hours, the rng counters before the
+  choice, and `checkpoint`, `pivotal` and `counterfactual: {score}`. No
+  narration (the transcript holds it). Rotated at `replay.journal.max_bytes`
+  (8 MiB) keeping `replay.journal.keep` (2) files (`engine/persistence/jsonl.py`).
+  A phone save (`record=False`) and a phone action (`entry=`) write none.
+- **`checkpoint-<turn>.json.gz`**: the pre-intent capture of that turn
+  (`fork.capture`: `to_save_dict()` and the ledger's `to_dict()`, taken after
+  the background tick and before the choice runs, once: the counterfactual
+  pass's own capture when it took one), gzipped with mtime 0 so equal content
+  is equal bytes. Thinned at write time (`replay.kept_turns`): every turn of
+  the last 50, every 10th back to turn n-500, every 50th before that, turn 1
+  and every pivotal turn (each kept counterfactual's turn, and this turn when
+  its counterfactual pass classed a candidate), capped at
+  `replay.checkpoints.max_files` (200) by dropping the oldest thinned turns.
+  The thinning deletes one exact path at a time and never globs. A phone story
+  checkpoints every `replay.checkpoints.every_phone`-th world turn.
+
+Written only while `replay.journal.enabled` (default true), never in hosted
+mode (forced off with the checkpoints: nobody reads them there), and only into
+a `SaveStore`: a harness store (`keeps_nothing`) writes neither and takes no
+capture. A save from before v0.26.0 starts its journal at its next turn.
+
+**Branch and what-if** (Studio's Runs tab, v0.26.0 T11, over these):
+`replay.branch(store, save_id, turn)` writes a NEW save from a checkpoint (a new
+save id and session id, the ledger as it stood at that turn), copies the
+transcript and journal rows before that turn (rotated files included), and
+records `branched_from: {save_id, turn}` in its index row
+(`SaveStore.mark_branched`; kept by later saves, not by `reindex`). The
+original folder is only read. A branch keeps the checkpoint's
+`last_sim_tick_at`, so its first resumed turn earns `tick_max_hours`, as any
+resume does. `replay.whatif(store, save_id, turn, choice_index, horizon_days)`
+forks the checkpoint twice, applies the taken intent and the chosen offered
+one, steps both 1-14 days with no model (`fork.step`, under `forking()`), and
+returns `fork.diff`'s deltas and three banners (decks, the patrol and NPC plans
+are not projected; legacy event slots; a phone story's silent phone). Nothing
+is saved. Both refuse a save of a story that is not active ("Activate <story>
+first"); a branch of a phone story is refused (NOT WIRED, docs/GOVERNANCE.md).
+
 ### EvilTicker
 
 > **The doom clock is a capability, not a given** (`engine/game/evil_ticker.py`).

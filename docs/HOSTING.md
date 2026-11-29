@@ -2285,6 +2285,7 @@ adds these rows to its Config section (and asks no live process anything):
 | The studio (`launcher.py --studio`, `CLOCKWORK_STUDIO=1`) | startup refused, naming `CLOCKWORK_STUDIO` | it writes to `games/` and resets caches |
 | `llm.mcp.enabled: true` | startup refused, naming `llm.mcp.enabled` | the skills server opens its own port and edits LM Studio's `mcp.json` on this machine; it was built for one player |
 | `/api/metrics` | 404, always | process-wide numbers about every player's turns |
+| The turn journal and checkpoints (`replay.journal.enabled`, v0.26.0) | forced off, whatever the config says; no `turns.jsonl` or `checkpoint-<n>.json.gz` is written beside any save | their only reader is the studio's Runs tab, which hosted mode refuses; per-account files would be disk spent for no reader, and the journal keeps the narrator's choice labels |
 | `launcher.py --stack` | unchanged | a service the operator runs is theirs |
 
 "Refused" means the server does not start, rather than start with the

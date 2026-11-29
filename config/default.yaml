@@ -717,6 +717,23 @@ telemetry:
     max_bytes: 16777216   # 16 MiB, then rotated (compliance.jsonl.1, .2 ...)
     keep: 4               # rotated files kept; the oldest beyond this is deleted
 
+# The turn journal and checkpoints beside each save (v0.26.0 item 5; docs/DESIGN.md
+# § The turn journal and checkpoints). Local play only: hosted mode forces both off.
+# Flat files in the save's own folder, deleted with it: turns.jsonl (one row per
+# narrated turn, no narration) and checkpoint-<turn>.json.gz (the state and ledger
+# before that turn's choice ran), read by Studio's branch and what-if.
+replay:
+  journal:
+    enabled: true         # false writes neither the journal nor any checkpoint
+    max_bytes: 8388608    # 8 MiB, then turns.jsonl rotates (turns.jsonl.1, .2 ...)
+    keep: 2               # rotated journal files kept
+  checkpoints:
+    max_files: 200        # the thinning's cap (every one of the last 50 turns is kept)
+    # A phone story's checkpoint every N-th world turn; the capture is skipped on the
+    # others. 5, measured (v0.26.0 T10): at READ RECEIPTS' day 60 a checkpoint costs
+    # 52.8 ms median (capture + gzip + write, 91 KB), over the 15 ms the spec allows a turn.
+    every_phone: 5
+
 # Hosted mode (v0.20.0; docs/HOSTING.md): a small group plays the operator's
 # stories in a browser, each with an account the operator made
 # (scripts/users.py). OFF by default, and off means local single-player

@@ -1,0 +1,2266 @@
+{
+  "<save-1>/checkpoint-1.json.gz": {
+    "memory": {
+      "facts": [],
+      "names": {},
+      "open_threads": [],
+      "promises": [],
+      "relations": {},
+      "summary": "",
+      "summary_through_turn": 0,
+      "turn_buffer": []
+    },
+    "state": {
+      "active_arc": "quiet_life",
+      "active_effects": [],
+      "agendas": {},
+      "archetype": "wayfarer",
+      "arcs_unlocked": [
+        "quiet_life"
+      ],
+      "assistant_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 80.0,
+        "trust_level": 20.0
+      },
+      "awareness": 0.0,
+      "challenge": {},
+      "clocks": {},
+      "doom_resistance": 0.0,
+      "encounter": {},
+      "ended": false,
+      "evil_phase": "dormant",
+      "evil_progress": 0.00126,
+      "flags": {},
+      "hunger": 4.0,
+      "inventory": [
+        {
+          "id": "road_bread",
+          "name": "Stale road bread",
+          "qty": 2,
+          "tags": [
+            "food"
+          ]
+        },
+        {
+          "id": "walking_staff",
+          "name": "Walking staff",
+          "qty": 1,
+          "tags": [
+            "tool"
+          ]
+        }
+      ],
+      "jobs": {},
+      "last_cutscene_phase": "",
+      "last_sim_tick_at": "<time>",
+      "law": {},
+      "location_id": "forest_clearing",
+      "media_cache": {},
+      "media_cutscenes_shown": [],
+      "meters": {},
+      "moved": [],
+      "player_name": "Traveler",
+      "plot_involvement": 0.0252,
+      "premise_intel": {},
+      "procgen": {
+        "bakery_job_day": 3,
+        "buildings": [
+          {
+            "canon": true,
+            "id": "building_bakery",
+            "location_id": "edgewood_bakery",
+            "name": "Hearth Bakery",
+            "type": "bakery"
+          },
+          {
+            "canon": true,
+            "id": "building_communal_oven",
+            "location_id": "edgewood_square",
+            "name": "Communal Stone Oven",
+            "type": "oven"
+          },
+          {
+            "canon": true,
+            "id": "building_shrine",
+            "location_id": "edgewood_square",
+            "name": "Shrine of Unnamed Saints",
+            "type": "shrine"
+          },
+          {
+            "canon": true,
+            "id": "building_well",
+            "location_id": "edgewood_square",
+            "name": "Square Well",
+            "type": "well"
+          },
+          {
+            "canon": true,
+            "id": "building_notice_board",
+            "location_id": "edgewood_square",
+            "name": "Notice Board",
+            "type": "civic"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_1",
+            "location_id": "edgewood_square",
+            "name": "Joiner's Yard",
+            "type": "carpenter"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_2",
+            "location_id": "edgewood_square",
+            "name": "Road Stables",
+            "type": "stable"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_3",
+            "location_id": "edgewood_square",
+            "name": "Old Smithy",
+            "type": "smithy"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_4",
+            "location_id": "edgewood_square",
+            "name": "East Granary",
+            "type": "granary"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_5",
+            "location_id": "edgewood_square",
+            "name": "Smokehouse",
+            "type": "smokehouse"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_6",
+            "location_id": "edgewood_square",
+            "name": "Ropewalk",
+            "type": "rope"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_7",
+            "location_id": "edgewood_square",
+            "name": "Deep Cellar",
+            "type": "root_cellar"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_8",
+            "location_id": "edgewood_square",
+            "name": "Weaver's Loft",
+            "type": "weaver"
+          }
+        ],
+        "festival": {
+          "day_offset": 28,
+          "name": "Founder's Ash",
+          "season": "summer"
+        },
+        "forest": {
+          "barrow_dungeon": {
+            "dc": 16,
+            "id": "barrow_dungeon",
+            "location_id": "forest_clearing",
+            "name": "Barrow of the First Warden",
+            "optional": true
+          },
+          "forage_nodes": [
+            {
+              "dc": 12,
+              "id": "forage_1",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 7,
+              "id": "forage_2",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 11,
+              "id": "forage_3",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 12,
+              "id": "forage_4",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 13,
+              "id": "forage_5",
+              "location_id": "forest_clearing",
+              "resource": "game_trail"
+            },
+            {
+              "dc": 7,
+              "id": "forage_6",
+              "location_id": "forest_clearing",
+              "resource": "mushroom"
+            }
+          ],
+          "hidden_paths": [
+            {
+              "dc": 16,
+              "id": "hidden_path_1",
+              "label": "mossy shortcut",
+              "leads_to": "old_barrows"
+            },
+            {
+              "dc": 14,
+              "id": "hidden_path_2",
+              "label": "dry creek bed",
+              "leads_to": "herb_glen"
+            }
+          ]
+        },
+        "npcs": [
+          {
+            "canon": true,
+            "id": "npc_maris",
+            "location_id": "edgewood_bakery",
+            "name": "Maris Hearth",
+            "role": "baker",
+            "traits": [
+              "warm",
+              "watchful",
+              "maternal"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_odran",
+            "location_id": "edgewood_square",
+            "name": "Odran Cartwright",
+            "role": "caravan_master",
+            "traits": [
+              "weathered",
+              "gossiping",
+              "cautious"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_ilya",
+            "location_id": "tinker_caravan",
+            "name": "Ilya of the Nine Pins",
+            "role": "tinker",
+            "traits": [
+              "clever",
+              "evasive",
+              "charming"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_sera",
+            "location_id": "millhaven_gate",
+            "name": "Sergeant Sera Venn",
+            "role": "militia",
+            "traits": [
+              "stern",
+              "conflicted",
+              "dutiful"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_brindle",
+            "location_id": "edgewood_square",
+            "name": "Brindle",
+            "role": "cat",
+            "traits": [
+              "silent",
+              "knowing",
+              "feline"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_1",
+            "location_id": "edgewood_square",
+            "name": "Fen Briar",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "pious"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_2",
+            "location_id": "edgewood_square",
+            "name": "Isla Kettle",
+            "role": "fence_mender",
+            "traits": [
+              "suspicious",
+              "dreamy"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_3",
+            "location_id": "edgewood_square",
+            "name": "Ewan Ivers",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "restless"
+            ]
+          }
+        ],
+        "premises": [],
+        "seed": 20260930,
+        "shrine_mural": "the Marches road winding into a wound of light"
+      },
+      "provenance": {},
+      "quests": {
+        "_meta": {
+          "events_seen": {},
+          "visited": []
+        }
+      },
+      "reputations": {},
+      "rng_counters": {
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "rng_seed": 20260930,
+      "rumors": [],
+      "save_version": 2,
+      "scene": {},
+      "session_id": "<session-1>",
+      "stats": {
+        "agility": 11,
+        "craft": 8,
+        "focus": 10,
+        "gold": 5,
+        "grit": 11,
+        "hp": 20,
+        "max_focus": 10,
+        "max_hp": 20,
+        "max_stamina": 100,
+        "presence": 10,
+        "stamina": 100,
+        "wits": 10
+      },
+      "story_pressure": 6.01764,
+      "story_pressure_prev": 0.0,
+      "storyteller_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 80.0,
+        "trust_level": 20.0
+      },
+      "threads": [],
+      "tracks": {},
+      "turn_number": 0,
+      "world_clock_hours": 10.0,
+      "world_events": [],
+      "wounds": []
+    },
+    "turn": 1,
+    "v": 1
+  },
+  "<save-1>/checkpoint-2.json.gz": {
+    "memory": {
+      "facts": [],
+      "names": {},
+      "open_threads": [],
+      "promises": [],
+      "relations": {
+        "npc_nessa": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_nessa",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_odran": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_odran",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_1": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_1",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_2": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_2",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_3": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_3",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        }
+      },
+      "summary": "",
+      "summary_through_turn": 0,
+      "turn_buffer": [
+        {
+          "day": 1,
+          "location_id": "edgewood_square",
+          "narration": "The lamps gutter and steady. Nothing in the street moves that was not moving before.",
+          "outcomes": [],
+          "player_action": "The player chooses: Follow the smoke toward Edgewood",
+          "turn": 1
+        }
+      ]
+    },
+    "state": {
+      "active_arc": "quiet_life",
+      "active_effects": [],
+      "agendas": {},
+      "archetype": "wayfarer",
+      "arcs_unlocked": [
+        "quiet_life"
+      ],
+      "assistant_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 80.0,
+        "trust_level": 20.0
+      },
+      "awareness": 0.0,
+      "challenge": {},
+      "clocks": {},
+      "doom_resistance": 0.0,
+      "encounter": {},
+      "ended": false,
+      "evil_phase": "dormant",
+      "evil_progress": 0.00188995884,
+      "flags": {},
+      "hunger": 6.0,
+      "inventory": [
+        {
+          "id": "road_bread",
+          "name": "Stale road bread",
+          "qty": 2,
+          "tags": [
+            "food"
+          ]
+        },
+        {
+          "id": "walking_staff",
+          "name": "Walking staff",
+          "qty": 1,
+          "tags": [
+            "tool"
+          ]
+        }
+      ],
+      "jobs": {},
+      "last_cutscene_phase": "",
+      "last_sim_tick_at": "<time>",
+      "law": {},
+      "location_id": "edgewood_square",
+      "media_cache": {
+        "432dc1512af0e7e3": "/static/placeholders/edgewood_square_day.png"
+      },
+      "media_cutscenes_shown": [],
+      "meters": {},
+      "moved": [],
+      "player_name": "Traveler",
+      "plot_involvement": 12.0377991768,
+      "premise_intel": {},
+      "procgen": {
+        "bakery_job_day": 3,
+        "buildings": [
+          {
+            "canon": true,
+            "id": "building_bakery",
+            "location_id": "edgewood_bakery",
+            "name": "Hearth Bakery",
+            "type": "bakery"
+          },
+          {
+            "canon": true,
+            "id": "building_communal_oven",
+            "location_id": "edgewood_square",
+            "name": "Communal Stone Oven",
+            "type": "oven"
+          },
+          {
+            "canon": true,
+            "id": "building_shrine",
+            "location_id": "edgewood_square",
+            "name": "Shrine of Unnamed Saints",
+            "type": "shrine"
+          },
+          {
+            "canon": true,
+            "id": "building_well",
+            "location_id": "edgewood_square",
+            "name": "Square Well",
+            "type": "well"
+          },
+          {
+            "canon": true,
+            "id": "building_notice_board",
+            "location_id": "edgewood_square",
+            "name": "Notice Board",
+            "type": "civic"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_1",
+            "location_id": "edgewood_square",
+            "name": "Joiner's Yard",
+            "type": "carpenter"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_2",
+            "location_id": "edgewood_square",
+            "name": "Road Stables",
+            "type": "stable"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_3",
+            "location_id": "edgewood_square",
+            "name": "Old Smithy",
+            "type": "smithy"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_4",
+            "location_id": "edgewood_square",
+            "name": "East Granary",
+            "type": "granary"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_5",
+            "location_id": "edgewood_square",
+            "name": "Smokehouse",
+            "type": "smokehouse"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_6",
+            "location_id": "edgewood_square",
+            "name": "Ropewalk",
+            "type": "rope"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_7",
+            "location_id": "edgewood_square",
+            "name": "Deep Cellar",
+            "type": "root_cellar"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_8",
+            "location_id": "edgewood_square",
+            "name": "Weaver's Loft",
+            "type": "weaver"
+          }
+        ],
+        "festival": {
+          "day_offset": 28,
+          "name": "Founder's Ash",
+          "season": "summer"
+        },
+        "forest": {
+          "barrow_dungeon": {
+            "dc": 16,
+            "id": "barrow_dungeon",
+            "location_id": "forest_clearing",
+            "name": "Barrow of the First Warden",
+            "optional": true
+          },
+          "forage_nodes": [
+            {
+              "dc": 12,
+              "id": "forage_1",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 7,
+              "id": "forage_2",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 11,
+              "id": "forage_3",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 12,
+              "id": "forage_4",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 13,
+              "id": "forage_5",
+              "location_id": "forest_clearing",
+              "resource": "game_trail"
+            },
+            {
+              "dc": 7,
+              "id": "forage_6",
+              "location_id": "forest_clearing",
+              "resource": "mushroom"
+            }
+          ],
+          "hidden_paths": [
+            {
+              "dc": 16,
+              "id": "hidden_path_1",
+              "label": "mossy shortcut",
+              "leads_to": "old_barrows"
+            },
+            {
+              "dc": 14,
+              "id": "hidden_path_2",
+              "label": "dry creek bed",
+              "leads_to": "herb_glen"
+            }
+          ]
+        },
+        "npcs": [
+          {
+            "canon": true,
+            "id": "npc_maris",
+            "location_id": "edgewood_bakery",
+            "name": "Maris Hearth",
+            "role": "baker",
+            "traits": [
+              "warm",
+              "watchful",
+              "maternal"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_odran",
+            "location_id": "edgewood_square",
+            "name": "Odran Cartwright",
+            "role": "caravan_master",
+            "traits": [
+              "weathered",
+              "gossiping",
+              "cautious"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_ilya",
+            "location_id": "tinker_caravan",
+            "name": "Ilya of the Nine Pins",
+            "role": "tinker",
+            "traits": [
+              "clever",
+              "evasive",
+              "charming"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_sera",
+            "location_id": "millhaven_gate",
+            "name": "Sergeant Sera Venn",
+            "role": "militia",
+            "traits": [
+              "stern",
+              "conflicted",
+              "dutiful"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_brindle",
+            "location_id": "edgewood_square",
+            "name": "Brindle",
+            "role": "cat",
+            "traits": [
+              "silent",
+              "knowing",
+              "feline"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_1",
+            "location_id": "edgewood_square",
+            "name": "Fen Briar",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "pious"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_2",
+            "location_id": "edgewood_square",
+            "name": "Isla Kettle",
+            "role": "fence_mender",
+            "traits": [
+              "suspicious",
+              "dreamy"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_3",
+            "location_id": "edgewood_square",
+            "name": "Ewan Ivers",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "restless"
+            ]
+          }
+        ],
+        "premises": [],
+        "seed": 20260930,
+        "shrine_mural": "the Marches road winding into a wound of light"
+      },
+      "provenance": {},
+      "quests": {
+        "_meta": {
+          "events_seen": {},
+          "visited": [
+            "edgewood_square"
+          ]
+        }
+      },
+      "reputations": {},
+      "rng_counters": {
+        "assistant": 1,
+        "encounter": 1,
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "rng_seed": 20260930,
+      "rumors": [],
+      "save_version": 2,
+      "scene": {},
+      "session_id": "<session-1>",
+      "stats": {
+        "agility": 11,
+        "craft": 8,
+        "focus": 10,
+        "gold": 5,
+        "grit": 11,
+        "hp": 20,
+        "max_focus": 10,
+        "max_hp": 20,
+        "max_stamina": 100,
+        "presence": 10,
+        "stamina": 95,
+        "wits": 10
+      },
+      "story_pressure": 14.426459423759999,
+      "story_pressure_prev": 6.01764,
+      "storyteller_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 79.0,
+        "trust_level": 20.0
+      },
+      "threads": [],
+      "tracks": {},
+      "turn_number": 1,
+      "world_clock_hours": 11.0,
+      "world_events": [],
+      "wounds": []
+    },
+    "turn": 2,
+    "v": 1
+  },
+  "<save-1>/checkpoint-3.json.gz": {
+    "memory": {
+      "facts": [],
+      "names": {},
+      "open_threads": [],
+      "promises": [],
+      "relations": {
+        "npc_nessa": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_nessa",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_odran": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_odran",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_1": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_1",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_2": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_2",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_3": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_3",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        }
+      },
+      "summary": "",
+      "summary_through_turn": 0,
+      "turn_buffer": [
+        {
+          "day": 1,
+          "location_id": "edgewood_square",
+          "narration": "The lamps gutter and steady. Nothing in the street moves that was not moving before.",
+          "outcomes": [],
+          "player_action": "The player chooses: Follow the smoke toward Edgewood",
+          "turn": 1
+        },
+        {
+          "day": 1,
+          "location_id": "edgewood_square",
+          "narration": "The lamps gutter and steady. Nothing in the street moves that was not moving before.",
+          "outcomes": [],
+          "player_action": "The player chooses: Wait and watch the street",
+          "turn": 2
+        }
+      ]
+    },
+    "state": {
+      "active_arc": "quiet_life",
+      "active_effects": [],
+      "agendas": {},
+      "archetype": "wayfarer",
+      "arcs_unlocked": [
+        "quiet_life"
+      ],
+      "assistant_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 80.0,
+        "trust_level": 20.0
+      },
+      "awareness": 0.0,
+      "challenge": {},
+      "clocks": {},
+      "doom_resistance": 0.0,
+      "encounter": {},
+      "ended": false,
+      "evil_phase": "dormant",
+      "evil_progress": 0.00188995884,
+      "flags": {},
+      "hunger": 6.0,
+      "inventory": [
+        {
+          "id": "road_bread",
+          "name": "Stale road bread",
+          "qty": 2,
+          "tags": [
+            "food"
+          ]
+        },
+        {
+          "id": "walking_staff",
+          "name": "Walking staff",
+          "qty": 1,
+          "tags": [
+            "tool"
+          ]
+        }
+      ],
+      "jobs": {},
+      "last_cutscene_phase": "",
+      "last_sim_tick_at": "<time>",
+      "law": {},
+      "location_id": "edgewood_square",
+      "media_cache": {
+        "432dc1512af0e7e3": "/static/placeholders/edgewood_square_day.png"
+      },
+      "media_cutscenes_shown": [],
+      "meters": {},
+      "moved": [],
+      "player_name": "Traveler",
+      "plot_involvement": 12.0377991768,
+      "premise_intel": {},
+      "procgen": {
+        "bakery_job_day": 3,
+        "buildings": [
+          {
+            "canon": true,
+            "id": "building_bakery",
+            "location_id": "edgewood_bakery",
+            "name": "Hearth Bakery",
+            "type": "bakery"
+          },
+          {
+            "canon": true,
+            "id": "building_communal_oven",
+            "location_id": "edgewood_square",
+            "name": "Communal Stone Oven",
+            "type": "oven"
+          },
+          {
+            "canon": true,
+            "id": "building_shrine",
+            "location_id": "edgewood_square",
+            "name": "Shrine of Unnamed Saints",
+            "type": "shrine"
+          },
+          {
+            "canon": true,
+            "id": "building_well",
+            "location_id": "edgewood_square",
+            "name": "Square Well",
+            "type": "well"
+          },
+          {
+            "canon": true,
+            "id": "building_notice_board",
+            "location_id": "edgewood_square",
+            "name": "Notice Board",
+            "type": "civic"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_1",
+            "location_id": "edgewood_square",
+            "name": "Joiner's Yard",
+            "type": "carpenter"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_2",
+            "location_id": "edgewood_square",
+            "name": "Road Stables",
+            "type": "stable"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_3",
+            "location_id": "edgewood_square",
+            "name": "Old Smithy",
+            "type": "smithy"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_4",
+            "location_id": "edgewood_square",
+            "name": "East Granary",
+            "type": "granary"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_5",
+            "location_id": "edgewood_square",
+            "name": "Smokehouse",
+            "type": "smokehouse"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_6",
+            "location_id": "edgewood_square",
+            "name": "Ropewalk",
+            "type": "rope"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_7",
+            "location_id": "edgewood_square",
+            "name": "Deep Cellar",
+            "type": "root_cellar"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_8",
+            "location_id": "edgewood_square",
+            "name": "Weaver's Loft",
+            "type": "weaver"
+          }
+        ],
+        "festival": {
+          "day_offset": 28,
+          "name": "Founder's Ash",
+          "season": "summer"
+        },
+        "forest": {
+          "barrow_dungeon": {
+            "dc": 16,
+            "id": "barrow_dungeon",
+            "location_id": "forest_clearing",
+            "name": "Barrow of the First Warden",
+            "optional": true
+          },
+          "forage_nodes": [
+            {
+              "dc": 12,
+              "id": "forage_1",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 7,
+              "id": "forage_2",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 11,
+              "id": "forage_3",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 12,
+              "id": "forage_4",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 13,
+              "id": "forage_5",
+              "location_id": "forest_clearing",
+              "resource": "game_trail"
+            },
+            {
+              "dc": 7,
+              "id": "forage_6",
+              "location_id": "forest_clearing",
+              "resource": "mushroom"
+            }
+          ],
+          "hidden_paths": [
+            {
+              "dc": 16,
+              "id": "hidden_path_1",
+              "label": "mossy shortcut",
+              "leads_to": "old_barrows"
+            },
+            {
+              "dc": 14,
+              "id": "hidden_path_2",
+              "label": "dry creek bed",
+              "leads_to": "herb_glen"
+            }
+          ]
+        },
+        "npcs": [
+          {
+            "canon": true,
+            "id": "npc_maris",
+            "location_id": "edgewood_bakery",
+            "name": "Maris Hearth",
+            "role": "baker",
+            "traits": [
+              "warm",
+              "watchful",
+              "maternal"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_odran",
+            "location_id": "edgewood_square",
+            "name": "Odran Cartwright",
+            "role": "caravan_master",
+            "traits": [
+              "weathered",
+              "gossiping",
+              "cautious"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_ilya",
+            "location_id": "tinker_caravan",
+            "name": "Ilya of the Nine Pins",
+            "role": "tinker",
+            "traits": [
+              "clever",
+              "evasive",
+              "charming"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_sera",
+            "location_id": "millhaven_gate",
+            "name": "Sergeant Sera Venn",
+            "role": "militia",
+            "traits": [
+              "stern",
+              "conflicted",
+              "dutiful"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_brindle",
+            "location_id": "edgewood_square",
+            "name": "Brindle",
+            "role": "cat",
+            "traits": [
+              "silent",
+              "knowing",
+              "feline"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_1",
+            "location_id": "edgewood_square",
+            "name": "Fen Briar",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "pious"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_2",
+            "location_id": "edgewood_square",
+            "name": "Isla Kettle",
+            "role": "fence_mender",
+            "traits": [
+              "suspicious",
+              "dreamy"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_3",
+            "location_id": "edgewood_square",
+            "name": "Ewan Ivers",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "restless"
+            ]
+          }
+        ],
+        "premises": [],
+        "seed": 20260930,
+        "shrine_mural": "the Marches road winding into a wound of light"
+      },
+      "provenance": {},
+      "quests": {
+        "_meta": {
+          "events_seen": {},
+          "visited": [
+            "edgewood_square"
+          ]
+        }
+      },
+      "reputations": {},
+      "rng_counters": {
+        "assistant": 2,
+        "encounter": 1,
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "rng_seed": 20260930,
+      "rumors": [],
+      "save_version": 2,
+      "scene": {},
+      "session_id": "<session-1>",
+      "stats": {
+        "agility": 11,
+        "craft": 8,
+        "focus": 10,
+        "gold": 5,
+        "grit": 11,
+        "hp": 20,
+        "max_focus": 10,
+        "max_hp": 20,
+        "max_stamina": 100,
+        "presence": 10,
+        "stamina": 95,
+        "wits": 10
+      },
+      "story_pressure": 14.726459423759998,
+      "story_pressure_prev": 6.01764,
+      "storyteller_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 78.0,
+        "trust_level": 20.0
+      },
+      "threads": [],
+      "tracks": {},
+      "turn_number": 2,
+      "world_clock_hours": 11.0,
+      "world_events": [],
+      "wounds": []
+    },
+    "turn": 3,
+    "v": 1
+  },
+  "<save-1>/checkpoint-4.json.gz": {
+    "memory": {
+      "facts": [],
+      "names": {},
+      "open_threads": [],
+      "promises": [],
+      "relations": {
+        "npc_nessa": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_nessa",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_odran": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_odran",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_1": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_1",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_2": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_2",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        },
+        "npc_villager_3": {
+          "debts": [],
+          "disposition": 0,
+          "first_met_day": 1,
+          "kind": "npc",
+          "known_facts": [],
+          "last_seen_day": 1,
+          "last_seen_location": "edgewood_square",
+          "met": true,
+          "notes": [],
+          "npc_id": "npc_villager_3",
+          "owed": [],
+          "tags": [],
+          "trust": 0
+        }
+      },
+      "summary": "",
+      "summary_through_turn": 0,
+      "turn_buffer": [
+        {
+          "day": 1,
+          "location_id": "edgewood_square",
+          "narration": "The lamps gutter and steady. Nothing in the street moves that was not moving before.",
+          "outcomes": [],
+          "player_action": "The player chooses: Follow the smoke toward Edgewood",
+          "turn": 1
+        },
+        {
+          "day": 1,
+          "location_id": "edgewood_square",
+          "narration": "The lamps gutter and steady. Nothing in the street moves that was not moving before.",
+          "outcomes": [],
+          "player_action": "The player chooses: Wait and watch the street",
+          "turn": 2
+        },
+        {
+          "day": 1,
+          "location_id": "edgewood_square",
+          "narration": "The lamps gutter and steady. Nothing in the street moves that was not moving before.",
+          "outcomes": [],
+          "player_action": "The player chooses: Wait and watch the street",
+          "turn": 3
+        }
+      ]
+    },
+    "state": {
+      "active_arc": "quiet_life",
+      "active_effects": [],
+      "agendas": {},
+      "archetype": "wayfarer",
+      "arcs_unlocked": [
+        "quiet_life"
+      ],
+      "assistant_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 80.0,
+        "trust_level": 20.0
+      },
+      "awareness": 0.0,
+      "challenge": {},
+      "clocks": {},
+      "doom_resistance": 0.0,
+      "encounter": {},
+      "ended": false,
+      "evil_phase": "dormant",
+      "evil_progress": 0.00188995884,
+      "flags": {},
+      "hunger": 6.0,
+      "inventory": [
+        {
+          "id": "road_bread",
+          "name": "Stale road bread",
+          "qty": 2,
+          "tags": [
+            "food"
+          ]
+        },
+        {
+          "id": "walking_staff",
+          "name": "Walking staff",
+          "qty": 1,
+          "tags": [
+            "tool"
+          ]
+        }
+      ],
+      "jobs": {},
+      "last_cutscene_phase": "",
+      "last_sim_tick_at": "<time>",
+      "law": {},
+      "location_id": "edgewood_square",
+      "media_cache": {
+        "432dc1512af0e7e3": "/static/placeholders/edgewood_square_day.png"
+      },
+      "media_cutscenes_shown": [],
+      "meters": {},
+      "moved": [],
+      "player_name": "Traveler",
+      "plot_involvement": 12.0377991768,
+      "premise_intel": {},
+      "procgen": {
+        "bakery_job_day": 3,
+        "buildings": [
+          {
+            "canon": true,
+            "id": "building_bakery",
+            "location_id": "edgewood_bakery",
+            "name": "Hearth Bakery",
+            "type": "bakery"
+          },
+          {
+            "canon": true,
+            "id": "building_communal_oven",
+            "location_id": "edgewood_square",
+            "name": "Communal Stone Oven",
+            "type": "oven"
+          },
+          {
+            "canon": true,
+            "id": "building_shrine",
+            "location_id": "edgewood_square",
+            "name": "Shrine of Unnamed Saints",
+            "type": "shrine"
+          },
+          {
+            "canon": true,
+            "id": "building_well",
+            "location_id": "edgewood_square",
+            "name": "Square Well",
+            "type": "well"
+          },
+          {
+            "canon": true,
+            "id": "building_notice_board",
+            "location_id": "edgewood_square",
+            "name": "Notice Board",
+            "type": "civic"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_1",
+            "location_id": "edgewood_square",
+            "name": "Joiner's Yard",
+            "type": "carpenter"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_2",
+            "location_id": "edgewood_square",
+            "name": "Road Stables",
+            "type": "stable"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_3",
+            "location_id": "edgewood_square",
+            "name": "Old Smithy",
+            "type": "smithy"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_4",
+            "location_id": "edgewood_square",
+            "name": "East Granary",
+            "type": "granary"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_5",
+            "location_id": "edgewood_square",
+            "name": "Smokehouse",
+            "type": "smokehouse"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_6",
+            "location_id": "edgewood_square",
+            "name": "Ropewalk",
+            "type": "rope"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_7",
+            "location_id": "edgewood_square",
+            "name": "Deep Cellar",
+            "type": "root_cellar"
+          },
+          {
+            "canon": false,
+            "id": "building_proc_8",
+            "location_id": "edgewood_square",
+            "name": "Weaver's Loft",
+            "type": "weaver"
+          }
+        ],
+        "festival": {
+          "day_offset": 28,
+          "name": "Founder's Ash",
+          "season": "summer"
+        },
+        "forest": {
+          "barrow_dungeon": {
+            "dc": 16,
+            "id": "barrow_dungeon",
+            "location_id": "forest_clearing",
+            "name": "Barrow of the First Warden",
+            "optional": true
+          },
+          "forage_nodes": [
+            {
+              "dc": 12,
+              "id": "forage_1",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 7,
+              "id": "forage_2",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 11,
+              "id": "forage_3",
+              "location_id": "forest_clearing",
+              "resource": "herb"
+            },
+            {
+              "dc": 12,
+              "id": "forage_4",
+              "location_id": "forest_clearing",
+              "resource": "berry"
+            },
+            {
+              "dc": 13,
+              "id": "forage_5",
+              "location_id": "forest_clearing",
+              "resource": "game_trail"
+            },
+            {
+              "dc": 7,
+              "id": "forage_6",
+              "location_id": "forest_clearing",
+              "resource": "mushroom"
+            }
+          ],
+          "hidden_paths": [
+            {
+              "dc": 16,
+              "id": "hidden_path_1",
+              "label": "mossy shortcut",
+              "leads_to": "old_barrows"
+            },
+            {
+              "dc": 14,
+              "id": "hidden_path_2",
+              "label": "dry creek bed",
+              "leads_to": "herb_glen"
+            }
+          ]
+        },
+        "npcs": [
+          {
+            "canon": true,
+            "id": "npc_maris",
+            "location_id": "edgewood_bakery",
+            "name": "Maris Hearth",
+            "role": "baker",
+            "traits": [
+              "warm",
+              "watchful",
+              "maternal"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_odran",
+            "location_id": "edgewood_square",
+            "name": "Odran Cartwright",
+            "role": "caravan_master",
+            "traits": [
+              "weathered",
+              "gossiping",
+              "cautious"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_ilya",
+            "location_id": "tinker_caravan",
+            "name": "Ilya of the Nine Pins",
+            "role": "tinker",
+            "traits": [
+              "clever",
+              "evasive",
+              "charming"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_sera",
+            "location_id": "millhaven_gate",
+            "name": "Sergeant Sera Venn",
+            "role": "militia",
+            "traits": [
+              "stern",
+              "conflicted",
+              "dutiful"
+            ]
+          },
+          {
+            "canon": true,
+            "id": "npc_brindle",
+            "location_id": "edgewood_square",
+            "name": "Brindle",
+            "role": "cat",
+            "traits": [
+              "silent",
+              "knowing",
+              "feline"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_1",
+            "location_id": "edgewood_square",
+            "name": "Fen Briar",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "pious"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_2",
+            "location_id": "edgewood_square",
+            "name": "Isla Kettle",
+            "role": "fence_mender",
+            "traits": [
+              "suspicious",
+              "dreamy"
+            ]
+          },
+          {
+            "canon": false,
+            "id": "npc_villager_3",
+            "location_id": "edgewood_square",
+            "name": "Ewan Ivers",
+            "role": "fence_mender",
+            "traits": [
+              "stubborn",
+              "restless"
+            ]
+          }
+        ],
+        "premises": [],
+        "seed": 20260930,
+        "shrine_mural": "the Marches road winding into a wound of light"
+      },
+      "provenance": {},
+      "quests": {
+        "_meta": {
+          "events_seen": {},
+          "visited": [
+            "edgewood_square"
+          ]
+        }
+      },
+      "reputations": {},
+      "rng_counters": {
+        "assistant": 3,
+        "encounter": 1,
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "rng_seed": 20260930,
+      "rumors": [],
+      "save_version": 2,
+      "scene": {},
+      "session_id": "<session-1>",
+      "stats": {
+        "agility": 11,
+        "craft": 8,
+        "focus": 10,
+        "gold": 5,
+        "grit": 11,
+        "hp": 20,
+        "max_focus": 10,
+        "max_hp": 20,
+        "max_stamina": 100,
+        "presence": 10,
+        "stamina": 95,
+        "wits": 10
+      },
+      "story_pressure": 15.026459423759999,
+      "story_pressure_prev": 6.01764,
+      "storyteller_mind": {
+        "appearance_schedule": "hidden",
+        "current_form": "cat",
+        "help_probability": 0.4,
+        "intervention_willingness": 0.3,
+        "patience": 77.0,
+        "trust_level": 20.0
+      },
+      "threads": [],
+      "tracks": {},
+      "turn_number": 3,
+      "world_clock_hours": 11.0,
+      "world_events": [],
+      "wounds": []
+    },
+    "turn": 4,
+    "v": 1
+  },
+  "<save-1>/turns.jsonl": [
+    {
+      "checkpoint": true,
+      "chosen": {
+        "intent": {
+          "action": "travel",
+          "target": "edgewood_square"
+        },
+        "label": "Follow the smoke toward Edgewood"
+      },
+      "counterfactual": null,
+      "day": 1,
+      "evaluation": {
+        "cast": 1.0,
+        "choices": 1.0,
+        "continuity": 1.0,
+        "flag": false,
+        "length": 0.4,
+        "lore": 0.8,
+        "no_hallucinated_mechanics": 1.0,
+        "notes": [],
+        "overall": 0.872,
+        "passed": true,
+        "tone": 0.75,
+        "valid_json": 1.0
+      },
+      "finish_reason": "stop",
+      "governance": [],
+      "hour": 11,
+      "intent_resolved": true,
+      "llm_unavailable": false,
+      "location_id": "edgewood_square",
+      "model": "",
+      "negotiation": null,
+      "offered": [
+        {
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_square"
+          },
+          "label": "Follow the smoke toward Edgewood"
+        },
+        {
+          "intent": null,
+          "label": "Search the clearing for supplies"
+        },
+        {
+          "intent": null,
+          "label": "Listen — something watches without moving"
+        }
+      ],
+      "pivotal": false,
+      "profile": "",
+      "quest_events": [],
+      "retries": 0,
+      "rng_counters_before": {
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "tick_hours": 2.0,
+      "tool_receipts": [
+        {
+          "args": {
+            "location_id": "edgewood_square"
+          },
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_square"
+          },
+          "result": {
+            "awareness_delta": 0.0,
+            "encounter": {},
+            "from_id": "forest_clearing",
+            "hours": 1,
+            "message": "Arrived at edgewood_square.",
+            "overloaded": false,
+            "stamina_cost": 5,
+            "success": true,
+            "to_id": "edgewood_square"
+          },
+          "skill": "move_to",
+          "success": true,
+          "type": "move"
+        }
+      ],
+      "turn": 1
+    },
+    {
+      "checkpoint": true,
+      "chosen": {
+        "intent": null,
+        "label": "Wait and watch the street"
+      },
+      "counterfactual": null,
+      "day": 1,
+      "evaluation": {
+        "cast": 1.0,
+        "choices": 1.0,
+        "continuity": 1.0,
+        "flag": false,
+        "length": 0.4,
+        "lore": 0.8,
+        "no_hallucinated_mechanics": 1.0,
+        "notes": [],
+        "overall": 0.872,
+        "passed": true,
+        "tone": 0.75,
+        "valid_json": 1.0
+      },
+      "finish_reason": "stop",
+      "governance": [],
+      "hour": 11,
+      "intent_resolved": null,
+      "llm_unavailable": false,
+      "location_id": "edgewood_square",
+      "model": "",
+      "negotiation": null,
+      "offered": [
+        {
+          "intent": null,
+          "label": "Wait and watch the street"
+        },
+        {
+          "intent": null,
+          "label": "Look about you"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "charcoal_burn"
+          },
+          "label": "Set out for The Charcoal Burn"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_bakery"
+          },
+          "label": "Set out for Edgewood Bakery"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_shrine"
+          },
+          "label": "Set out for The Shrine of the Unnamed"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "fallow_farm"
+          },
+          "label": "Set out for The Fallow Holding"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "forest_clearing"
+          },
+          "label": "Set out for Forest Clearing"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "millhaven_gate"
+          },
+          "label": "Set out for Millhaven Gate"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "the_forge"
+          },
+          "label": "Set out for Hallam's Forge"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "tinker_caravan"
+          },
+          "label": "Set out for Tinker Caravan"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "well_row"
+          },
+          "label": "Set out for Well Row"
+        }
+      ],
+      "pivotal": false,
+      "profile": "",
+      "quest_events": [],
+      "retries": 0,
+      "rng_counters_before": {
+        "assistant": 1,
+        "encounter": 1,
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "tick_hours": 0.0,
+      "tool_receipts": [],
+      "turn": 2
+    },
+    {
+      "checkpoint": true,
+      "chosen": {
+        "intent": null,
+        "label": "Wait and watch the street"
+      },
+      "counterfactual": null,
+      "day": 1,
+      "evaluation": {
+        "cast": 1.0,
+        "choices": 1.0,
+        "continuity": 1.0,
+        "flag": false,
+        "length": 0.4,
+        "lore": 0.8,
+        "no_hallucinated_mechanics": 1.0,
+        "notes": [],
+        "overall": 0.872,
+        "passed": true,
+        "tone": 0.75,
+        "valid_json": 1.0
+      },
+      "finish_reason": "stop",
+      "governance": [],
+      "hour": 11,
+      "intent_resolved": null,
+      "llm_unavailable": false,
+      "location_id": "edgewood_square",
+      "model": "",
+      "negotiation": null,
+      "offered": [
+        {
+          "intent": null,
+          "label": "Wait and watch the street"
+        },
+        {
+          "intent": null,
+          "label": "Look about you"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "charcoal_burn"
+          },
+          "label": "Set out for The Charcoal Burn"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_bakery"
+          },
+          "label": "Set out for Edgewood Bakery"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_shrine"
+          },
+          "label": "Set out for The Shrine of the Unnamed"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "fallow_farm"
+          },
+          "label": "Set out for The Fallow Holding"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "forest_clearing"
+          },
+          "label": "Set out for Forest Clearing"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "millhaven_gate"
+          },
+          "label": "Set out for Millhaven Gate"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "the_forge"
+          },
+          "label": "Set out for Hallam's Forge"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "tinker_caravan"
+          },
+          "label": "Set out for Tinker Caravan"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "well_row"
+          },
+          "label": "Set out for Well Row"
+        }
+      ],
+      "pivotal": false,
+      "profile": "",
+      "quest_events": [],
+      "retries": 0,
+      "rng_counters_before": {
+        "assistant": 2,
+        "encounter": 1,
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "tick_hours": 0.0,
+      "tool_receipts": [],
+      "turn": 3
+    },
+    {
+      "checkpoint": true,
+      "chosen": {
+        "intent": null,
+        "label": "Wait and watch the street"
+      },
+      "counterfactual": null,
+      "day": 1,
+      "evaluation": {
+        "cast": 1.0,
+        "choices": 1.0,
+        "continuity": 1.0,
+        "flag": false,
+        "length": 0.4,
+        "lore": 0.8,
+        "no_hallucinated_mechanics": 1.0,
+        "notes": [],
+        "overall": 0.872,
+        "passed": true,
+        "tone": 0.75,
+        "valid_json": 1.0
+      },
+      "finish_reason": "stop",
+      "governance": [],
+      "hour": 11,
+      "intent_resolved": null,
+      "llm_unavailable": false,
+      "location_id": "edgewood_square",
+      "model": "",
+      "negotiation": null,
+      "offered": [
+        {
+          "intent": null,
+          "label": "Wait and watch the street"
+        },
+        {
+          "intent": null,
+          "label": "Look about you"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "charcoal_burn"
+          },
+          "label": "Set out for The Charcoal Burn"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_bakery"
+          },
+          "label": "Set out for Edgewood Bakery"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "edgewood_shrine"
+          },
+          "label": "Set out for The Shrine of the Unnamed"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "fallow_farm"
+          },
+          "label": "Set out for The Fallow Holding"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "forest_clearing"
+          },
+          "label": "Set out for Forest Clearing"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "millhaven_gate"
+          },
+          "label": "Set out for Millhaven Gate"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "the_forge"
+          },
+          "label": "Set out for Hallam's Forge"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "tinker_caravan"
+          },
+          "label": "Set out for Tinker Caravan"
+        },
+        {
+          "intent": {
+            "action": "travel",
+            "target": "well_row"
+          },
+          "label": "Set out for Well Row"
+        }
+      ],
+      "pivotal": false,
+      "profile": "",
+      "quest_events": [],
+      "retries": 0,
+      "rng_counters_before": {
+        "assistant": 3,
+        "encounter": 1,
+        "gossip": 1,
+        "schedule.caravan": 1,
+        "schedule.militia": 1,
+        "schedule.tinker": 1
+      },
+      "tick_hours": 0.0,
+      "tool_receipts": [],
+      "turn": 4
+    }
+  ]
+}

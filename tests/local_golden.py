@@ -66,6 +66,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import gzip
 import hashlib
 import io
 import json
@@ -765,8 +766,12 @@ def save_tree(slug: str, norm: Normaliser) -> dict[str, Any]:
     for path in sorted(p for p in root.rglob("*") if p.is_file()):
         rel = path.relative_to(root).as_posix()
         raw = path.read_bytes()
-        if path.suffix == ".jsonl":
-            content: Any = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line]
+        if path.name.endswith(".json.gz"):
+            # A checkpoint (v0.26.0 item 5): gzipped JSON, read decompressed and parsed, so its
+            # timestamps and ids normalise like the save's.
+            content: Any = json.loads(gzip.decompress(raw).decode("utf-8"))
+        elif path.suffix == ".jsonl":
+            content = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line]
         else:
             # `.json`, and a `.json.bak` (the previous save, kept beside it):
             # parsed, so its timestamps and ids normalise like the save's.
