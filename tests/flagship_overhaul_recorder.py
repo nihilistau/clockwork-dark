@@ -445,3 +445,41 @@ def record_all_v0250() -> dict[str, Any]:
         "legacy": {slug: legacy_rolls(slug) for slug in LEGACY_SLOT_STORIES},
         "hue_endings": hue_endings(),
     }
+
+
+FIXTURE_V0260 = Path(__file__).parent / "fixtures" / "flagship_overhaul" / "v0260.json"
+#: The story under change in v0.27.0: recorded, never compared here (its own tests hold it).
+UNDER_CHANGE = ("wicked-garden",)
+
+
+def overlay_dict(slug: str) -> dict[str, list[list[str]]]:
+    """``intents.overlay_targets`` at the opening seed: every verb's uncapped (target, label) rows."""
+    from engine.game import intents, procgen
+
+    with active(slug):
+        state = procgen.new_game_state(player_name="Ash", seed=OPENING_SEED)
+        return {verb: [list(row) for row in rows] for verb, rows in intents.overlay_targets(state).items()}
+
+
+def deck_keys(slug: str) -> dict[str, list[str]]:
+    """Each shipped deck file's top-level keys, so a key added to another story's deck shows."""
+    import yaml
+
+    from engine.content import deck as deck_module
+
+    with active(slug):
+        directory = deck_module._decks_dir()
+        if directory is None or not directory.is_dir():
+            return {}
+        return {
+            path.stem: sorted((yaml.safe_load(path.read_text(encoding="utf-8")) or {}).keys())
+            for path in sorted(directory.glob("*.yaml"))
+        }
+
+
+def record_all_v0260() -> dict[str, Any]:
+    """Everything ``record_all_v0250`` records, plus the overlay lists and deck keys, from 20daffd."""
+    out = record_all_v0250()
+    out["overlay"] = {slug: overlay_dict(slug) for slug in SEVEN}
+    out["deck_keys"] = {slug: deck_keys(slug) for slug in SEVEN}
+    return out

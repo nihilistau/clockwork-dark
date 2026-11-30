@@ -1,0 +1,217 @@
+{
+ "active_arc": "quiet_life",
+ "active_effects": [],
+ "agendas": {},
+ "archetype": "human",
+ "arcs_unlocked": [
+  "quiet_life"
+ ],
+ "assistant_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "awareness": 0.0,
+ "challenge": {},
+ "clocks": {
+  "mortal_collapse": 2.0
+ },
+ "doom_resistance": 0.0,
+ "encounter": {},
+ "ended": false,
+ "evil_phase": "dormant",
+ "evil_progress": 0.0,
+ "flags": {
+  "act1_complete": true,
+  "ate_black_fruit": true,
+  "deck_drawn_day_00_prologue_PX_first_bloomkin": true,
+  "deck_drawn_day_00_prologue_PX_the_mortal_window": true,
+  "deck_drawn_day_01_guest_DX_memory_bee": true,
+  "deck_drawn_day_01_guest_DX_wine_from_a_minor_lord": true,
+  "deck_drawn_day_02_laws_DX_root_crypt_threshold": true,
+  "deck_drawn_day_02_laws_DX_singing_thorn_gift": true,
+  "deck_drawn_day_03_heat_DX_court_board_unlocks": true,
+  "deck_drawn_day_03_heat_DX_the_gold_fruit": true,
+  "deck_drawn_day_04_ashen_DX_court_trial": true,
+  "deck_drawn_day_05_labyrinth_DX_panic": true,
+  "deck_played_day_00_prologue": true,
+  "deck_played_day_01_guest": true,
+  "deck_played_day_02_laws": true,
+  "deck_played_day_03_heat": true,
+  "deck_played_day_04_ashen": true,
+  "deck_played_day_05_labyrinth": true,
+  "entry_mode_guest": true,
+  "gift_accepted": true,
+  "invited_sophia_night0": true,
+  "knows_time_law": true,
+  "labyrinth_result_devoted": true,
+  "law_hospitality": true,
+  "law_seat_vs_woman_partial": true,
+  "looked_home_d1": true,
+  "met_thornwake": true,
+  "mortal_letter_d3": true,
+  "night3_intimate_soft": true,
+  "saw_elias_sap": true,
+  "sided_sophia_feast": true,
+  "sold_sophia_warmth": true,
+  "sophia_mark_social": true,
+  "touched_ashen_frost": true,
+  "used_hospitality_law": true
+ },
+ "hunger": 100.0,
+ "inventory": [
+  {
+   "id": "living_silk",
+   "name": "Living Silk",
+   "qty": 1,
+   "tags": []
+  },
+  {
+   "id": "salt_circle_chalk",
+   "name": "Salt-Circle Chalk",
+   "qty": 1,
+   "tags": []
+  },
+  {
+   "id": "thorn_of_proof",
+   "name": "Thorn of Proof",
+   "qty": 1,
+   "tags": []
+  }
+ ],
+ "jobs": {},
+ "last_cutscene_phase": "",
+ "last_sim_tick_at": 0.0,
+ "law": {},
+ "location_id": "mortal_threshold",
+ "media_cache": {},
+ "media_cutscenes_shown": [],
+ "meters": {
+  "autonomy": 57.0,
+  "corruption": 26.0,
+  "desire": 58.0,
+  "equality_seed": 1.0,
+  "favor": 100.0,
+  "knowledge": 80.0,
+  "time_debt_mortal_days": 51.0
+ },
+ "moved": [
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "what is yours: strong -> some"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "gold under the skin: none -> faint"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "what you have learned: faint -> some"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "what is yours: some -> strong"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "her favour: strong -> utmost"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "heat: faint -> some"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "what you have learned: some -> strong"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "what you have learned: strong -> utmost"
+  }
+ ],
+ "player_name": "Ash",
+ "plot_involvement": 0.0,
+ "premise_intel": {},
+ "procgen": {
+  "bakery_job_day": 3,
+  "buildings": [],
+  "festival": {},
+  "forest": {
+   "barrow_dungeon": {},
+   "forage_nodes": [],
+   "hidden_paths": []
+  },
+  "npcs": [],
+  "premises": [],
+  "seed": 7,
+  "shrine_mural": ""
+ },
+ "provenance": {},
+ "quests": {},
+ "reputations": {},
+ "rng_counters": {
+  "deck": 6
+ },
+ "rng_seed": 7,
+ "rumors": [],
+ "save_version": 2,
+ "scene": {
+  "card_ids": [
+   "D5_00_entry_bias",
+   "D5_01_deal_the_interior",
+   "D5_03_heart_trial_variants",
+   "D5_04_pressure_or_shortcut",
+   "D5_05_the_exit",
+   "D5_06_night_aftermath",
+   "day5_toll",
+   "DX_panic"
+  ],
+  "cursor": 3,
+  "deck_id": "day_05_labyrinth",
+  "source": "scheduled",
+  "started_day": 6,
+  "started_hour": 8
+ },
+ "session_id": "day5_past_d5_01",
+ "stats": {
+  "agility": 10,
+  "craft": 10,
+  "focus": 10,
+  "gold": 5,
+  "grit": 10,
+  "hp": 0,
+  "max_focus": 10,
+  "max_hp": 20,
+  "max_stamina": 100,
+  "presence": 10,
+  "stamina": 80,
+  "wits": 10
+ },
+ "story_pressure": 6.0,
+ "story_pressure_prev": 6.0,
+ "storyteller_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "threads": [],
+ "tracks": {},
+ "turn_number": 0,
+ "world_clock_hours": 128.0,
+ "world_events": [],
+ "wounds": []
+}

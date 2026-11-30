@@ -14,6 +14,10 @@ file is the authority from 0.4.0 on.
 
 ## [Unreleased]
 
+### Tests
+
+- **v0.27.0 T0: recordings from v0.26.0 (20daffd).** `tests/fixtures/flagship_overhaul/v0260.json` (v0.25.0's recording plus every story's uncapped overlay rows and each deck file's top-level keys) and eight Wicked Garden saves in `tests/fixtures/garden_saves_v0260/`, made by tests under `CLOCKWORK_GARDEN_RECORD=1` in a worktree of 20daffd, twice, byte-identical. `tests/test_flagship_overhaul_isolation.py` now compares against `v0260.json`, skips the story under change (`wicked-garden`) and holds the overlay verbs and deck keys of the other six; `tests/test_wicked_garden_saves.py` loads each Garden save, plays a stub turn and round-trips it.
+
 ## [0.26.0] — 2026-11-30
 
 Engine correctness and tools (the owner's triage of an outside review, 2026-10-27): negations read across a whole clause, intent options ranked before the cap, a faster test suite, counterfactual echoes in epilogues, a replay inspector in Studio, a per-model compliance report, and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs.
