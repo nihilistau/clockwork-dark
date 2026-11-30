@@ -250,8 +250,10 @@ def test_every_day_loads_through_the_deck_loader(garden: GameState) -> None:
     # The days plus the labyrinth's chamber deck, which moved in beside them:
     # `paths.decks` is one flat directory, and to this engine a day chapter and
     # a chamber deck are the same kind of thing. Asserted exactly rather than as
-    # a superset so a stray file in here is a failure and not a shrug.
-    assert deck_module.deck_ids() == sorted([*DAY_FILES, "thorn_labyrinth"])
+    # a superset so a stray file in here is a failure and not a shrug. v0.27.0
+    # T6: the ground decks (GROUND_DECKS, below) and the backstop joined them.
+    assert deck_module.deck_ids() == sorted(
+        [*DAY_FILES, "thorn_labyrinth", *GROUND_DECKS, "the_garden_keeps_you"])
     for name in DAY_FILES:
         loaded = deck_module.load_deck(name)
         assert loaded is not None, name
@@ -1252,51 +1254,39 @@ def test_the_epilogue_waits_for_the_lock_and_then_for_the_module(
     assert rendered.card_m and rendered.card_g and rendered.time_line
 
 
-def test_the_finales_own_beat_ends_the_run(garden: GameState) -> None:
+def test_a_doors_own_beat_ends_the_run(garden: GameState) -> None:
     """
-    The whole chain, driven from the authored file rather than from a call.
+    The whole chain, driven from an authored door rather than from a call.
 
-    F3_point_of_no_return declares `{type: ending_lock}` with no id; the effect
-    dispatcher resolves what the run earned, `endings.lock` refuses anything
-    that cannot complete, and `epilogue.for_state` turns the locked id into the
-    two cards the turn payload carries. Every one of those existed and none of
-    them were connected: the finale named `endings.lock` in prose and no Python
-    anywhere called it, so the last screen of the story was unreachable by
-    playing.
+    Since v0.27.0 T6 every ending is locked BY NAME on a door beat, and the
+    module plays on the same beat (the finale's id-less lock and its module
+    card are gone). The backstop's one beat, E4e, is eligible from a blank
+    state: the lock, Speak · Act · Seal, and the two epilogue cards, in one
+    resolve. `epilogue.for_state` turns the locked id into the cards.
     """
     card = next(
         c
-        for c in deck_module.load_deck("day_09_finale").cards
-        if c.id == "F3_point_of_no_return"
+        for c in deck_module.load_deck("the_garden_keeps_you").cards
+        if c.id == "K1_the_garden_keeps_you"
     )
     assert epilogue_module.for_state(garden) is None
 
-    deck_module.resolve_card(garden, card, chosen="confirm_the_ending")
+    deck_module.resolve_card(garden, card)
 
     locked_id = endings_module.locked(garden)
-    assert locked_id != endings_module.NONE_ID, "the finale's own beat did not lock"
-
-    # NOT over yet. The lock is the decision; Speak/Act/Seal is the scene, and
-    # showing the cards here would swap the screen out from under the last three
-    # beats of the story.
-    assert epilogue_module.for_state(garden) is None
-
-    module = next(
-        c
-        for c in deck_module.load_deck("day_09_finale").cards
-        if c.id == "F4_ending_module"
-    )
-    deck_module.resolve_card(garden, module, chosen="run_the_locked_module")
-
+    assert locked_id == endings_module.fail_forward_id(), locked_id
+    assert endings_module.module_ran(garden) == locked_id
     rendered = epilogue_module.for_state(garden)
     assert rendered is not None, "the module played and the epilogue still did not arrive"
     assert rendered.ending_id == locked_id
     assert rendered.card_m and rendered.card_g
+    assert garden.flags.get("ending_gallery_unlocked") and garden.flags.get("ng_plus_seed_written")
 
-    # Both cards refuse a replay, so a reconnect or a re-resolved turn cannot
+    # A replay refuses both, so a reconnect or a re-resolved turn cannot
     # rewrite the ending or award Seal's flags twice.
-    deck_module.resolve_card(garden, card, chosen="confirm_the_ending")
-    deck_module.resolve_card(garden, module, chosen="run_the_locked_module")
+    replay = deck_module.resolve_card(garden, card)
+    refused = [e for b in replay for e in b.effects]
+    assert refused and all(e.get("ok") is False for e in refused), refused
     assert endings_module.locked(garden) == locked_id
     assert endings_module.module_ran(garden) == locked_id
 
@@ -1306,8 +1296,8 @@ def test_the_module_plays_the_endings_own_three_beats(garden: GameState) -> None
     Speak, then Act, then Seal -- the authored beats, in authored order.
 
     Sixty-nine beats across twenty-three endings were reachable and never run:
-    `F4_ending_module` described the call in prose and no effect invoked it, so
-    a finale went from the point of no return straight to the cards. Seal is
+    the finale's module card described the call in prose and no effect invoked
+    it, so a finale went from the point of no return straight to the cards. Seal is
     where `ending_gallery_unlocked` and `ng_plus_seed_written` are set, so
     skipping it silently cost the gallery and the New Game+ seed too.
     """
@@ -1660,3 +1650,283 @@ def test_the_declared_events_are_clean_and_the_legacy_slots_are_gone() -> None:
     for event_id, spec in doc["events"].items():
         assert declared_event_problem(event_id, spec) is None, (event_id, declared_event_problem(event_id, spec))
         assert "goods" not in spec and "npc_id" not in spec
+
+
+# ---------------------------------------------------------------------------
+# v0.27.0 T6: the doors at their grounds (spec §4). T9 moves these to
+# tests/test_wicked_garden_doors.py; T7 extends GROUND_DECKS with its five.
+# ---------------------------------------------------------------------------
+
+REPO = _ROOT
+
+#: The ground decks (spec §4.2) built so far: one repeatable `priority: 1` deck a ground.
+GROUND_DECKS = ["the_gate_at_dawn", "the_throne", "the_soft_hours"]
+
+
+def _effects(beat: dict[str, Any]) -> list[dict[str, Any]]:
+    return list(((beat.get("gate") or {}).get("on_pass") or {}).get("effects") or [])
+
+
+def _clauses(when: Any) -> list[Any]:
+    """A condition's top-level clauses: an `all:`'s members, or the condition itself."""
+    if isinstance(when, dict) and set(when) == {"all"}:
+        return list(when["all"])
+    return [when]
+
+
+def test_no_garden_lock_is_id_less() -> None:
+    import yaml
+
+    root = REPO / "games" / "wicked-garden" / "data"
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("type") == "ending_lock":
+                assert node.get("ending"), node
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    for path in root.rglob("*.yaml"):
+        walk(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def test_every_door_beat_reads_its_own_eligibility() -> None:
+    from engine.content import deck as deck_module
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        for deck_id in GROUND_DECKS:
+            deck = deck_module.load_deck(deck_id)
+            assert deck.priority == 1 and deck.repeatable, deck_id
+            (card,) = deck.cards
+            assert len(card.beats) <= 8, deck_id
+            for beat in card.beats:
+                locks = [e for e in _effects(beat) if e.get("type") == "ending_lock"]
+                if locks and beat["id"] != "let_it_have_you":
+                    assert {"ending": {"eligible": locks[0]["ending"]}} in _clauses(beat["when"]), beat["id"]
+
+
+def test_every_gate_clause_has_an_id_and_its_own_reason_and_every_variant_a_tease() -> None:
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        table = endings_module.declared()
+        assert len(table) == 23
+        for ending_id, body in table.items():
+            assert body["tease"], ending_id
+            assert not any(ch.isdigit() for ch in body["tease"]), ending_id
+            for clause in (endings_module._clause_list(body.get("requires"))
+                           + endings_module._clause_list(body.get("completable"))):
+                assert isinstance(clause, dict) and clause.get("id"), (ending_id, clause)
+                reason = body["lock_reasons"].get(clause["id"])
+                assert reason and not any(ch.isdigit() for ch in reason), (ending_id, clause["id"])
+
+
+def test_every_seal_writes_the_gallery_and_the_seed() -> None:
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        for ending_id in endings_module.declared():
+            seal = endings_module.module_beats(ending_id)[-1]
+            flags = {e.get("flag") for e in _effects(seal) if e.get("type") == "flag"}
+            assert {"ending_gallery_unlocked", "ng_plus_seed_written"} <= flags, ending_id
+            assert len(_effects(seal)) <= 4, ending_id
+
+
+def test_the_finale_hand_ends_at_the_threshold() -> None:
+    """Spec §4.6: F0, F1, F2, F2b, F5, F5b, F3; F4 and F6 gone; F3 the omen with no
+    effect; F5 the toll alone; F1 eight grounds; F2's dual-standing beat offered only
+    after the peer attempt."""
+    from engine.content import deck as deck_module
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        finale = deck_module.load_deck("day_09_finale")
+        assert [c.id for c in finale.required] == [
+            "F0_dawn", "F1_approach_vector", "F2_climax_collision", "F2b_declarations",
+            "F5_epilogue_dual", "F5b_the_empty_rooms", "F3_point_of_no_return"]
+        cards = {c.id: c for c in finale.cards}
+        assert not {"F4_ending_module", "F6_gallery_and_ng_plus"} & set(cards)
+        (omen,) = cards["F3_point_of_no_return"].beats
+        assert _effects(omen) == []
+        assert "go to the ground" in cards["F3_point_of_no_return"].text.lower()
+        assert [b["id"] for b in cards["F5_epilogue_dual"].beats] == ["the_toll_is_charged_first"]
+        approach = [b["id"] for b in cards["F1_approach_vector"].beats]
+        assert len(approach) == 8 and {"go_to_the_soft_hours", "go_to_the_market"} <= set(approach)
+        dual = next(b for b in cards["F2_climax_collision"].beats
+                    if b["id"] == "the_court_rules_on_dual_standing")
+        assert dual["when"] == {"flag": "labyrinth_result_peer_attempt"}
+
+
+def _garden_after_the_finale(day: int, hour: int, where: str) -> GameState:
+    """Every chapter played through the finale, the clock walked (fed) to ``day``/``hour``
+    through `advance_time` so the presence events fire, the player at ``where``."""
+    from engine.game.clock import advance_time
+
+    state = _garden_through("day_09_finale")
+    for deck_id in ("thorn_labyrinth", "day_05_heart"):
+        effects.apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}", "value": True})
+    target = float((day - 1) * 24 + hour)
+    while state.world_clock_hours < target:
+        state.hunger = 0.0
+        advance_time(state, min(6.0, target - state.world_clock_hours))
+    state.location_id = where
+    return state
+
+
+def test_the_finale_hand_locks_nothing() -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _garden_through("day_08_mirrors")
+        dealt = _receipt_decks(director.ensure_scene(state))
+        assert dealt == ["day_09_finale"], dealt
+        _answer_the_hand(state)
+        assert endings_module.locked(state) == endings_module.NONE_ID
+        assert state.flags.get("deck_played_day_09_finale")
+    finally:
+        registry.deactivate()
+
+
+def test_the_door_is_dealt_at_its_ground_and_outranks_the_backstop() -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _garden_after_the_finale(12, 9, "gate_of_briars")
+        assert director.due(state)[0] == "the_gate_at_dawn"
+        state.location_id = "path_first_petals"
+        assert director.due(state)[0] == "the_garden_keeps_you"
+    finally:
+        registry.deactivate()
+
+
+def test_the_backstop_waits_for_day_twelve_and_locks_the_fail_forward() -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _garden_after_the_finale(11, 20, "path_first_petals")
+        assert director.due(state)[0] != "the_garden_keeps_you"
+        registry.deactivate()
+        state = _garden_after_the_finale(12, 8, "path_first_petals")
+        assert _receipt_decks(director.ensure_scene(state)) == ["the_garden_keeps_you"]
+        director.resolve(state, chosen="resolve")
+        assert endings_module.locked(state) == "E4e"
+        assert endings_module.module_ran(state) == "E4e"
+    finally:
+        registry.deactivate()
+
+
+def test_a_ground_with_nothing_open_offers_the_fail_forward_and_not_yet() -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _garden_after_the_finale(10, 9, "guest_house")
+        assert _receipt_decks(director.ensure_scene(state)) == ["the_soft_hours"]
+        assert [o["id"] for o in director.options(state)] == ["let_it_have_you", "not_yet"]
+        director.resolve(state, chosen="not_yet")
+        assert endings_module.locked(state) == endings_module.NONE_ID
+        assert not director.active(state)
+    finally:
+        registry.deactivate()
+
+
+def test_a_person_bound_door_is_shut_while_its_person_is_away() -> None:
+    """E6c is open but Thornwake is not at the Gate (day 9 at noon, before the presence
+    events): neither his door nor the fail-forward is offered, only `not_yet`, and a
+    press of his door is refused in words."""
+    from engine.content import director
+    from engine.game.clock import set_clock
+    from engine.game.quests import evaluate_condition
+    from engine.games import registry
+
+    try:
+        state = _garden_through("day_09_finale")
+        effects.apply_effect(state, {"type": "flag", "flag": "thornwake_squire_offered", "value": True})
+        state.location_id = "gate_of_briars"
+        set_clock(state, day=9, hour=12)
+        assert not evaluate_condition(state, {"npc_here": "thornwake"})
+        assert "E6c" in endings_module.eligible(state).eligible
+        assert _receipt_decks(director.ensure_scene(state)) == ["the_gate_at_dawn"]
+        assert [o["id"] for o in director.options(state)] == ["not_yet"]
+        refused = director.resolve(state, chosen="the_squires_oath")
+        assert refused.get("ok") is False and "not on this card" in refused["error"], refused
+        assert endings_module.locked(state) == endings_module.NONE_ID
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("beat_id,favor", [
+    ("inspect_without_swearing", 0), ("swear_the_reflection", 0),
+    ("she_is_at_the_edge_of_the_pool", 0), ("she_is_at_the_edge_of_the_pool", 90)])
+def test_every_way_through_the_mirror_opens_the_oath(beat_id: str, favor: int) -> None:
+    """D8_03's three beats each write `mirror_shown`; the gated one on its fail too
+    (plan review Minor 9)."""
+    from engine.content import deck as deck_module
+    from engine.games import registry
+
+    try:
+        state = _garden_through("day_07_reckoning")
+        effects.apply_effect(state, {"type": "value", "name": "favor", "set": favor, "why": "test"})
+        card = next(c for c in deck_module.load_deck("day_08_mirrors").cards
+                    if c.id == "D8_03_mirror_of_endings")
+        assert not endings_module.swear_open(state)
+        (result,) = deck_module.resolve_card(state, card, chosen=beat_id)
+        assert result.passed is (favor >= 65 or beat_id != "she_is_at_the_edge_of_the_pool")
+        assert state.flags.get("mirror_shown") is True
+        assert endings_module.swear_open(state)
+    finally:
+        registry.deactivate()
+
+
+def test_swearing_the_door_home_shuts_the_kept_doors() -> None:
+    """Spec §4.4: E1a's `closes:` writes `ending_closed_E3a`..`E3c`, which each variant's
+    `completable:` reads, so the soft hours offer only the fail-forward afterwards."""
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _garden_after_the_finale(10, 9, "guest_house")
+        for name, value in (("favor", 80), ("desire", 70), ("knowledge", 50)):
+            effects.apply_effect(state, {"type": "value", "name": name, "set": value, "why": "test"})
+        effects.apply_effect(state, {"type": "flag", "flag": "thrall_consent", "value": True})
+        # E1a first, to swear: her word and the way out, autonomy enough to walk.
+        effects.apply_effect(state, {"type": "flag", "flag": "sophia_will_discuss_leave", "value": True})
+        effects.apply_effect(state, {"type": "value", "name": "autonomy", "set": 60, "why": "test"})
+        assert "E1a" in endings_module.eligible(state).eligible
+        assert effects.apply_effect(state, {"type": "ending_intent", "ending": "E1a"})["ok"]
+        # Then down to a kept player's autonomy, where E3a and E3c would be open.
+        effects.apply_effect(state, {"type": "value", "name": "autonomy", "set": 20, "why": "test"})
+        report = endings_module.eligible(state)
+        assert not {"E3a", "E3b", "E3c"} & set(report.eligible), report.eligible
+        assert report.locked["E3a"] == [
+            "cannot complete: You swore yourself to another way out at the water, and this room heard."]
+        assert _receipt_decks(director.ensure_scene(state)) == ["the_soft_hours"]
+        assert [o["id"] for o in director.options(state)] == ["let_it_have_you", "not_yet"]
+    finally:
+        registry.deactivate()
+
+
+def test_without_the_oath_the_kept_doors_open() -> None:
+    """The control for the test above: the same player, unsworn, is offered both."""
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _garden_after_the_finale(10, 9, "guest_house")
+        for name, value in (("favor", 80), ("desire", 70), ("autonomy", 20)):
+            effects.apply_effect(state, {"type": "value", "name": name, "set": value, "why": "test"})
+        effects.apply_effect(state, {"type": "flag", "flag": "thrall_consent", "value": True})
+        assert _receipt_decks(director.ensure_scene(state)) == ["the_soft_hours"]
+        assert [o["id"] for o in director.options(state)] == ["soft_paradise", "dreaming", "not_yet"]
+        director.resolve(state, chosen="dreaming")
+        assert endings_module.locked(state) == "E3c"
+        assert endings_module.module_ran(state) == "E3c"
+    finally:
+        registry.deactivate()

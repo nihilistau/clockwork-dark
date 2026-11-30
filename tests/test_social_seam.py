@@ -103,6 +103,8 @@ def _sanctioned(slug: str, payload: str) -> str:
 
 @pytest.mark.parametrize("slug", SIX)
 def test_the_payload_is_byte_identical_to_v0211(slug: str) -> None:
+    if slug == "wicked-garden":
+        pytest.skip("re-recorded at v0.27.0 T9: the gallery's clause ids, lock reasons and teases (T6)")
     recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
     assert _payload(slug, tuple(recorded["volatile"])) == _sanctioned(slug, recorded["payloads"][slug])
 

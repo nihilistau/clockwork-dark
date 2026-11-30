@@ -500,9 +500,9 @@ def eligible_cards(
     hand could put a "this ends the story" card on the table of a story that
     was over. A pool card that ``locks_an_ending`` is therefore rejected while
     the run is locked. POOL cards only: a required card is the spine, dealt
-    whatever its conditions say, and the Wicked Garden's finale spine (its
-    only lock, ``F3_point_of_no_return``) is re-dealt by its forced card after
-    the lock -- a recorded, pre-existing walk (CLAUDE.md) this leaves as it was.
+    whatever its conditions say, so a required card that locks (a story's
+    backstop, say) is still dealt to a harness that plays on past a lock, and
+    its lock is refused (CLAUDE.md's deferred row about required locks).
     A story with no endings is never locked, so it is unchanged.
 
     Returns:

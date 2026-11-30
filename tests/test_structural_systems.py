@@ -1332,13 +1332,10 @@ def test_the_declared_row_contract_matches_what_is_actually_sent(
         assert set(row) <= set(endings.CLIENT_ROW_KEYS), f"undeclared key in {row['id']}"
         sent |= set(row)
 
-    # `tease` is the one key no shipped story declares, so it cannot be proved
-    # through content. It is proved through the flattener instead, which is the
-    # honest way to hold a contract nothing exercises yet -- and it is listed
-    # in docs/STATE.md's NOT WIRED table for the same reason.
-    assert set(endings.CLIENT_ROW_KEYS) - sent == {"tease"}
-    flattened = endings.declared()
-    assert "tease" in flattened[next(iter(flattened))]
+    # Every listed key is reached from content: since v0.27.0 T6 every Garden
+    # variant declares a `tease`, so `tease` is proved here too (it was the one
+    # key no shipped story declared, held through the flattener alone).
+    assert set(endings.CLIENT_ROW_KEYS) - sent == set()
 
 
 def test_the_fail_forward_is_never_drawn_as_out_of_reach(garden: GameState) -> None:

@@ -27,13 +27,14 @@ grammar, bounds, and what was wired when).
 
 | What | Where |
 |---|---|
-| Ten authored days, `day_00_prologue` to `day_09_finale`, plus the thorn labyrinth's chamber deck: eleven decks, 139 cards | `data/scenes/` |
-| **The calendar is the chapters'**: each day follows the one before it (its played flag), and a chapter ends with a night -- the clock moves to 08:00 the next day -- after which the morning is yours, one turn of your own before the next chapter is dealt (v0.27.0; the labyrinth and the finale take no night) | `data/scenes/day_0*.yaml` (`when:`, `on_finish:`) |
+| Ten authored days, `day_00_prologue` to `day_09_finale` (day 5 in two decks), the thorn labyrinth's chamber deck, three doors and the backstop | `data/scenes/` |
+| **The calendar is the chapters'**: each day follows the one before it (its played flag), and a chapter ends with a night -- the clock moves to 08:00 the next day -- after which the morning is yours, one turn of your own before the next chapter is dealt (v0.27.0; the labyrinth and the finale take no night, and the doors none) | `data/scenes/day_0*.yaml` (`when:`, `on_finish:`) |
 | **Time debt**: `time_debt_mortal_days`, ten mortal days charged for each one spent inside | `state.yaml` |
 | **Veiled meters**: `favor`, `autonomy`, `corruption`, `knowledge`, `desire`, `equality_seed`. The client gets a band word, never the number, and the suite enforces it | `state.yaml` |
 | Four clocks: `briar_hunger`, `ashen_pressure`, `sophia_break`, `mortal_collapse` | `data/rules/clocks.yaml` |
 | Threads: the bargains, which are this story's currency. Each is sealed by the card that strikes it (the gift and its three renegotiations on Day 1, hospitality and the three nights at the Gate, the winter service, the witness in the roots), and the three that fall due inside a run are kept by a card on the morning they come due (v0.27.0) | `data/rules/threads.yaml` |
-| 23 endings in six classes (E1–E6), each with its epilogue; the finale locks what the player earned and plays its Speak · Act · Seal beats | `data/rules/endings.yaml`, `data/epilogues/` |
+| 23 endings in six classes (E1–E6), each with its epilogue. **The endings are at doors** (v0.27.0): the finale ends at the threshold and locks nothing; each ground is a card dealt when you arrive there after it, its beats the endings that live there and are open to you, each locked by name with its Speak · Act · Seal on the same beat. The Gate of Briars (`the_gate_at_dawn`: the four doors home, Thornwake's oath while he is there, Mara's hand while she is), the throne in the Heart Grove (`the_throne`: the peer endings, the public seal, the usurper's two) and the Guest House (`the_soft_hours`: the two kept endings); everywhere, the fail-forward where nothing else of that ground is open, and "Not yet". From day 12 the Garden keeps a run that walked past every door (`the_garden_keeps_you`). Every clause of every gate has its own lock reason and every ending a tease, which the mirror shows | `data/rules/endings.yaml`, `data/scenes/`, `data/epilogues/` |
+| The oath: once the mirror has been looked into (D8_03 writes `mirror_shown` on every way through it), the mirror overlay's Swear names an eligible ending, and an oath closes what it closes: swearing the tender release shuts the three kept endings' doors | `data/rules/endings.yaml` (`swear_when`, `closes:`) |
 | Fourteen places (13 real, plus the `unknown` sentinel) in a demiplane whose door in is one-way; going home is an ending, not a road | `data/world/locations.yaml` |
 | Eight scheduled people (Sophia is not one of them), seven factions, rumours in three awareness tiers | `data/world/` |
 | 23 items in five reliquary sets | `data/items/garden.yaml`, `data/tables/collections.yaml` |
@@ -93,6 +94,9 @@ From CLAUDE.md's "Deliberately deferred" list:
   the 23 endings were never reached in 1000 runs (E2b, E2c, E3a, E3b, E3c,
   E4d, E5a) and 9 in 200. No card went undealt. v0.27.0 T10's
   `scripts/simulate_garden.py` measures it again.
+- **Five grounds have no door yet**: the Deep, the Spindle, the Pools, the
+  Glade and the Market, so E4a-E4d, E5c, E6a, E6b and E6d have no card that
+  locks them (NOT WIRED, docs/GOVERNANCE.md).
 - **`mortal_threshold`, the entry location, has no plate on purpose.** It
   hosts the ten-card prologue, so a new player sees no scene art until the
   prologue ends. Six of the fourteen places have no plate.

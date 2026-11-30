@@ -280,20 +280,25 @@ def _at_the_desk_short_of_the_lamps(state) -> None:
     _at_the_desk_with_the_lamps(state, standing=LANTERN_STANDING - 1)
 
 
-def _swear_mara_on_the_ninth_day(state) -> None:
-    """The Garden's E6e: Mara's pact made, the ending sworn, the finale due.
+def _mara_at_the_gate(state) -> None:
+    """The Garden's E6e at its door (v0.27.0 T6): Mara's pact made, the chapters
+    played through the finale, the player at the Gate of Briars and the clock
+    walked into day 10, where the declared presence event holds Mara there.
 
-    Since v0.27.0 T1 `day_09_finale` follows day 8's played flag, not the clock,
-    so the nine chapters before it are marked played through `apply_effect` --
-    the T1-era bridge; v0.27.0 T6 replaces this row with a door walk."""
+    The chapters' played flags are written through `apply_effect` -- a bridge
+    until v0.27.0 T9's card-only walks."""
     from engine.game.effects import apply_effect
+    from engine.game.quests import evaluate_condition
 
     for deck_id in ("day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat",
-                    "day_04_ashen", "day_05_labyrinth", "day_06_roots", "day_07_reckoning",
-                    "day_08_mirrors"):
+                    "day_04_ashen", "day_05_labyrinth", "thorn_labyrinth", "day_05_heart",
+                    "day_06_roots", "day_07_reckoning", "day_08_mirrors", "day_09_finale"):
         apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}"})
     apply_effect(state, {"type": "flag", "flag": "mara_pact"})
-    assert apply_effect(state, {"type": "ending_intent", "ending": "E6e"})["ok"]
+    state.location_id = "gate_of_briars"
+    _fed_until(state, 10, 9)
+    assert state.world_day == 10, state.world_day
+    assert evaluate_condition(state, {"npc_here": "mara_quill"}), "Mara is not at the Gate"
 
 
 def _fed_until(state, day: int, hour: int) -> None:
@@ -825,10 +830,10 @@ ENDING_DOORS = [
     EndingDoor("hue-and-cry", "the_dappers_city",
                Door.card("fair_day", "F4_silas_makes_his_move", "stand_with_him"),
                _sworn_when_silas_moves, seed=11),
-    # The Garden's finale: F3 locks whatever was earned (here, the sworn E6e);
-    # F4, later in the same hand, plays its module.
-    EndingDoor("wicked-garden", "E6e", Door.card("day_09_finale", "F3_point_of_no_return"),
-               _swear_mara_on_the_ninth_day, seed=7),
+    # The Garden's E6e at its door (v0.27.0 T6): the Gate after the finale, Mara
+    # held there on day 10 by the declared presence event.
+    EndingDoor("wicked-garden", "E6e", Door.card("the_gate_at_dawn", "G1_the_arch", "marras_hand"),
+               _mara_at_the_gate, seed=7),
     # The Clockwork Dark (v0.25.0 §4.2): ten doors, every ending locked by name.
     EndingDoor("clockwork-dark", "the_hearth_holds",
                Door.card("the_morning_firing", "H1_the_question", "stay"), cd.hearth_door, seed=7),
@@ -1281,36 +1286,39 @@ def test_the_wicked_garden_reaches_its_finale_deck_by_playing() -> None:
         registry.deactivate()
 
 
-def test_the_finale_deck_actually_carries_the_lock() -> None:
+def test_the_doors_carry_the_locks_and_the_finale_carries_none() -> None:
     """
-    The other half: the deck that comes due is the one holding the ending.
+    The other half: the Garden's endings are locked at its doors (v0.27.0 T6).
 
-    Asserted against the loaded deck rather than the YAML, so a card whose
-    effect was renamed or dropped fails here rather than at the end of
-    somebody's run.
+    The finale hand ends at the threshold and locks nothing; each door deck
+    locks its endings by name. Asserted against the loaded decks rather than
+    the YAML, so a door whose effect was renamed or dropped fails here rather
+    than at the end of somebody's run.
     """
     _activate("wicked-garden")
     try:
         from engine.content import deck
 
-        finale = deck.load_deck("day_09_finale")
-        assert finale is not None
+        def locks(deck_id: str) -> list[str]:
+            loaded = deck.load_deck(deck_id)
+            assert loaded is not None, deck_id
+            return [
+                str(effect.get("ending") or "")
+                for card in loaded.cards
+                for beat in card.beats
+                for effect in (
+                    (beat.get("gate") or {}).get("on_pass", {}).get("effects", [])
+                    or beat.get("effects")
+                    or []
+                )
+                if isinstance(effect, dict) and effect.get("type") == "ending_lock"
+            ]
 
-        kinds = {
-            str(effect.get("type"))
-            for card in finale.cards
-            for beat in card.beats
-            for effect in (
-                (beat.get("gate") or {}).get("on_pass", {}).get("effects", [])
-                or beat.get("effects")
-                or []
-            )
-            if isinstance(effect, dict)
-        }
-        assert "ending_lock" in kinds, (
-            "day_09_finale no longer locks an ending -- the Garden has no "
-            "authored way to end again"
-        )
+        assert locks("day_09_finale") == [], "the finale hand locks an ending again"
+        doors = {d: locks(d) for d in ("the_gate_at_dawn", "the_throne", "the_soft_hours",
+                                       "the_garden_keeps_you")}
+        assert all(doors.values()), doors
+        assert all(all(doors[d]) for d in doors), f"an id-less lock at a door: {doors}"
     finally:
         registry.deactivate()
 

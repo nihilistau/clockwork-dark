@@ -1,27 +1,28 @@
-# Day 9 — Finale & Epilogue
-# =========================
+# Day 9 — Finale
+# ===============
 #
 # Authored from Design_files/Wicked-Garden/docs/design/scenes/DAY-09-FINALE.md.
 #
-# THIS FILE IS THE FRAME AND NOT THE ENDINGS. The twenty-three ending modules --
-# three beats each, Speak, Act and Seal -- are authored in
-# `data/rules/endings.yaml` beside the gates that decide who gets them, because
-# an ending's beats and its eligibility are the same object and splitting them
-# is how a finale ends up offering a card it cannot play. What is here is
-# everything around them: the dawn, the approach, the collision, the point of no
-# return, the epilogue call and the gallery.
+# THIS HAND ENDS AT THE THRESHOLD (v0.27.0, spec §4.6). It keeps the dawn, the
+# approach, the collision and the declarations, charges the tenth toll and shows
+# the empty rooms -- and locks NOTHING. Every flag a door's gate reads is written
+# here first; then the player walks to a ground, and the door card there is the
+# choice (one repeatable deck a ground: the_gate_at_dawn, the_throne,
+# the_soft_hours and the others). Each door locks its ending BY NAME and plays
+# its Speak · Act · Seal on the same beat, so no score and no id order decide
+# an ending. The twenty-three modules are authored in `data/rules/endings.yaml`
+# beside the gates that decide who reaches them.
 #
-# NEVER SOFTLOCK TITLE (DAY-09:315). `endings.resolve()` cannot return an empty
-# string: locked, else sworn if still eligible, else the highest-scoring
-# eligible, else the declared fail-forward. E4e is in the set by declaration and
-# is a real ending with real cards, not an error screen. Nothing on this day
-# needs to defend against having no answer.
+# NEVER SOFTLOCK TITLE (DAY-09:315). E4e, the declared fail-forward, has a door
+# at every ground where nothing else of that ground is open, and the backstop
+# deck `the_garden_keeps_you` deals it from day 12 to a run that has walked past
+# every door.
 #
 # THE TOLL STILL LANDS. "Do not undervalue TimeDebt in good endings -- cost is
-# the thesis" (DAY-09:337). The tenth day is charged before the epilogue reads,
-# on every route including the ones that leave.
+# the thesis" (DAY-09:337). The tenth day is charged before any door, on every
+# route including the ones that leave.
 #
-# Version: v0.1.0 [2026-08-08]
+# Version: v0.2.0 [2026-11-30]
 
 id: day_09_finale
 
@@ -35,8 +36,8 @@ draw: 1
 # that chapter ends with one.
 when: { flag: deck_played_day_08_mirrors }
 
-# NO NIGHT. The finale is the last chapter: its hand plays an ending, and a
-# hand that plays an ending takes no night (`director.resolve`).
+# NO NIGHT. The finale is the last chapter and declares no `on_finish`: when the
+# hand ends at the threshold the player's next turn is the walk to a ground.
 
 cards:
 
@@ -48,9 +49,8 @@ cards:
     required: true
     tags: [menu, gm]
     title: "The Hourglass Casts Its Own Shadow"
-    # RUNTIME: `endings.recompute(state)` first. The eligible set is shown as
-    # equipped intents and the player may switch among ELIGIBLE ONES ONLY --
-    # `set_intent` enforces that, so route the switch through it.
+    # The oath can still be sworn or changed this morning through the mirror
+    # overlay's `swear` (eligible endings only; `set_intent` refuses the rest).
     text: >-
       INTENT: the last inventory, and one free action. Somewhere, tenfold days
       have already rewritten a life that still thinks it might have the player
@@ -117,28 +117,34 @@ cards:
     tags: [menu, gm]
     title: "Where the End Happens"
     text: >-
-      INTENT: the player picks the ground. Gate of Briars for the door and for
-      winter. The Heart Grove throne for peerage, thrall and usurpation. Mother
-      Briar's Deep for the roots. The Winter Spindle for the Vale. The Mirror
-      Pools for identity. The Feasting Glade for public consumption.
-      CONSTRAINT: an invalid combination auto-redirects with ONE line and no
-      argument -- *the Gate will not open for a thrall-oath.* Do not lecture the
+      INTENT: the player names the ground where it ends, and walks there once
+      this hand is done. Gate of Briars for the door home, the knight's oath and
+      a hand from the other side. The Heart Grove throne for peerage, the public
+      seal and usurpation. The Guest House of Soft Hours for the gentle keeping.
+      Mother Briar's Deep for the roots. The Winter Spindle for the Vale. The
+      Mirror Pools for identity. The Feasting Glade for public consumption. The
+      Night Market for the ledger.
+      CONSTRAINT: naming a ground moves nobody; the walk is the player's own,
+      after the threshold, and the door there is the choice. Do not lecture the
       player and do not make them choose twice.
       MENU -- resolve exactly one beat.
     beats:
       - id: go_to_the_gate
+        label: "The Gate of Briars"
         gate:
           on_pass:
             effects:
               - { type: value, name: autonomy, delta: 3 }
 
       - id: go_to_the_throne
+        label: "The throne in the Heart Grove"
         gate:
           on_pass:
             effects:
               - { type: value, name: favor, delta: 3 }
 
       - id: go_down_to_the_deep
+        label: "Down to Mother Briar's Deep"
         gate:
           on_pass:
             effects:
@@ -146,6 +152,7 @@ cards:
               - { type: value, name: corruption, delta: 3 }
 
       - id: go_north_to_the_spindle
+        label: "North, to the Winter Spindle"
         gate:
           when: { value: { name: ashen_route, min: 2 } }
           on_pass:
@@ -156,6 +163,7 @@ cards:
             text: "The road north does not recognise you, and closes politely."
 
       - id: go_to_the_pools
+        label: "The Mirror Pools"
         gate:
           on_pass:
             effects:
@@ -163,10 +171,21 @@ cards:
               - { type: value, name: knowledge, delta: 3 }
 
       - id: go_to_the_glade
+        label: "The Feasting Glade"
         gate:
           on_pass:
             effects:
               - { type: value, name: desire, delta: 4 }
+
+      # v0.27.0: the two grounds the endings imply (spec §3.4). Naming them writes
+      # nothing and moves no meter; the walk there is what counts.
+      - id: go_to_the_soft_hours
+        label: "The Guest House of Soft Hours"
+        text: "Back to the rooms where the hours are soft, and the keeping is gentle."
+
+      - id: go_to_the_market
+        label: "The Night Market"
+        text: "Out among the stalls, where every debt is written down by something small."
 
   - id: F2_climax_collision
     required: true
@@ -185,10 +204,10 @@ cards:
     beats:
       - id: the_vale_claims_his_debt
         # RUNTIME (moved out of the text in v0.17.0, AGENTS.md rule 1): the
-        # outcome is the thread's, not this beat's; no card effect touches a
-        # thread. The player settles `ashen_service_owed` with the `discharge`
-        # verb on any turn no card holds, and it breaks by itself when it
-        # falls due. Renegotiating it is NOT WIRED (docs/GOVERNANCE.md).
+        # outcome is the thread's, not this beat's. The player settles
+        # `ashen_service_owed` with the `discharge` verb on any turn no card
+        # holds, renegotiates or cuts it on the contracts overlay (v0.27.0 E4),
+        # and it breaks by itself when it falls due.
         text: >-
           Highest priority after consistency. He collects mid-ending,
           in front of whoever is there, and an E1 attempt with an unpaid service
@@ -240,6 +259,11 @@ cards:
               - { type: value, name: sophia_break, delta: 1 }
 
       - id: the_court_rules_on_dual_standing
+        # OFFERED ONLY AFTER THE PEER ATTEMPT (v0.27.0, spec §1.4). A gate whose
+        # `when:` is false runs its `on_fail`, which writes E2c's flag; without
+        # this beat-level `when:` the beat was offered on every finale and E2c
+        # could be had without the attempt it is about.
+        when: { flag: labyrinth_result_peer_attempt }
         text: >-
           Peer attempt only. The court either accepts two people standing level
           on that floor or it does not, and the vote is real.
@@ -274,16 +298,16 @@ cards:
     tags: [menu, setpiece, gm]
     title: "What You Say Before You Choose"
     # CONSTRAINT (on the deck's order, not the prose): this card runs BEFORE
-    # F3. `endings.lock` refuses an id that is not eligible, so a declaration
-    # made after the lock would be a declaration that changed nothing -- and
-    # E5a asking for mercy the player never offered is exactly the dishonesty
-    # Day 8 exists to prevent.
+    # any door. Each door's beat reads its ending's eligibility, so a
+    # declaration made after the doors would change nothing -- and E5a asking
+    # for mercy the player never offered is exactly the dishonesty Day 8
+    # exists to prevent.
     text: >-
       INTENT: five ending gates have no other author. `spare_sophia`,
       `remove_sophia`, `abandon_seat`, `ashen_victory` and
       `public_feast_humiliation` are read by `data/rules/endings.yaml` and are
-      declared HERE, in the last minutes before the lock, out loud, in front of
-      whoever is in the room.
+      declared HERE, in the last minutes before the walk to the doors, out loud,
+      in front of whoever is in the room.
       MENU -- resolve at most one beat, and only where the crisis actually
       produced the question.
     beats:
@@ -367,79 +391,19 @@ cards:
               - { type: value, name: autonomy, delta: -8 }
               - { type: value, name: corruption, delta: 6 }
 
-  - id: F3_point_of_no_return
-    required: true
-    tags: [sequence, setpiece, gm]
-    title: "Choose. The Garden Will Grow Something From This Either Way."
-    # RUNTIME: the `ending_lock` effect below. It refuses an id that is not
-    # eligible and refuses a second lock on an already-locked save, which is
-    # what makes this beat the point of no return rather than a label on one.
-    # The lock receipt carries `forced` (engine/game/endings.py `lock`): true
-    # when the only thing in the eligible set was the fail-forward. The
-    # direction that follows from it is prose, so it is in the text below.
-    text: >-
-      INTENT: one fullscreen omen and one confirmation. Irreversible, and the
-      interface should say so without apologising.
-      CONSTRAINT: if what locks is the fail-forward because nothing else was
-      left open, the player earned nothing, and the finale should know that
-      even though it must not say so.
-    beats:
-      - id: confirm_the_ending
-        gate:
-          on_pass:
-            effects:
-              # No `ending:` on purpose. The id is the player's -- what they
-              # swore on Day 8 if it is still eligible, else the highest-scoring
-              # ending they can actually complete, else the fail-forward. Naming
-              # one here would be this beat choosing the ending for them.
-              #
-              # This is also what ends the run: `epilogue.for_state()` fires on
-              # a locked ending, the turn payload grows an `ending` block, and
-              # the client swaps the play screen for the two cards.
-              - { type: ending_lock }
-              - { type: flag, flag: ending_sworn }
-
-  - id: F4_ending_module
-    required: true
-    tags: [sequence, setpiece, gm]
-    title: "Speak · Act · Seal"
-    # RUNTIME: the `ending_module` effect below. It reads
-    # `endings.declared()[<id>]["beats"]`, bounds them through the same clamps
-    # every other beat gets, and resolves each with `deck.resolve_beat` -- they
-    # are ordinary beats in the same grammar and there was never a reason for
-    # them to be a second one. It takes no id, because which three these are
-    # was decided by F3's lock. It runs once.
-    text: >-
-      INTENT: this card hands off to the locked ending's own module. Its three
-      beats are authored in `data/rules/endings.yaml` under that variant's
-      `beats:` key, in the same Speak/Act/Seal order for all twenty-three.
-      CONSTRAINT: Sophia owns her own monologues and her intimate seals; the GM owns world
-      physics, the Vale, the roots and the mortal card.
-    beats:
-      - id: run_the_locked_module
-        text: >-
-          Whatever F3 locked. Speak, then Act, then Seal, in authored order --
-          Seal is where the gallery key and the NG+ seed are written, which is
-          why the epilogue does not appear until this beat has played.
-        gate:
-          on_pass:
-            effects:
-              - { type: ending_module }
-
   - id: F5_epilogue_dual
     required: true
     tags: [sequence, gm]
-    title: "Two Cards, Always"
-    # RUNTIME: the prose is transcribed in `data/epilogues/epilogue_cards.yaml`,
-    # keyed by ending id. The time line is a template -- garden days and garden
-    # days times ten -- and the numbers come from state, never from the card.
+    title: "The Tenth Toll"
+    # The epilogue's two cards, its echoes and its time line are the epilogue
+    # screen's (`data/epilogues/epilogue_index.yaml` `render_order`), shown once a
+    # door's module has played. This card only charges the day, before any door.
     text: >-
-      INTENT: Card M, the waking world; Card G, the Garden. Both, in the order
-      `data/epilogues/epilogue_index.yaml` declares, followed by the echoes and
-      then the time line.
-      CONSTRAINT: past a hundred mortal days the hollow clause is injected into
-      any E1 or E2 mortal card. Even this ending cannot give back the years the
-      hourglass already ate. Epilogues are a summary, not a scene.
+      INTENT: the tenth day is charged, on every route including the ones that
+      leave, before the player reaches any door.
+      CONSTRAINT: cost is the thesis and a good ending does not get a discount.
+      Past a hundred mortal days the life at home is past recovering, and the
+      next card shows it.
     beats:
       - id: the_toll_is_charged_first
         text: >-
@@ -450,14 +414,6 @@ cards:
             effects:
               - { type: value, name: time_debt_mortal_days, delta: 10, why: "day 9 toll" }
 
-      - id: read_the_two_cards
-
-      - id: read_the_echoes
-        text: >-
-          Sophia's echo if she survives and speaks; otherwise the NPC echo the
-          index names for that ending. Two endings carry two echoes and one
-          carries none.
-
   - id: F5b_the_empty_rooms
     required: true
     tags: [sequence, gm]
@@ -466,9 +422,9 @@ cards:
       INTENT: the `mortal_collapse` setpiece, and the epilogue's hollow clause
       made a room. clocks.yaml owes this scene from the moment the hourglass
       finishes -- which on the standard pace is the tenth toll, charged one
-      card ago -- and the Garden pays it here, after the cards are read and
-      before the gallery: one look, from inside, at the set of rooms the toll
-      was quietly emptying the whole time. A bed nobody has slept in. Mail
+      card ago -- and the Garden pays it here, after the toll and before the
+      threshold: one look, from inside, at the set of rooms the toll was
+      quietly emptying the whole time. A bed nobody has slept in. Mail
       sorted by a stranger. The chair still at the table.
       CONSTRAINT: fires only where the collapse actually completed --
       `mortal_life_unrecoverable`, which clocks.yaml sets when the clock fills,
@@ -490,22 +446,25 @@ cards:
               - { type: value, name: autonomy, delta: 3 }
               - { type: value, name: desire, delta: -4 }
 
-  - id: F6_gallery_and_ng_plus
+  - id: F3_point_of_no_return
     required: true
-    tags: [sequence, gm]
-    title: "Gallery"
+    tags: [sequence, setpiece, gm]
+    title: "Choose. The Garden Will Grow Something From This Either Way."
+    # THE THRESHOLD OMEN, last of the spine, and it locks nothing (v0.27.0, spec
+    # §4.6): the doors lock, each at its own ground. The hand ends here; the
+    # player's next turn is theirs to walk.
     text: >-
-      INTENT: the silhouette becomes art, the codex takes its final entries, and
-      the NG+ seed is written if the ending has one.
-      CONSTRAINT: unlock the CORRECT id. The gallery key for each ending is in
-      the epilogue index and is not the ending id.
+      INTENT: one fullscreen omen at the threshold, and nothing chosen yet. The
+      collision is over, the toll is paid and every reflection that is still
+      bright is still bright. Go to the ground where it ends: the door there is
+      the choice, and it is irreversible.
+      CONSTRAINT: name the grounds, never which door is open. The Garden will
+      grow something from this either way.
     beats:
-      - id: unlock_the_gallery
-        gate:
-          on_pass:
-            effects:
-              - { type: flag, flag: ending_gallery_unlocked }
-              - { type: flag, flag: ng_plus_seed_written }
+      - id: go_to_the_ground
+        text: >-
+          The threshold, and the walk. The Garden will grow something from this
+          either way.
 
   # =====================================================================
   # POOL — one is dealt. Cameos and the last look back.
@@ -578,9 +537,9 @@ cards:
     when: { flag: mara_pact }
     title: "Cameo — Somebody Is Pulling"
     text: >-
-      From the mortal side, badly, with no idea what she is doing. The E6e
-      hijack: if the player reaches for the Gate at all, Mara's hand is the one
-      that closes on theirs, and getting out is not the same as winning.
+      From the mortal side, badly, with no idea what she is doing. A foretaste
+      of the Gate: if the player goes there, her hand will be waiting at the
+      membrane, and getting out is not the same as winning.
     beats:
       - id: take_her_hand
         gate:

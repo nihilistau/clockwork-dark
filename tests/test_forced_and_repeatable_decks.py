@@ -531,7 +531,8 @@ SHIPPED_WALKS = [
         {},
         ["day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat",
          "day_04_ashen", "day_05_labyrinth", "thorn_labyrinth", "day_05_heart",
-         "day_06_roots", "day_07_reckoning", "day_08_mirrors", "day_09_finale"],
+         "day_06_roots", "day_07_reckoning", "day_08_mirrors", "day_09_finale",
+         "the_garden_keeps_you"],
         # RE-RECORDED at v0.27.0 T1, and why: the chapters follow played flags
         # and end with a night (`on_finish`), so the walk's 8-hour steps no
         # longer decide when each is dealt. The deck sequence is unchanged; the
@@ -547,7 +548,10 @@ SHIPPED_WALKS = [
         # RE-RECORDED at v0.27.0 T5: day 5 splits around the labyrinth; the slots are events.
         # The interior (`thorn_labyrinth`) and the day's second half (`day_05_heart`) are now
         # dealt between `day_05_labyrinth` and `day_06_roots`, each on its predecessor's flag.
-        "21142bb7b75ff057ad26b9a6e074e892831e6bfd522d3601082b6405327e1d09",
+        # RE-RECORDED at v0.27.0 T6: the finale ends at the threshold and no longer locks; F4
+        # and F6 are gone. The walk never leaves the Garden's entry, so no ground's door is
+        # dealt, and the backstop `the_garden_keeps_you` is dealt on day 12 and locks E4e.
+        "38431bb38ef58676816121c6859acb1149bb499c8f2978bb068316e920578369",
     ),
     (
         "the-long-con",
@@ -619,7 +623,10 @@ SHIPPED_REPEATABLE = {("hue-and-cry", "interrogation"), ("hue-and-cry", "lantern
                       ("clockwork-dark", "the_bakehouse"), ("clockwork-dark", "nessas_drawings"),
                       ("clockwork-dark", "the_naming"), ("clockwork-dark", "the_village_meeting"),
                       ("clockwork-dark", "the_levy_table"), ("clockwork-dark", "the_ninth_pin"),
-                      ("clockwork-dark", "the_inward_road")}
+                      ("clockwork-dark", "the_inward_road"),
+                      # v0.27.0 T6: the Garden's first three grounds' doors (§4.2; the backstop is not).
+                      ("wicked-garden", "the_gate_at_dawn"), ("wicked-garden", "the_throne"),
+                      ("wicked-garden", "the_soft_hours")}
 
 
 def test_only_the_shipped_repeatable_decks_opt_in() -> None:

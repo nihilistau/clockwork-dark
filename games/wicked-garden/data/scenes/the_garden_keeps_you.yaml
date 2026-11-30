@@ -1,0 +1,41 @@
+# The Garden Keeps You -- the backstop (v0.27.0, spec §4.5).
+# ==========================================================================
+# A scheduled deck (no clock forces it), dealt wherever the player stands once
+# the finale has been played and day 12 has come: the door people keep their
+# grounds through days 10 and 11, so this takes only a run that has walked past
+# every door for two whole days. One required sequence card: E4e, the declared
+# fail-forward, locked by name, its module on the same beat. A door taken first
+# ends the run; at a ground the door (`priority: 1`) outranks this (`priority:
+# 0`). A harness that plays on past a lock is dealt this card and its lock is
+# refused (CLAUDE.md's deferred row about required locks). Not repeatable.
+# `min_day: 12` is a first value, measured in v0.27.0's balance pass.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_garden_keeps_you
+draw: 0
+priority: 0
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { min_day: 12 }
+
+cards:
+  - id: K1_the_garden_keeps_you
+    required: true
+    tags: [sequence, setpiece, gm]
+    title: "The Garden Keeps You"
+    text: >-
+      INTENT: two days walked past every door, and the Garden stops waiting for
+      an answer. Not a punishment and not a hunt: the soil simply takes up the
+      one who would not choose, and the roses close over the path behind.
+      CONSTRAINT: no lecture and no last chance. The player is the calm one.
+    beats:
+      - id: the_garden_keeps_you
+        text: "The roses close over the path, and you find you are not afraid of them."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }

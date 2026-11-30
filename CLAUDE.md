@@ -467,10 +467,11 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   at the fair either: if Silas's rise has won, Guildmaster stays shut for
   that thief (v0.17 T6, `data/rules/endings.yaml`).
 - A locked run is dealt no door -- but only POOL doors (`deck.eligible_cards`,
-  v0.17 T6): a REQUIRED card that locks an ending is still dealt, because the
-  Wicked Garden's recorded walk re-deals its required finale lock after the
-  run is locked. HUE & CRY's `the_gallows` `G1_the_last_morning` is required
-  and locks `the_rope`, so it could still be dealt to a locked run (its lock
+  v0.17 T6): a REQUIRED card that locks an ending is still dealt (the Garden's
+  finale no longer locks since v0.27.0 T6, but the rule stands). HUE & CRY's
+  `the_gallows` `G1_the_last_morning` is required and locks `the_rope`, and the
+  Garden's backstop `the_garden_keeps_you` `K1_the_garden_keeps_you` is required
+  and locks `E4e`, so each could still be dealt to a locked run (its lock
   refused). And a deck whose `when:` reads an ending's eligibility (HUE &
   CRY's `porters_hall`, the desk's badge branch) still comes due after the
   lock and deals nothing (spent, "no cards were eligible"). Both reachable

@@ -193,7 +193,7 @@ per-value `owners` ACL and onto the effect receipt.
 
 | Thing | File | Status |
 |---|---|---|
-| An ending's `tease:` | reader: `engine/game/endings.py::declared` → `to_client`. Consumers: `ui/src/stories/wicked-garden/parts/GalleryOverlay.jsx`, `ui/src/stories/neon-city/parts/RoadsOverlay.jsx`. Author: nobody | Read and shipped in the payload, and NO shipped story declares one — `grep -rn "tease:" games/` returns nothing, re-checked 2026-08-14. Both gallery screens fall back to a per-tier line. It is an authored line and the fallback is honest, but nothing exercises the real path yet. |
+| An ending's `tease:` | reader: `engine/game/endings.py::declared` → `to_client`. Consumers: `ui/src/stories/wicked-garden/parts/GalleryOverlay.jsx` and `EndingGallery.jsx`, `ui/src/stories/neon-city/parts/RoadsOverlay.jsx`, `ui/src/stories/clockwork-dark/screens/Ends.jsx`. Authors: The Clockwork Dark (each class, v0.25.0) and The Wicked Garden (each of its 23 variants, v0.27.0 T6) | Read and shipped in the payload at every tier, so each is written to be spoiler-free (it names no gate, no person's hours and no number). NEON CITY declares none, and its gallery falls back to a per-tier line. |
 
 Re-audited on 2026-08-14 against the tree. One row survives; the rows for the
 `meters` block, the `threads`/`endings` structural block, agent write

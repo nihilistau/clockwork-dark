@@ -8,13 +8,12 @@
 # is shown that cannot complete tomorrow. That is not a thing this file
 # implements -- it is a thing this file must not work around.
 #
-# SO THE MIRROR CARD DOES NOT COMPUTE ANYTHING. It calls the engine.
-# `endings.recompute(state)` produces the eligible list and the scores and
-# COMMITS them to `ending_eligible` / `ending_scores`, which Day 9 reads.
-# `endings.set_intent(state, id)` refuses an ineligible id and honours the
-# `closes:` list. Neither can be expressed as a beat effect -- `track` is
-# deliberately outside `spec.ALLOWED_EFFECT_TYPES` -- so these are TOOL CALLS
-# the runtime makes when the beat resolves, and the beats below say so.
+# SO THE MIRROR CARD DOES NOT COMPUTE ANYTHING. The engine does: the mirror
+# overlay shows `endings.to_client` (every ending's tier, tease and lock reason),
+# and its `swear` verb (v0.27.0 E4) runs `ending_intent`, which refuses an
+# ineligible id and honours the `closes:` list. `D8_03` opens that verb by
+# writing `mirror_shown` (endings.yaml `swear_when`) on every way through it.
+# Nothing here locks: the doors at the grounds do, after the last day.
 #
 # SWEARING IS POWERFUL AND LOOKING IS VALID. A player who inspects every card
 # and swears nothing walks into Day 9 with more freedom, not less. Nothing here
@@ -125,13 +124,12 @@ cards:
     required: true
     tags: [menu, setpiece, gm]
     title: "The Mirror of Endings"
-    # RUNTIME: call `endings.recompute(state)` before narrating this card. It
-    # writes `ending_eligible` and `ending_scores`, which Day 9 takes as its
-    # prerequisite. Nothing here computes eligibility by hand.
+    # The petal cards are the mirror overlay's (`endings.to_client`, recomputed on
+    # every payload). Nothing here computes eligibility by hand.
     text: >-
       INTENT: the eligible endings shown as clear petal cards, the ineligible
       ones as silhouettes with the lock reasons `endings.yaml` authored. This is
-      a PREVIEW, not a commitment; Day 9 commits.
+      a PREVIEW, not a commitment; the doors at the grounds commit, after the last day.
       CONSTRAINT: Sophia may appear at the pool edge if favour is high or the
       compass is the dual path -- *if you pick the door, look at me while you do
       it.* Ashen appears on the winter road -- *if you pick the rose, remember
@@ -145,18 +143,20 @@ cards:
         gate:
           on_pass:
             effects:
-              # `mirror_shown` opens the contracts overlay's `swear` (endings.yaml
-              # `swear_when`, v0.27.0 T4). Every beat of this card sets it: whichever the
-              # player takes, the mirror has been looked into. T6 reworks the card.
-              - { type: flag, flag: mirror_shown }
               - { type: value, name: knowledge, delta: 5 }
               - { type: value, name: autonomy, delta: 3 }
+              # `mirror_shown` opens the mirror overlay's `swear` (endings.yaml
+              # `swear_when`, v0.27.0). Every way through this card writes it --
+              # each beat's pass, and the gated beat's fail -- because whichever the
+              # player takes, the water has been looked into.
+              - { type: flag, flag: mirror_shown }
 
       - id: swear_the_reflection
-        # RUNTIME: call `endings.set_intent(state, <id>)`. It refuses anything
-        # not in the eligible set and applies the ending's `closes:` list as
-        # `ending_closed_*` flags. The buff toward the sworn path is the
-        # equality seed and the knowledge below.
+        # THE OATH ITSELF is the mirror overlay's `swear` (v0.27.0 E4): it runs
+        # `ending_intent` through `apply_effect`, which refuses anything not in the
+        # eligible set and writes the ending's `closes:` list as `ending_closed_*`
+        # flags (E1a's shut E3a-E3c's doors, endings.yaml). This beat is the
+        # player's resolve to swear; `mirror_shown` opens the verb.
         text: >-
           The cost of swearing is that some reflections go dark and stay dark.
         gate:
@@ -164,9 +164,9 @@ cards:
           on_pass:
             effects:
               - { type: flag, flag: ending_sworn }
-              - { type: flag, flag: mirror_shown }
               - { type: value, name: knowledge, delta: 4 }
               - { type: value, name: autonomy, delta: 2 }
+              - { type: flag, flag: mirror_shown }
 
       - id: she_is_at_the_edge_of_the_pool
         text: >-
@@ -179,9 +179,14 @@ cards:
               - { flag: act2_compass_love_and_door }
           on_pass:
             effects:
-              - { type: flag, flag: mirror_shown }
               - { type: value, name: favor, delta: 4 }
               - { type: value, name: sophia_break, delta: 1 }
+              - { type: flag, flag: mirror_shown }
+          # A gate whose `when:` is false runs its `on_fail` (engine/content/deck.py):
+          # she is not at the pool, and the water has still been looked into.
+          on_fail:
+            effects:
+              - { type: flag, flag: mirror_shown }
 
   - id: D8_04_false_self
     required: true
@@ -607,10 +612,9 @@ cards:
               - { type: value, name: time_debt_mortal_days, delta: 10, why: "day 8 toll" }
 
       - id: the_gallery_opens
-        # RUNTIME: `endings.recompute(state)` once more, after the day's writes.
-        # Day 9 takes `ending_eligible` as its prerequisite and recomputes if
-        # missing, but arriving with a stale list is how a finale offers a card
-        # the morning invalidated.
+        # No list is carried forward to go stale: eligibility is computed on every
+        # payload (`endings.to_client`) and read afresh by each door's beat-level
+        # `when:` at the moment the player stands at its ground.
         gate:
           on_pass:
             effects:

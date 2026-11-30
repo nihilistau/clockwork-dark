@@ -965,14 +965,16 @@ and it cannot be walked through twice (a locked run never locks again).
 whose beats carry an `ending_lock` anywhere is not dealt once the run's
 ending is locked -- `{ending: {eligible: <id>}}` reads the gate, not the
 lock, so without this a re-offered door came back after the story had
-ended. A required card is the spine and is dealt regardless (the Garden's
-finale spine is re-dealt after its lock, by design). A deck whose own `when:`
+ended. A required card is the spine and is dealt regardless (a required
+backstop that locks, the Garden's `the_garden_keeps_you`, is dealt to a harness
+that plays on past a lock, and its lock is refused). A deck whose own `when:`
 reads an ending's eligibility may therefore come due and deal nothing after
 the lock (spent, as any deck with no eligible card).
 **A card that locks the ending AND plays its module ends its hand**
 (`director.resolve`, v0.17): nothing after it in that hand is presented. A
-finale that locks on one card and plays the module on a later one (the
-Garden's F3/F4, epilogue cards after) runs on as before. Cards come one at a
+finale that locks on one card and plays the module on a later one runs on as
+before (no shipped story does, since v0.27.0 T6: the Garden's finale ends at
+the threshold and its doors lock and play on one beat). Cards come one at a
 time, so two doors in one hand is a choice the player cannot see: when two
 endings can be open at once, offer both as beats of ONE card (HUE & CRY's
 badge card: take the badge, or `clear_my_name`, the second gated on its own
