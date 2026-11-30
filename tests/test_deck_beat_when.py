@@ -53,7 +53,13 @@ def test_a_beat_keeps_its_when_only_when_authored() -> None:
     assert "when" not in bound[1]
 
 
-@pytest.mark.parametrize("slug", rec.OTHER_SIX)
+# The Garden authors beat `when:`s since v0.27.0 T6 (its door and finale cards gate
+# each ending beat on presence and eligibility, spec §4.2); every other story keeps
+# the dicts it always bound.
+BEAT_WHEN_STORIES = ("wicked-garden",)
+
+
+@pytest.mark.parametrize("slug", [s for s in rec.OTHER_SIX if s not in BEAT_WHEN_STORIES])
 def test_no_shipped_beat_outside_the_flagship_carries_one(slug: str) -> None:
     from engine.content import deck as deck_module
 
