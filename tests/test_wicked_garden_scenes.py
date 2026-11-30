@@ -1930,3 +1930,55 @@ def test_without_the_oath_the_kept_doors_open() -> None:
         assert endings_module.module_ran(state) == "E3c"
     finally:
         registry.deactivate()
+
+
+#: Spec §4.2's person-bound doors built so far: beat id -> the person it needs (T7 adds its own).
+PERSON_DOORS = {"the_squires_oath": "thornwake", "marras_hand": "mara_quill"}
+
+
+def test_the_fail_forward_beat_reads_every_other_door_on_its_card() -> None:
+    """E4e's `let_it_have_you` is offered exactly while none of its ground's endings is open
+    (spec §4.2): its `none:` list is the card's other locks, no more and no fewer."""
+    from engine.content import deck as deck_module
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        for deck_id in GROUND_DECKS:
+            (card,) = deck_module.load_deck(deck_id).cards
+            beats = {b["id"]: b for b in card.beats}
+            others = [
+                {"ending": {"eligible": lock["ending"]}}
+                for b in card.beats if b["id"] != "let_it_have_you"
+                for lock in _effects(b) if lock.get("type") == "ending_lock"
+            ]
+            fallback = beats["let_it_have_you"]
+            assert _effects(fallback)[0] == {"type": "ending_lock", "ending": "E4e"}, deck_id
+            assert sorted(map(str, fallback["when"]["none"])) == sorted(map(str, others)), deck_id
+
+
+def test_each_person_bound_door_reads_its_person() -> None:
+    from engine.content import deck as deck_module
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        found = {}
+        for deck_id in GROUND_DECKS:
+            (card,) = deck_module.load_deck(deck_id).cards
+            for beat in card.beats:
+                people = [c["npc_here"] for c in _clauses(beat.get("when")) if isinstance(c, dict) and "npc_here" in c]
+                if people:
+                    found[beat["id"]] = people[0]
+        assert found == PERSON_DOORS
+
+
+def test_the_gates_text_gives_its_people_hours_not_presence() -> None:
+    """Spec §4.2 (T6 review I1): the narrator is told when Thornwake and Mara keep the Gate, and
+    that outside those hours neither is here."""
+    from engine.content import deck as deck_module
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        (card,) = deck_module.load_deck("the_gate_at_dawn").cards
+        text = " ".join(card.text.split())
+        assert "two days after the last day" in text
+        assert "Outside those hours neither is here" in text

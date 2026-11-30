@@ -158,7 +158,8 @@ cards:
         # flags (E1a's shut E3a-E3c's doors, endings.yaml). This beat is the
         # player's resolve to swear; `mirror_shown` opens the verb.
         text: >-
-          The cost of swearing is that some reflections go dark and stay dark.
+          Make up your mind to swear, here at the water. The oath is spoken to the
+          mirror, and its cost is that some reflections go dark and stay dark.
         gate:
           when: { ending: { eligible: E4e } }
           on_pass:

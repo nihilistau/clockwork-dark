@@ -210,8 +210,8 @@ cards:
         # and it breaks by itself when it falls due.
         text: >-
           Highest priority after consistency. He collects mid-ending,
-          in front of whoever is there, and an E1 attempt with an unpaid service
-          may be hijacked toward E6a or E1b.
+          in front of whoever is there, and the Gate will remember whether the
+          service was paid.
         gate:
           when: { thread: { source: ashen_vale, status: active } }
           on_pass:
