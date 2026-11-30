@@ -273,11 +273,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   E2c, E3a, E3b, E3c, E4d, E5a), every card dealt. `scripts/simulate_decks.py
   --game wicked-garden` run directly is not refused: it walks the prologue and
   stops with no warning (`deck.draw` writes no played flag). Left to T10.
-- The Garden's bargains work only as written: `bargain` strikes, `discharge`
-  settles, falling due breaks. Its renegotiations, the knife's cut, the gift
-  auto-thread (`accept_gift`) and two undeclared templates (`briar_witness`,
-  `three_nights_or_truths`) are NOT WIRED (docs/GOVERNANCE.md); the v0.27.0
-  Wicked Garden overhaul takes them up.
+- The Garden's bargains are sealed by its cards since v0.27.0 T3 (the authored
+  `thread` effect: the gift auto-thread, the `costly_gift`, `service_named` and
+  `refuse` renegotiations, `briar_witness` and `three_nights_or_truths`
+  declared, three discharge cards). Renegotiating or cutting a LIVE thread
+  from the contracts overlay (`intel_only`, the knife, `law`) is NOT WIRED
+  until v0.27.0 T4, and `sovereign_word` never cuts (it reads an undeclared
+  `rank` track; docs/GOVERNANCE.md).
 - `mortal_threshold`, the Garden's entry location, has no plate on purpose (it
   hosts the ten-card prologue), so a new player sees no scene art until the
   prologue ends.

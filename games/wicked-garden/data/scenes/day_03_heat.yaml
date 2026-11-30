@@ -48,6 +48,25 @@ cards:
   # SPINE
   # =====================================================================
 
+  - id: D3_00_three_nights_kept
+    # RUNTIME (v0.27.0, spec §5.3): discharges `three_nights_or_truths` when it
+    # is live (P4's `bargain_at_the_threshold` sealed it on the first day).
+    # Without that thread the gate fails and the card resolves quietly.
+    required: true
+    tags: [sequence, gm]
+    title: "Three Nights, Spent"
+    text: >-
+      INTENT: the morning after the third night. The terms spoken at the threshold were hers to
+      choose and yours to keep, and three nights under her roof have kept them. She notices the
+      debt is gone before you do, and does not say whether she is pleased.
+    beats:
+      - id: the_three_nights_are_spent
+        gate:
+          when: { thread: { template: three_nights_or_truths, status: active } }
+          on_pass:
+            effects:
+              - { type: thread, op: discharge, template: three_nights_or_truths }
+
   - id: D3_01_morning_after
     required: true
     tags: [menu, gm]

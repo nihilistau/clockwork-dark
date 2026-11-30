@@ -203,13 +203,11 @@ cards:
               - { type: value, name: desire, delta: 6 }
 
       - id: shatter_it_with_the_knife
-        # RUNTIME: this beat moves two values and cuts nothing. NOT WIRED
-        # (docs/GOVERNANCE.md): the seeded cut it was written for,
-        # `threads.cut_arbitrary(state, using="mirror_glass_knife")` in
-        # engine/game/threads.py, which would free the Vale's service or break
-        # her gift with equal probability. It has no production caller, nor
-        # does `threads.cut`, so threads.yaml's `cutters` block only filters
-        # what a thread's `can_cut_with` may list; no thread is ever cut.
+        # RUNTIME: this beat moves two values and cuts NO thread, by ruling
+        # (v0.27.0, spec §5.3): this is the false self's scene, not a
+        # contract's. The knife cuts a contract only from the contracts
+        # overlay (v0.27.0 T4); `threads.cut_arbitrary`, the seeded cut this
+        # beat was first written for, keeps no production caller.
         text: >-
           The mirror-glass knife cuts a bargain when it cuts the glass, and the
           player does not choose which one.

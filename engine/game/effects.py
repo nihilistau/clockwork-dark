@@ -2414,6 +2414,81 @@ def _e_ending(state: GameState, effect: dict[str, Any], ctx: EffectContext) -> d
     return receipt
 
 
+@effect_kind("thread")
+def _e_thread(state: GameState, effect: dict[str, Any], ctx: EffectContext) -> dict[str, Any]:
+    """
+    ``{type: thread, op: seal|gift|discharge|cut, ...}`` -- an authored card keeps a bargain
+    (v0.27.0 E3, spec §6.3). AUTHORED-ONLY (``spec.STRUCTURAL_EFFECT_TYPES``).
+
+    ``seal`` strikes ``template`` (``threads.offer`` then ``seal``), through ``variant``'s
+    renegotiation when one is named; ``gift`` hands over ``item_id`` (shown as ``name``) from
+    ``from`` through ``threads.accept_gift``, which seals the story's ``gift_obligation``
+    template; ``discharge`` and ``cut`` (``using``) take the NEWEST live thread of ``template``.
+    A renegotiated thread keeps its base template id, so content names the base template.
+
+    A card seal ignores the template's own ``requires:`` (that window keeps the narrator's verb
+    from striking first) and honours ``threads.struck`` and a variant's ``requires:``. A seal of
+    an ``outcome: none`` variant applies its ``on_seal`` and seals nothing: ``ok: True,
+    outcome: "none"``, a refusal well made. Every refusal is a receipt (``ok: False`` and the
+    words), never a raise, and reaches the prose like any refused effect (rule 1). ``ctx.by``
+    reaches every hook the op runs.
+    """
+    from engine.game import threads as threads_module
+
+    op = str(effect.get("op") or "").strip().lower()
+    template = str(effect.get("template") or "").strip()
+
+    def refused(text: str) -> dict[str, Any]:
+        return {"ok": False, "type": "thread", "op": op, "template": template, "text": text}
+
+    if not threads_module.is_declared():
+        return refused("this story keeps no bargains")
+
+    if op == "gift":
+        gift_template = str((threads_module.load_rules().get("gift_obligation") or {}).get("template") or "")
+        if gift_template and threads_module.struck(state, gift_template):
+            return refused("that bargain is already bound")
+        item_id = str(effect.get("item_id") or "").strip()
+        if not item_id:
+            return refused("a gift names the thing given")
+        out = threads_module.accept_gift(state, item_id, from_id=str(effect.get("from") or ""),
+                                         name=str(effect.get("name") or ""),
+                                         ledger=ctx.ledger, by=ctx.by)
+    elif op == "seal":
+        if threads_module.struck(state, template):
+            return refused(threads_module.REFUSED_ONCE)
+        proposal = threads_module.offer(state, template)
+        if proposal is None:
+            return refused(f"no bargain named {template}")
+        variant = str(effect.get("variant") or "").strip()
+        if variant:
+            proposal = threads_module.renegotiate(state, proposal, variant, ledger=ctx.ledger)
+            if proposal is None:
+                return refused("those terms are not open to you now")
+        out = threads_module.seal(state, proposal, sealed_by=str(effect.get("sealed_by") or "word"),
+                                  ledger=ctx.ledger, by=ctx.by)
+        if out.get("outcome") == threads_module.OUTCOME_NONE:
+            out = {**out, "ok": True}
+    elif op in ("discharge", "cut"):
+        live = [t for t in threads_module.active(state) if str(t.get("template")) == template]
+        if not live:
+            return refused("no live bargain of that kind")
+        thread_id = str(live[-1]["id"])
+        if op == "discharge":
+            out = threads_module.discharge(state, thread_id, why="kept", ledger=ctx.ledger, by=ctx.by)
+        else:
+            out = threads_module.cut(state, thread_id, using=str(effect.get("using") or ""),
+                                     ledger=ctx.ledger, by=ctx.by)
+    else:
+        return refused(f"no such thing to do with a bargain: {op or '(no op)'}")
+
+    receipt = dict(out)
+    receipt.setdefault("ok", True)
+    receipt["type"] = "thread"
+    receipt["op"] = op
+    return receipt
+
+
 def _store(state: GameState) -> Optional[Any]:
     """
     A StateStore over the active story's schema, or None.

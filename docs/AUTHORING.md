@@ -829,15 +829,42 @@ What cuts across:
 predicates, threshold beats, and `forces_scene`. Wound from
 `clock.advance_time`, so they move even for a player who sleeps through the
 week. `paths.threads` → `engine/game/threads.py`: contracts with a lifecycle —
-offer → terms → renegotiate → seal → discharge/break/expire. No card effect
-seals a thread, and nothing in `engine/agents` does either: the **player**
-does, with the `bargain` verb (`strike_bargain`,
-`engine/skills/builtin/scenes.py`), on a turn no card holds. It seals the
-template **as written** — the renegotiate step is **NOT WIRED**
-(`threads.renegotiate`/`transform` have no production caller; see
-docs/GOVERNANCE.md), so a template's `renegotiations:` block is never reached
-in play. Because the walker plays cards rather than verbs, it seals threads
-itself (§5.2). A template may declare
+offer → terms → renegotiate → seal → discharge/break/expire. Two writers
+seal a thread, and nothing in `engine/agents` does. The **player** does, with
+the `bargain` verb (`strike_bargain`, `engine/skills/builtin/scenes.py`), on
+a turn no card holds; it seals the template **as written**. And an authored
+**card** does, with the `thread` effect (v0.27.0), which also reaches a
+template's `renegotiations:`:
+
+```yaml
+- { type: thread, op: seal, template: obligation_gift }                          # offer + seal
+- { type: thread, op: seal, template: obligation_gift, variant: costly_gift }    # offer, renegotiate, seal
+- { type: thread, op: gift, item_id: collar_soft_thorns, name: "Collar of Soft Thorns", from: sophia }
+- { type: thread, op: discharge, template: hospitality_dawn }                    # the newest live one
+- { type: thread, op: cut, template: hospitality_dawn, using: law }              # the newest live one
+```
+
+It is **authored-only** (`spec.STRUCTURAL_EFFECT_TYPES`: a model-composed
+challenge has it dropped) and counts as one of a beat's four effects. A card
+seal ignores the template's own `requires:` (that window is for the verb) and
+honours once-a-run and a variant's `requires:`. `op: gift` grants the item
+under `name` and seals `gift_obligation.template` with it (an item taken
+unasked is a contract). A renegotiated thread keeps its BASE template id (the
+variant is recorded only in its `negotiated` list), so `discharge` and `cut`
+name the base template; there is no variant selector -- to tell a variant's
+thread apart, have the variant's `on_seal` set a flag (the Garden's
+`service_named_owed`). A seal of an `outcome: none` variant applies its
+`on_seal` and seals nothing (`ok: true, outcome: none`). Every refusal -- an
+undeclared template, a variant whose `requires` fails, a template already
+struck, no live thread, a cut the cutter cannot make -- is a receipt with
+`ok: false` and the reason, and reaches the prose; a story with no
+`paths.threads` refuses it ("this story keeps no bargains"). The validator
+refuses a `thread` effect inside a template's or variant's own
+`on_seal`/`on_discharge`/`on_break` (`thread_effect_in_thread_hook`). The
+Wicked Garden's cards are the worked example. **NOT WIRED** until v0.27.0
+T4: renegotiating or cutting a live thread from an overlay
+(`threads.transform`; docs/GOVERNANCE.md). Because the walker plays cards
+rather than verbs, it seals threads itself (§5.2). A template may declare
 `discharge_requires:` — a condition from the shared grammar, e.g.
 `{min_gold: 12}` — and until it holds the `discharge` verb does not offer the
 thread and settling it is refused: a bribe whose `on_discharge` pays the
@@ -4372,7 +4399,7 @@ to the wrong ending.
 
 | Where | What it teaches |
 |---|---|
-| `games/dev-story/` | **The full worked example.** One small working instance of every subsystem — thirteen locations, eight scheduled NPCs, a two-agent pipeline, a clock that forces a scene, a thread with renegotiations (declared only: renegotiation is NOT WIRED, §3.4), three gated endings and their epilogues — each file annotated at a depth a template cannot afford. When a mechanism is unclear, it is running here with the lights on. |
+| `games/dev-story/` | **The full worked example.** One small working instance of every subsystem — thirteen locations, eight scheduled NPCs, a two-agent pipeline, a clock that forces a scene, a thread with renegotiations (declared only: no dev-story card seals one; a card's `thread` effect can, §3.4), three gated endings and their epilogues — each file annotated at a depth a template cannot afford. When a mechanism is unclear, it is running here with the lights on. |
 | `games/wicked-garden/` | **The deck exemplar**, full scale. Its `data/scenes/README.md` is the deck grammar's reference treatment; its `data/canon/` established the dictionary shape; its manifest shows the "what this story deliberately does not ship" comment style. |
 | `games/clockwork-dark/` | **The graph exemplar**, full scale. The travel graph, arcs, encounters, the livelihood economy, doom — 5,300 lines of the shape the engine's clock was tuned for. |
 | `games/read-receipts/` | **The phone exemplar** (`paths.social`, §3.15): the flat, the building, the street and the city (28 locations: `travel`, and `do` and `go` in its narrated world turn), no plot, no ending (`endless: true`); a seeded population the engine runs, two dating apps, messaging on the engine's clock, relationships, media, meet-ups and two games, voiced by `prompts/texter.md`. Every data file's header documents its keys and the measured rows its numbers move. |

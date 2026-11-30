@@ -617,6 +617,7 @@ def accept_gift(
     negotiated: bool = False,
     name: str = "",
     ledger: Optional[Any] = None,
+    by: str = "engine",
 ) -> dict[str, Any]:
     """
     Take a gift. Without negotiating, that is a contract.
@@ -629,6 +630,8 @@ def accept_gift(
             granted either way; only the obligation differs.
         name: Display name for the inventory entry.
         ledger: Optional StoryLedger.
+        by: Writer id for the item and the ``on_seal`` effects (v0.27.0 E3: the
+            authored ``thread`` effect passes its own, so the ACL applies).
 
     Returns:
         Receipt with the item effect, the thread (or None), and ``obligated``.
@@ -637,6 +640,7 @@ def accept_gift(
         state,
         {"type": "item", "item_id": item_id, "qty": 1, "name": name or item_id},
         ledger=ledger,
+        by=by,
     )
 
     if negotiated:
@@ -664,7 +668,7 @@ def accept_gift(
         }
 
     proposal.terms = proposal.terms or f"an unnamed debt to {from_id}"
-    sealed = seal(state, proposal, sealed_by="gift", ledger=ledger)
+    sealed = seal(state, proposal, sealed_by="gift", ledger=ledger, by=by)
     thread = sealed.get("thread")
     if isinstance(thread, dict):
         bind_item(state, item_id, thread["id"])
@@ -801,6 +805,12 @@ def _struck(state: GameState, template_id: str, raw: dict[str, Any]) -> bool:
         if not repeatable or thread.get("status") == STATUS_ACTIVE:
             return True
     return False
+
+
+def struck(state: GameState, template_id: str) -> bool:
+    """Public ``_struck`` for the authored ``thread`` effect (v0.27.0 E3): once a run, or open."""
+    raw = templates().get(template_id)
+    return isinstance(raw, dict) and _struck(state, template_id, raw)
 
 
 def template_key_problems(raw: Any) -> list[str]:
@@ -1384,6 +1394,7 @@ __all__ = [
     "STATUS_BROKEN",
     "STATUS_DISCHARGED",
     "STATUS_TRANSFORMED",
+    "REFUSED_ONCE",
     "Offer",
     "accept_gift",
     "active",
@@ -1408,6 +1419,7 @@ __all__ = [
     "renegotiate",
     "seal",
     "strike_refusal",
+    "struck",
     "summary",
     "template_key_problems",
     "templates",

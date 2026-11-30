@@ -1495,6 +1495,27 @@ class StoryValidator:
             for template_id, raw in (threads_doc.get("templates") or {}).items():
                 for problem in template_key_problems(raw):
                     self._add(source, str(template_id), problem)
+                # No `thread` effect inside a thread's own hooks (v0.27.0 E3, spec §6.3):
+                # `STRUCTURAL_EFFECT_TYPES` admits it in every authored bounder, and a break
+                # sealing another bargain from inside `expire_due` is no shape a story wants.
+                variants = raw.get("renegotiations") if isinstance(raw, dict) else None
+                bodies = ([(str(template_id), raw)] if isinstance(raw, dict) else []) + [
+                    (f"{template_id}/{vid}", vraw)
+                    for vid, vraw in (variants.items() if isinstance(variants, dict) else [])
+                ]
+                for ref, body in bodies:
+                    if not isinstance(body, dict):
+                        continue
+                    for hook in ("on_seal", "on_discharge", "on_break"):
+                        rows = body.get(hook)
+                        for row in rows if isinstance(rows, list) else []:
+                            if isinstance(row, dict) and str(row.get("type") or "").strip().lower() == "thread":
+                                self.issues.append(Issue(
+                                    source, ref,
+                                    f"`{hook}` holds a `thread` effect; a bargain's own hooks "
+                                    "may not seal, discharge or cut another bargain",
+                                    code="thread_effect_in_thread_hook",
+                                ))
 
         # Clock table: every clock it drives must be declared in state.yaml as
         # a clock. A clock the schema does not declare is a write the store

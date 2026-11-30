@@ -30,10 +30,13 @@ tags:
 # What can sever a thread AT ALL in this story, and what each severing costs.
 # A thread's own `can_cut_with` is intersected with these keys, so a contract
 # cannot advertise an escape route the story did not declare.
-# NOT WIRED (docs/GOVERNANCE.md): the cutting itself. `threads.cut`,
-# `cut_item` and `cut_arbitrary` (engine/game/threads.py) have no production
-# caller, so this block only filters `can_cut_with` and what the narrator is
-# told a thread is "severed only by"; nothing in play spends the knife.
+# Cutting runs through `threads.cut` (engine/game/threads.py): an authored
+# card's `{type: thread, op: cut, template: ..., using: ...}` effect (v0.27.0)
+# names the cutter, and `threads.can_cut` checks it against the thread's
+# `can_cut_with` and the rules below. No shipped card cuts a thread: D8_04's
+# `shatter_it_with_the_knife` cuts nothing, by ruling (spec §5.3).
+# NOT WIRED (docs/GOVERNANCE.md): `sovereign_word` can never cut -- it reads a
+# `rank` track this story does not declare.
 cutters:
   mirror_glass_knife:
     kind: item
@@ -55,10 +58,10 @@ cutters:
 
 # The template used when a gift is taken without asking what it costs.
 # "Gifts accepted without negotiation auto-thread Obligation" is a rule of the
-# fiction. NOT WIRED (docs/GOVERNANCE.md): it is read only by
-# `threads.accept_gift` (engine/game/threads.py), which has no production
-# caller, so taking a gift seals nothing. `obligation_gift` itself is struck
-# by the player's `bargain` verb like any other template.
+# fiction. Read by `threads.accept_gift` (engine/game/threads.py), which the
+# authored `{type: thread, op: gift, ...}` effect calls (v0.27.0): D1_05's
+# `accept_the_gift` (the collar) and `extract_a_costly_gift`'s fail-forward
+# (the ring) hand the item over and seal this template with it.
 gift_obligation:
   template: obligation_gift
 
@@ -72,10 +75,21 @@ templates:
     source: sophia
     tags: [Service]
     terms: "A gift accepted is a debt named later, by the giver, at their convenience."
+    # The narrator's `bargain` verb may strike it only once Day 1 has been
+    # dealt and the gift was not given back (v0.27.0). D1_05's beats seal it
+    # through the `thread` effect, which ignores this window; a template is
+    # struck once (`threads._struck`), so a card seal and a verb strike never
+    # double.
+    requires:
+      all:
+        - { flag: deck_played_day_01_guest }
+        - { none: [{ flag: gift_refused }] }
     can_cut_with: [mirror_glass_knife, sovereign_word]
     due_in_days: 10
     on_seal:
-      - { type: value, name: favor, delta: 6, why: "she likes being thanked" }
+      # +14 since v0.27.0 (was +6): `accept_the_gift`'s own favour +14 moved
+      # here, so taking the gift unasked pays what it paid (spec §10.4).
+      - { type: value, name: favor, delta: 14, why: "she likes being thanked" }
     on_discharge:
       - { type: value, name: favor, delta: 3 }
       - { type: value, name: autonomy, delta: 2 }
@@ -86,11 +100,12 @@ templates:
     # RENEGOTIATE IS NOT ACCEPT/REFUSE. Each of these is a DIFFERENT contract
     # with its own terms, tags and consequences -- not the same thread on
     # better numbers.
-    # NOT WIRED (docs/GOVERNANCE.md): no renegotiation in this file can be
-    # reached in play. The `bargain` verb (`strike_bargain`,
-    # engine/skills/builtin/scenes.py) seals the offer as written, and
-    # `threads.renegotiate`/`transform` have no production caller -- only
-    # scripts/simulate_decks.py calls `renegotiate`.
+    # Reached through D1_05's beats (v0.27.0): `{type: thread, op: seal,
+    # template: obligation_gift, variant: <id>}` runs `threads.renegotiate`
+    # (which honours the variant's `requires:`) and then `seal`. A variant's
+    # `on_seal` REPLACES the base's. The narrator's `bargain` verb still seals
+    # only the offer as written. NOT WIRED until v0.27.0 T4: renegotiating a
+    # LIVE thread from the contracts overlay (`threads.transform`).
     renegotiations:
 
       costly_gift:
@@ -100,12 +115,22 @@ templates:
         requires: { value: { name: autonomy, min: 50 } }
         due_in_days: 20
         on_seal:
+          # Sealed by `extract_a_costly_gift`'s on_pass: the beat's favour +12
+          # moved here (v0.27.0, spec §10.4; was favour -2). The flag clear
+          # means a named service later transformed into this is no longer the
+          # service D4_00 discharges.
           - { type: value, name: knowledge, delta: 8, why: "a named price is a law learned" }
-          - { type: value, name: favor, delta: -2, why: "she is amused and slightly stung" }
+          - { type: value, name: favor, delta: 12, why: "she is amused, and a little proud of you" }
+          - { type: flag, flag: service_named_owed, value: false }
         on_break:
           # Cheaper to break, because you both knew what it was.
           - { type: value, name: favor, delta: -6 }
 
+      # Sealed by D1_05's `renegotiate` (knowledge 25). Its thread keeps the
+      # template id `obligation_gift` (the variant is only the last entry of
+      # its `negotiated` list), so its seal writes `service_named_owed`: that
+      # flag, with a live `obligation_gift`, is what D4_00 reads to discharge
+      # it as the named service (spec §5.3, plan review C2).
       service_named:
         label: "Name the service yourself"
         terms: "One task, chosen by you, done without complaint. Then nothing."
@@ -115,6 +140,7 @@ templates:
         can_cut_with: [mirror_glass_knife, law, sovereign_word]
         on_seal:
           - { type: value, name: autonomy, delta: 4 }
+          - { type: flag, flag: service_named_owed }
         on_discharge:
           - { type: value, name: favor, delta: 8 }
           - { type: value, name: autonomy, delta: 4 }
@@ -122,12 +148,16 @@ templates:
       refuse:
         label: "Give it back"
         # `outcome: none` -- the negotiation ends in NO contract. Refusing well
-        # is a real move and it still costs and earns things.
+        # is a real move and it still costs and earns things. Reached only by
+        # D1_05's `refuse_cleanly_aftermath`, before any contract exists; never
+        # offered as a renegotiation of a live thread (ending a sealed contract
+        # is a cut). Autonomy +8 is the beat's own, moved here (v0.27.0; was
+        # autonomy +6 and favour -8, never reached): `refuse_cleanly`'s band
+        # already prices the favour.
         outcome: none
         terms: "No thread. No gift either. She watches you put it down."
         on_seal:
-          - { type: value, name: autonomy, delta: 6 }
-          - { type: value, name: favor, delta: -8 }
+          - { type: value, name: autonomy, delta: 8 }
 
   # ---------------------------------------------------------------------
   # The rival's price. The one the finale's collision table asks about.
@@ -136,6 +166,9 @@ templates:
     source: ashen_vale
     tags: [Service, Knowledge]
     terms: "One winter's errand, collected when the frost decides, not when you are ready."
+    # Sealed by D4_05's `outcome_take_the_passport` (v0.27.0); the `bargain`
+    # verb may strike it only once his route is open.
+    requires: { flag: ashen_route_open }
     can_cut_with: [law, death]
     due_in_days: 15
     on_seal:
@@ -147,7 +180,9 @@ templates:
       - { type: value, name: corruption, delta: 6 }
       - { type: value, name: favor, delta: -4 }
     renegotiations:
-      # NOT WIRED, as obligation_gift's above.
+      # No card seals this variant (`outcome_information_only` promises no
+      # thread and seals none). NOT WIRED until v0.27.0 T4: the contracts
+      # overlay's renegotiation of a live `ashen_service_owed` (docs/GOVERNANCE.md).
       intel_only:
         label: "Information, not service"
         terms: "You will listen. You will not carry."
@@ -165,6 +200,8 @@ templates:
     source: law
     tags: [Protection, Time]
     terms: "A guest under the roof is unharmed until dawn. Both directions."
+    # Sealed by P4's `enter_as_guest`, kept by D1_00 the next morning (v0.27.0).
+    requires: { flag: entry_mode_guest }
     can_cut_with: [law, death]
     due_in_days: 1
     on_seal:
@@ -172,3 +209,39 @@ templates:
     on_break:
       - { type: value, name: favor, delta: -20, why: "you broke the oldest one" }
       - { type: value, name: corruption, delta: 5 }
+
+  # ---------------------------------------------------------------------
+  # The terms spoken at the threshold (v0.27.0). Sealed by P4's
+  # `bargain_at_the_threshold`, kept by D3_00 on the morning after the third
+  # night. First values (spec §5.3), measured in v0.27.0 T10.
+  # ---------------------------------------------------------------------
+  three_nights_or_truths:
+    source: sophia
+    tags: [Time, Knowledge]
+    terms: "Three nights under her roof, or three true answers given when she asks: hers to choose which, yours to choose when."
+    requires: { flag: entry_mode_bargain }
+    can_cut_with: [law, sovereign_word]
+    due_in_days: 3
+    on_seal:
+      - { type: value, name: knowledge, delta: 3 }
+    on_discharge:
+      - { type: value, name: favor, delta: 4 }
+      - { type: value, name: autonomy, delta: 2 }
+    on_break:
+      - { type: value, name: favor, delta: -8 }
+
+  # ---------------------------------------------------------------------
+  # An ambition spoken aloud in the roots (v0.27.0). Sealed by D6_06's
+  # `feed_her_ambition`; it never falls due, so she can quote it back in the
+  # finale. First values (spec §5.3), measured in v0.27.0 T10.
+  # ---------------------------------------------------------------------
+  briar_witness:
+    source: mother_briar
+    tags: [Sovereignty, Silence]
+    terms: "What you said you wanted, kept where she can quote it back to you."
+    requires: { flag: ambition_declared }
+    can_cut_with: [law, death]
+    on_seal:
+      - { type: value, name: knowledge, delta: 2 }
+    on_break:
+      - { type: value, name: corruption, delta: 4 }

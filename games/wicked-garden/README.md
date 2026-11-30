@@ -27,12 +27,12 @@ grammar, bounds, and what was wired when).
 
 | What | Where |
 |---|---|
-| Ten authored days, `day_00_prologue` to `day_09_finale`, plus the thorn labyrinth's chamber deck: eleven decks, 136 cards | `data/scenes/` |
+| Ten authored days, `day_00_prologue` to `day_09_finale`, plus the thorn labyrinth's chamber deck: eleven decks, 139 cards | `data/scenes/` |
 | **The calendar is the chapters'**: each day follows the one before it (its played flag), and a chapter ends with a night -- the clock moves to 08:00 the next day -- after which the morning is yours, one turn of your own before the next chapter is dealt (v0.27.0; the labyrinth and the finale take no night) | `data/scenes/day_0*.yaml` (`when:`, `on_finish:`) |
 | **Time debt**: `time_debt_mortal_days`, ten mortal days charged for each one spent inside | `state.yaml` |
 | **Veiled meters**: `favor`, `autonomy`, `corruption`, `knowledge`, `desire`, `equality_seed`. The client gets a band word, never the number, and the suite enforces it | `state.yaml` |
 | Four clocks: `briar_hunger`, `ashen_pressure`, `sophia_break`, `mortal_collapse` | `data/rules/clocks.yaml` |
-| Threads: the bargains, which are this story's currency | `data/rules/threads.yaml` |
+| Threads: the bargains, which are this story's currency. Each is sealed by the card that strikes it (the gift and its three renegotiations on Day 1, hospitality and the three nights at the Gate, the winter service, the witness in the roots), and the three that fall due inside a run are kept by a card on the morning they come due (v0.27.0) | `data/rules/threads.yaml` |
 | 23 endings in six classes (E1–E6), each with its epilogue; the finale locks what the player earned and plays its Speak · Act · Seal beats | `data/rules/endings.yaml`, `data/epilogues/` |
 | Fourteen places (13 real, plus the `unknown` sentinel) in a demiplane whose door in is one-way; going home is an ending, not a road | `data/world/locations.yaml` |
 | Eight scheduled people (Sophia is not one of them), seven factions, rumours in three awareness tiers | `data/world/` |

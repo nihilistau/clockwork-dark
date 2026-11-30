@@ -411,7 +411,8 @@ def test_offer_writes_nothing_until_it_is_sealed(garden: GameState) -> None:
 
     threads.seal(garden, proposal)
     assert len(threads.active(garden)) == 1
-    assert garden.meters["favor"] == 21
+    # 15 + 14: obligation_gift's on_seal favour rose from +6 to +14 at v0.27.0 T3 (spec §10.4).
+    assert garden.meters["favor"] == 29
 
 
 def test_terms_offer_the_renegotiations_before_the_seal(garden: GameState) -> None:
@@ -459,8 +460,10 @@ def test_renegotiating_into_no_contract_is_a_real_outcome(garden: GameState) -> 
     assert result["ok"] is False
     assert result["outcome"] == threads.OUTCOME_NONE
     assert garden.threads == []
-    assert garden.meters["autonomy"] == 76
-    assert garden.meters["favor"] == 7
+    # 70 + 8, favour untouched: refuse's on_seal became autonomy +8 at v0.27.0 T3 (was +6 and
+    # favour -8; spec §10.4: refuse_cleanly's band already prices the favour).
+    assert garden.meters["autonomy"] == 78
+    assert garden.meters.get("favor", 15) == 15
 
 
 def test_renegotiation_can_be_gated_and_is_refused_not_granted(

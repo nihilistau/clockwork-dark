@@ -49,6 +49,31 @@ cards:
   # SPINE
   # =====================================================================
 
+  - id: D4_00_the_service_rendered
+    # RUNTIME (v0.27.0, spec §5.3): discharges the named service. A thread
+    # renegotiated into `service_named` keeps the template id
+    # `obligation_gift`, so the gate reads the flag that variant's seal wrote
+    # (`service_named_owed`, cleared if it became `costly_gift`) plus a live
+    # `obligation_gift`, and the discharge names the base template. Without
+    # them the gate fails and the card resolves quietly.
+    required: true
+    tags: [sequence, gm]
+    title: "One Task, Chosen by You"
+    text: >-
+      INTENT: the service the player named on the first day, done this morning in front of the
+      court: the wine served, or the guest oath recited, without complaint. One task, and then
+      nothing. She accepts it as paid and looks faintly cheated that it was so clean.
+    beats:
+      - id: the_task_is_done
+        gate:
+          when:
+            all:
+              - { flag: service_named_owed }
+              - { thread: { template: obligation_gift, status: active } }
+          on_pass:
+            effects:
+              - { type: thread, op: discharge, template: obligation_gift }
+
   - id: D4_01_frost_on_roses
     required: true
     tags: [menu, gm]
@@ -290,15 +315,13 @@ cards:
     required: true
     tags: [menu, setpiece, gm]
     title: "The Honest Cold Bargain"
-    # RUNTIME (moved out of the text in v0.17.0, AGENTS.md rule 1): no card
-    # effect here touches a thread; the beats set flags and values. What IS
-    # wired: `ashen_service_owed` (threads.yaml, no `requires`) is struck as
-    # written by the player's `bargain` verb on any turn no card holds,
-    # settled by `discharge`, and broken when it falls due -- the finale's
-    # collision table asks what is still live. NOT WIRED (docs/GOVERNANCE.md):
-    # its `intel_only` renegotiation (`strike_bargain` seals only the offer as
-    # written; `threads.renegotiate` has no production caller), and cutting it
-    # with `law` or `death` (no production caller of `threads.cut`).
+    # RUNTIME (v0.27.0, spec §5.3): `outcome_take_the_passport` seals
+    # `ashen_service_owed` through the `thread` effect (its on_seal pays the
+    # knowledge); the finale's collision table asks what is still live. The
+    # narrator's `bargain` verb may strike it only once `ashen_route_open`.
+    # `outcome_information_only` seals nothing, as its text promises. NOT
+    # WIRED until v0.27.0 T4 (docs/GOVERNANCE.md): the `intel_only`
+    # renegotiation and cutting it with `law`, from the contracts overlay.
     text: >-
       INTENT: a contract in silver ink. What he offers -- a passport toward a
       gate that does not need her blessing, and intelligence she has no reason
@@ -362,10 +385,11 @@ cards:
         gate:
           on_pass:
             effects:
+              # The knowledge rides `ashen_service_owed`'s on_seal (v0.27.0).
               - { type: flag, flag: ashen_bargain_d4 }
               - { type: item, item_id: ashen_passport, name: "Ashen Passport" }
               - { type: value, name: ashen_route, delta: 1, why: "bargained with winter" }
-              - { type: value, name: knowledge, delta: 8 }
+              - { type: thread, op: seal, template: ashen_service_owed }
 
       - id: outcome_information_only
         text: >-

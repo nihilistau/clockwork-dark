@@ -322,13 +322,10 @@ cards:
     required: true
     tags: [menu, setpiece, gm]
     title: "Choose What You Will Feed Me"
-    # RUNTIME (moved out of the text in v0.17.0, AGENTS.md rule 1): the beats
-    # set flags and values; no card effect touches a thread. NOT WIRED
-    # (docs/GOVERNANCE.md): the `briar_witness` thread meant to record an
-    # Ambition spoken aloud, so she can quote it back in the finale. It is
-    # not declared in threads.yaml -- it is named only in
-    # data/canon/state-dictionary.json -- so the `bargain` verb cannot offer
-    # it and nothing else seals it.
+    # RUNTIME (v0.27.0, spec §5.3): `feed_her_ambition` seals `briar_witness`
+    # (threads.yaml) through the `thread` effect, recording the Ambition
+    # spoken aloud so she can quote it back in the finale; it never falls
+    # due. The other beats set flags and values.
     text: >-
       INTENT: the bargain-lite. Not a contract -- an arrangement, offered the
       way a landlord offers terms. Desire, fear, ambition, or nothing.
@@ -366,6 +363,7 @@ cards:
               - { type: flag, flag: ambition_declared }
               - { type: value, name: knowledge, delta: 4 }
               - { type: value, name: briar_hunger, delta: 1 }
+              - { type: thread, op: seal, template: briar_witness }
 
       - id: refuse_to_feed_her
         text: >-

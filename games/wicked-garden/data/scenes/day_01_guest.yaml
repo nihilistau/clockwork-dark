@@ -10,11 +10,12 @@
 # court real enough that refusing in front of it costs something.
 #
 # THE GIFT'S CONTRACT IS A THREAD, NOT A FLAG. `data/rules/threads.yaml`
-# declares `obligation_gift`; the player's `bargain` verb strikes it as
-# written, `discharge` settles it, and it breaks when it falls due. The beats
-# here set the flags the rest of the game reads. Its three renegotiations
-# (costly_gift, service_named, refuse) and any cutting of it are NOT WIRED --
-# see D1_05 and docs/GOVERNANCE.md.
+# declares `obligation_gift`; D1_05's beats seal it (v0.27.0, the `thread`
+# effect): taking a gift unasked is the auto-thread, and the three
+# renegotiations (costly_gift, service_named, refuse) are each sealed by the
+# beat that argues for them. `discharge` settles it and it breaks when it
+# falls due. The beats also set the flags the rest of the game reads.
+# D1_00 opens the day by keeping last night's `hospitality_dawn`.
 #
 # The night-1 heat variant is a marked hook, not written.
 #
@@ -43,6 +44,24 @@ cards:
   # =====================================================================
   # SPINE
   # =====================================================================
+
+  - id: D1_00_dawn_keeps_its_word
+    # RUNTIME (v0.27.0, spec §5.3): discharges `hospitality_dawn` when it is
+    # live (P4's `enter_as_guest` sealed it last night). Without that thread
+    # the gate fails and the card resolves quietly.
+    required: true
+    tags: [sequence, gm]
+    title: "The Roof Kept Its Word"
+    text: >-
+      INTENT: dawn, and the oldest law in the house kept in both directions. A guest who slept
+      under her roof wakes unharmed, and the debt of hospitality is settled by the waking.
+    beats:
+      - id: the_roof_kept_its_word
+        gate:
+          when: { thread: { template: hospitality_dawn, status: active } }
+          on_pass:
+            effects:
+              - { type: thread, op: discharge, template: hospitality_dawn }
 
   - id: D1_01_waking
     required: true
@@ -217,18 +236,16 @@ cards:
     required: true
     tags: [menu, setpiece, sophia]
     title: "The Gift of Soft Thorns"
-    # RUNTIME (moved out of the text in v0.17.0, AGENTS.md rule 1): no card
-    # effect here touches a thread. What IS wired: `obligation_gift` in
-    # threads.yaml has no `requires`, so the player's `bargain` verb
-    # (engine/skills/builtin/scenes.py `strike_bargain`) strikes it as written
-    # on any turn no card holds, `discharge` settles it, and it breaks when it
-    # falls due (`threads.expire_due`, from engine/game/clock.py).
-    # NOT WIRED (docs/GOVERNANCE.md): its `costly_gift`, `service_named` and
-    # `refuse` renegotiations -- `strike_bargain` seals only the offer as
-    # written, and `threads.renegotiate`/`transform` have no production
-    # caller -- and the gift_obligation auto-thread, which runs through
-    # `threads.accept_gift`, also with no caller. Accepting the collar below
-    # sets flags and values; it seals no thread.
+    # RUNTIME (v0.27.0, spec §5.3): each beat that settles the gift keeps a
+    # bargain through the `thread` effect. `accept_the_gift` hands over the
+    # collar and seals the gift_obligation auto-thread (`obligation_gift`);
+    # `extract_a_costly_gift` seals the `costly_gift` renegotiation, or on its
+    # fail-forward hands over the thorn ring with the auto-thread;
+    # `renegotiate` seals `service_named` (knowledge 25, refused in the
+    # receipt otherwise); `refuse_cleanly_aftermath` seals `refuse`, which is
+    # no contract at all. A template is struck once a run, and the narrator's
+    # `bargain` verb may strike `obligation_gift` only after this day is dealt
+    # and while the gift was not given back.
     text: >-
       INTENT: THE setpiece. A collar of soft thorns, offered in public, framed
       as protection and priced as ownership. Terms shown plainly -- protection
@@ -249,9 +266,10 @@ cards:
         gate:
           on_pass:
             effects:
+              # The favour +14 rides `obligation_gift`'s on_seal (v0.27.0).
               - { type: flag, flag: gift_accepted }
               - { type: flag, flag: sophia_mark_social }
-              - { type: value, name: favor, delta: 14 }
+              - { type: thread, op: gift, item_id: collar_soft_thorns, name: "Collar of Soft Thorns", from: sophia }
               - { type: value, name: autonomy, delta: -10 }
 
       - id: refuse_cleanly
@@ -276,18 +294,17 @@ cards:
           when: { none: [{ flag: gift_accepted }] }
           on_pass:
             effects:
+              # The autonomy +8 rides the `refuse` variant's on_seal (v0.27.0).
               - { type: flag, flag: gift_refused }
-              - { type: value, name: autonomy, delta: 8 }
               - { type: value, name: knowledge, delta: 3 }
+              - { type: thread, op: seal, template: obligation_gift, variant: refuse }
 
       - id: renegotiate
-        # RUNTIME (moved out of the text in v0.17.0, AGENTS.md rule 1): this
-        # beat sets a flag and a value, nothing more. NOT WIRED
-        # (docs/GOVERNANCE.md): sealing the counter the player argued for as
-        # its own contract. threads.yaml writes these as `obligation_gift`'s
-        # renegotiations, but the `bargain` verb seals only the offer as
-        # written (`strike_bargain`, engine/skills/builtin/scenes.py) and
-        # `threads.renegotiate` has no production caller.
+        # RUNTIME (v0.27.0): seals `obligation_gift` renegotiated into
+        # `service_named` (knowledge 25, counted after this beat's +5; refused
+        # in the receipt, which reaches the prose, when not met). The variant's
+        # on_seal writes `service_named_owed`, which Day 4's D4_00 reads to
+        # discharge the service; unkept, it breaks at the roll into day 9.
         text: >-
           Three real counters, each a DIFFERENT contract rather than the same
           one on better numbers: protection without the ownership scent (she
@@ -297,6 +314,7 @@ cards:
             effects:
               - { type: flag, flag: gift_renegotiated }
               - { type: value, name: knowledge, delta: 5 }
+              - { type: thread, op: seal, template: obligation_gift, variant: service_named }
 
       - id: extract_a_costly_gift
         text: >-
@@ -307,19 +325,23 @@ cards:
           when: { value: { name: autonomy, min: 50 } }
           on_pass:
             effects:
+              # The favour +12 rides `costly_gift`'s on_seal (v0.27.0).
               - { type: flag, flag: extracted_costly_gift }
               - { type: item, item_id: kiss_petal, name: "Kiss-Stained Petal" }
-              - { type: value, name: favor, delta: 12 }
+              - { type: thread, op: seal, template: obligation_gift, variant: costly_gift }
               - { type: value, name: desire, delta: 8 }
           on_fail:
             # FAIL FORWARD. Asking from a low place is a different scene, not a
             # blocked one: she hears the ask and gives the ordinary gift anyway.
+            # The ring taken unpriced is the auto-thread (v0.27.0): the gift
+            # grants it and `obligation_gift`'s on_seal pays favour +14, so the
+            # favour -8 here keeps the branch's net at the +6 it paid.
             text: "You ask for a price she can feel. She hears where it came from, and is gentle about it, which is worse."
             effects:
               - { type: flag, flag: gift_renegotiated }
-              - { type: item, item_id: thorn_ring, name: "Thorn Ring" }
-              - { type: value, name: favor, delta: 6 }
+              - { type: thread, op: gift, item_id: thorn_ring, name: "Thorn Ring", from: sophia }
               - { type: value, name: autonomy, delta: -4 }
+              - { type: value, name: favor, delta: -8 }
 
       - id: ask_about_the_last_one
         text: >-

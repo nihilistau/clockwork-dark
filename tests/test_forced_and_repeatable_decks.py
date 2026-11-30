@@ -541,7 +541,10 @@ SHIPPED_WALKS = [
         # once. (Until T2 it was dealt twice: F5b's forced card came due after
         # the scheduled deal and was re-dealt as a one-card hand.) Day 8's and
         # day 9's deals now write `scene_played_` for the four clock cards.
-        "ba31396366c393e7052491e6119d9f6eb878118c0bb3340ee46741a5bcce6294",
+        # RE-RECORDED at v0.27.0 T3: three discharge cards open days 1, 3 and 4
+        # (`D1_00_dawn_keeps_its_word`, `D3_00_three_nights_kept`,
+        # `D4_00_the_service_rendered`). The deck sequence is unchanged.
+        "3da6a0fa5874bce18245216e71b89f0e021085cf669127f119ebcf0afa05fb7b",
     ),
     (
         "the-long-con",
