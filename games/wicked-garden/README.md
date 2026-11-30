@@ -53,7 +53,7 @@ is kept from the other's secrets by the lore scopes.
 (`ui/src/stories/wicked-garden/`): Sophia's portrait, the veiled meters and
 the epilogue card, with the ending's plate above its two cards. The manifest
 declares the engine's `people`, `negotiation` and `rolls` panels (who stands
-here, the agents' argument, the roll card); a night shows one line on the stage
+here, the agents' argument, the roll card); a night shows one line under the log
 ("The Garden goes dark; ten days pass at home."); and the mirror pool names the
 ground at which an open ending is taken.
 

@@ -26,7 +26,8 @@
  * desire, time_debt_mortal_days) are the ones the design set declares. A meter
  * it does not recognise still renders, as a vine with its own label.
  */
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import Meters from "@core/parts/Meters.jsx";
 import PaintFrame from "@core/parts/PaintFrame.jsx";
@@ -66,6 +67,36 @@ function OmenToast({ state }) {
       omen={state.story.omen}
       suppressed={document.documentElement.dataset.reduceMotion === "true"}
     />
+  );
+}
+
+/**
+ * The night's line (spec 8.4), UNDER THE LOG. Core offers a plugin no log-line hook, so the plugin's Toast
+ * slot portals it into core's own `.think-area` (the grid track between the log and the choices, empty
+ * except while the model thinks): the line takes real room there, and no stage rule can hide it on a
+ * short screen. The place is looked up after mount, so a screen without one draws nothing.
+ */
+function NightLine({ night }) {
+  const [host, setHost] = useState(null);
+  useEffect(() => {
+    setHost(night ? document.querySelector(".think-area") : null);
+  }, [night]);
+  if (!night || !host) return null;
+  return createPortal(
+    <p className="night-line" role="status">
+      {NIGHT_LINE}
+    </p>,
+    host,
+  );
+}
+
+/** The Toast slot: the omen sting, and the night's line. */
+function GardenToast(props) {
+  return (
+    <>
+      <OmenToast {...props} />
+      <NightLine night={props.state.story?.night} />
+    </>
   );
 }
 
@@ -309,13 +340,6 @@ function Stage({ state }) {
           draggable="false"
         />
       )}
-      {/* The night's line (spec 8.4), on the plate's head: the stage track has no room for a row of its
-          own, so it rides the picture, and clears with the next turn. */}
-      {state.story?.night && (
-        <p className="night-line" role="status">
-          {NIGHT_LINE}
-        </p>
-      )}
     </PaintFrame>
   );
 }
@@ -393,7 +417,7 @@ export default {
    * own accessibility list says "disable pollen storms / flash omens", and a
    * full-screen flash is exactly the thing that hurts people.
    */
-  Toast: OmenToast,
+  Toast: GardenToast,
 
   /**
    * Analyst mode, and the only thing in this story that holds client state.

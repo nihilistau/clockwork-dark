@@ -809,7 +809,7 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   person's schedule. Content debt, recorded in docs/AUTHORING.md's threads paragraph.
 - Under 640px tall, with the people strip in the stage, the scene plate gives
   way to the strip entirely (HUE & CRY at 900x600 and 844x390), so the log
-  keeps three lines and the choices two rows (v0.21.0 final fix wave); The Wicked Garden's night line rides the head of that plate (v0.27.0 T12), so it gives way with it there.
+  keeps three lines and the choices two rows (v0.21.0 final fix wave).
 - At 844x390, scrolled to the choices, the roll card covers the job panel's
   chevron for its 6 s (no clicks are taken there; v0.21.0).
 - Under 900px the shelf is drawn above the log while the log comes first in

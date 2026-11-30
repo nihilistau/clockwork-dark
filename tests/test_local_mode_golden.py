@@ -2056,6 +2056,9 @@ def test_the_garden_panels_sanction_is_exact() -> None:
     for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
         changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
         assert changed == ({"ui"} if old.get("slug") == "wicked-garden" else set()), (old.get("slug"), changed)
+    assert {k: v for k, v in after.items() if k != "json"} == {k: v for k, v in before.items() if k != "json"}
+    assert {k: v for k, v in after["json"].items() if k != "games"} == {k: v for k, v in before["json"].items() if k != "games"}
+    assert len(before["json"]["games"]) == len(after["json"]["games"])
     with pytest.raises(AssertionError, match="S28 applied twice"):
         transform(transform(_recorded()[name]))
     for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):

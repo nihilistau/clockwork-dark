@@ -89,17 +89,28 @@ describe("the night line", () => {
     expect(delta.night).toEqual(NIGHT);
   });
 
-  it("is drawn under the stage in the plugin's own words, with no number", async () => {
-    const Stage = garden.Stage;
-    const state = { world: {}, sceneImage: "", story: { ...garden.initialState, night: NIGHT } };
-    await settle(<Stage state={state} />);
-    const line = view.host.querySelector(".night-line");
-    expect(line).not.toBeNull();
-    expect(line.textContent).toBe("The Garden goes dark; ten days pass at home.");
-    expect(line.textContent).not.toMatch(/\d/);
-    const quiet = { ...state, story: { ...garden.initialState, night: null } };
-    await settle(<Stage state={quiet} />);
-    expect(view.host.querySelector(".night-line")).toBeNull();
+  it("is drawn under the log (core's think area) in the plugin's own words, with no number", async () => {
+    const Toast = garden.Toast;
+    const area = document.createElement("div");
+    area.className = "think-area";
+    document.body.appendChild(area);
+    try {
+      const state = { world: {}, story: { ...garden.initialState, night: NIGHT } };
+      await settle(<Toast state={state} />);
+      const line = area.querySelector(".night-line");
+      expect(line).not.toBeNull();
+      expect(line.textContent).toBe("The Garden goes dark; ten days pass at home.");
+      expect(line.textContent).not.toMatch(/\d/);
+      // never on the stage plate, which core hides on a short screen
+      const Stage = garden.Stage;
+      await settle(<Stage state={state} />);
+      expect(view.host.querySelector(".night-line")).toBeNull();
+      const quiet = { ...state, story: { ...garden.initialState, night: null } };
+      await settle(<Toast state={quiet} />);
+      expect(area.querySelector(".night-line")).toBeNull();
+    } finally {
+      area.remove();
+    }
   });
 });
 

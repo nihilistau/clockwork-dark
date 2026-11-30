@@ -1396,20 +1396,37 @@ _GROUND_ROW = _re.compile(r'^\s*(E\d[a-e]):\s*\[\s*"([a-z_]*)"\s*,\s*"([^"]+)"\s
 _FAIL_FORWARD = "E4e"
 
 
+def _walk(node: Any) -> Iterator[Any]:
+    """Every mapping and list under ``node``, node first."""
+    yield node
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _walk(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _walk(value)
+
+
+_BACKSTOP = "the_garden_keeps_you"
+
+
 def _door_places() -> dict[str, set[str]]:
-    """Ending id -> the places of every door deck holding a beat that locks it (a deck's `at_location`)."""
+    """Ending id -> the places of every deck holding an `ending_lock` for it, found anywhere in the deck
+    (any beat, outcome or gate branch), the place read from an `at_location` anywhere in its `when`. A deck
+    that locks an ending with no place is the backstop and no other."""
     places: dict[str, set[str]] = {}
     for path in sorted((GARDEN / "data" / "scenes").glob("*.yaml")):
         deck = _read(path)
-        clauses = (deck.get("when") or {}).get("all") or []
-        at = [c["at_location"] for c in clauses if isinstance(c, dict) and "at_location" in c]
-        if not at:
+        locks = [n["ending"] for n in _walk(deck.get("cards") or []) if isinstance(n, dict) and n.get("type") == "ending_lock"]
+        if not locks:
             continue
-        for card in deck.get("cards") or []:
-            for beat in card.get("beats") or []:
-                for effect in ((beat.get("gate") or {}).get("on_pass") or {}).get("effects") or []:
-                    if effect.get("type") == "ending_lock":
-                        places.setdefault(effect["ending"], set()).add(at[0])
+        at = [n["at_location"] for n in _walk(deck.get("when") or {}) if isinstance(n, dict) and "at_location" in n]
+        if not at:
+            assert deck.get("id", path.stem) == _BACKSTOP, f"{path.name} locks an ending and is dealt at no place"
+            continue
+        assert len(set(at)) == 1, f"{path.name} names more than one place: {at}"
+        for ending in locks:
+            places.setdefault(ending, set()).add(at[0])
     return places
 
 
@@ -1440,3 +1457,45 @@ def _locations() -> list[dict[str, Any]]:
 def test_the_manifest_declares_the_three_panels() -> None:
     manifest = _read(GARDEN / "game.yaml")
     assert manifest["ui"] == {"plugin": "wicked-garden", "panels": ["people", "negotiation", "rolls"]}
+
+
+def test_a_chapters_last_card_turn_carries_its_night_in_the_payload_and_deals_nothing() -> None:
+    """v0.27.0 T12 fix round 1 (M1): through ``run_turn`` with a stub narrator, the turn that answers a
+    chapter's last card emits ``tool_receipts`` holding the card receipt's ``night`` (what the client reads),
+    the clock has moved to the morning, and no new hand is dealt on that turn (spec 6.1)."""
+    import json
+
+    from engine.content import director
+    from engine.game.clock import set_clock
+    from engine.games import registry
+    from engine.scenes.default_state import SessionStore, run_turn
+
+    registry.activate("wicked-garden")
+    try:
+        llm = lambda _m: json.dumps({"narration": "The hour closes over it.", "choices": [{"id": "a", "text": "Wait"}]})  # noqa: E731
+        session = SessionStore().create(seed=7, llm_fn=llm)
+        state = session.engine.state
+        for deck_id in _CHAPTERS[: _CHAPTERS.index("day_03_heat") + 1]:
+            effects.apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}", "value": True})
+        set_clock(state, day=4, hour=9)
+        run_turn(session, "The player waits")                       # the turn that deals day_04_ashen
+        assert director.active(state) and state.scene["deck_id"] == "day_04_ashen"
+        night = None
+        for _ in range(40):
+            card = director.current_card(state)
+            assert card is not None
+            offered = [row["id"] for row in director.options(state)]
+            payload = run_turn(session, "The player chooses", intent={"action": "card", "target": offered[0] if offered else "resolve"})
+            receipts = [r for r in payload["tool_receipts"] if r.get("skill") == "resolve_scene_card"]
+            found = [r["result"]["night"] for r in receipts if isinstance(r.get("result"), dict) and r["result"].get("night")]
+            if found:
+                night = found[0]
+                break
+            assert director.active(state), "the hand ended without a night"
+        assert night is not None, "no card turn carried a night"
+        assert set(night) >= {"from_day", "to_day", "hours"} and night["to_day"] == night["from_day"] + 1
+        assert state.world_hour == 8 and state.world_day == night["to_day"]
+        assert not director.active(state), "a new hand was dealt on the night's own turn"
+        assert state.scene == {} or not state.scene.get("card_ids")
+    finally:
+        registry.deactivate()

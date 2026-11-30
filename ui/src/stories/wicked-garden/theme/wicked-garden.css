@@ -1201,17 +1201,11 @@
 }
 
 /* ---------- v0.27.0 T12: the night, the plate and the ground ----------
-   The night's line rides the head of the stage plate (the place's name keeps its foot) (the stage track has no
-   row of its own to give it), over a soil wash so it reads on any picture; it
-   is a status line, so it never takes a click. */
+   The night's line sits in core's think area, under the log (portalled by
+   the plugin's Toast); it is a status line and takes no click. */
 .night-line {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  z-index: 3;
   margin: 0;
   padding: var(--space-1) var(--space-3);
-  background: linear-gradient(180deg, var(--wg-glass), transparent);
   color: var(--wg-gold-soft);
   font-family: var(--font-narration);
   font-style: italic;
