@@ -18,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-11-30
+
 ### Changed
 
 - The no-session map no longer names `the_undercroft`, `rooftop_road` or `old_bell_tower`, nor any road to them (v0.26.0 T9, S26).

@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-11-30
+
+The story's manifest `version` does not move in this release: its content change is one narrator-offered flag withdrawn (`naming_the_wound.yaml`; no path or save changes meaning) and counterfactual templates read only by the opt-in epilogue block, and a bump would move the launcher fixtures for no player-visible content.
+
 ### Changed
 
 - The no-session map no longer names `the_works` and `the_join` (v0.26.0 T9, S26): a player who has found neither never sees them, nor the road to either, before a run has a session.

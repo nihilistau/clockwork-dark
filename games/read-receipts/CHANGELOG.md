@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-11-30
+
 ### Changed
 
 - `data/social/relationships.yaml`'s header: `negations` cancels a claim when "a word in the claim's own clause" says so (v0.26.0 item 1; the engine's scanner, root CHANGELOG), not "a word among the three before" it. No value changed.
