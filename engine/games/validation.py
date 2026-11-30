@@ -85,8 +85,11 @@ ENGINE_EVIL_PHASES = frozenset({"dormant", "stirring", "spreading", "consuming"}
 #: that meets one must not report it as unresolvable. ``deck_played_<deck id>``
 #: is the director's own spent-deck flag (``director.PLAYED_FLAG_PREFIX``,
 #: written on every deal): since v0.27.0 a chapter may wait for the one before
-#: it with ``when: {flag: deck_played_<previous>}``.
-ENGINE_FLAG_PREFIXES: tuple[str, ...] = ("deck_drawn_", "ending_closed_", "deck_played_")
+#: it with ``when: {flag: deck_played_<previous>}``. A READ of one is held to a
+#: deck the story ships (``check_decks_and_structures``), so a misspelt chapter
+#: gate is an error, not an exemption.
+PLAYED_FLAG_PREFIX = "deck_played_"
+ENGINE_FLAG_PREFIXES: tuple[str, ...] = ("deck_drawn_", "ending_closed_", PLAYED_FLAG_PREFIX)
 
 #: Flags the ENGINE reads, by prefix: content writes them and nothing in
 #: content need gate on them, so a write-only one is not dead weight.
@@ -1542,8 +1545,22 @@ class StoryValidator:
         # `magpies_hoard_complete`, read by The Legend. Writers only, too.
         written |= self._collection_flags_written()
 
+        # A deck's played flag is the director's to write, but only for a deck
+        # that exists: a gate on `deck_played_<id>` naming no deck in
+        # `paths.decks` never opens (v0.27.0 T1 fix round 1), so the prefix
+        # exempts only the ids the story ships (`load_deck` reads by filename).
+        deck_files = {path.stem for path in _yaml_files(self._dir("decks"))}
         for source, doc in docs.items():
             for flag in sorted(flags_read(doc)):
+                if flag.startswith(PLAYED_FLAG_PREFIX) and flag not in canon and flag not in written:
+                    deck_id = flag[len(PLAYED_FLAG_PREFIX):]
+                    if deck_id not in deck_files:
+                        self.issues.append(Issue(
+                            source, flag,
+                            f"names no deck in paths.decks ({deck_id!r}); this gate can never open",
+                            code="deck_played_unknown",
+                        ))
+                    continue
                 if flag in canon or flag in written or engine_owned_flag(flag):
                     continue
                 self._add(

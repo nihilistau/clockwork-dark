@@ -778,7 +778,12 @@ What cuts across:
   ends with `on_finish: { advance_to_hour: 8 }` (all but the labyrinth, until
   it is split, and the finale), and the next chapter waits for the previous
   one's played flag (`when: { flag: deck_played_day_00_prologue }`), not for
-  a day number, so the calendar is the chapters' own.
+  a day number, so the calendar is the chapters' own. A gate on
+  `deck_played_<id>` must name a deck the story ships: a misspelt id is an
+  error (`deck_played_unknown`), since that gate would never open. The night
+  is one `advance_time` call and its receipt carries no `death`: in a story
+  with survival, hp lost to the night's hunger is that hour's death, not the
+  card's (the Garden keeps no hunger; no other story declares `on_finish`).
 - **The morning after a night is the player's.** The turn whose card receipt
   carries a `night` deals no further deck (`director.ensure_scene(...,
   deal=False)`, passed by `run_turn` from that turn's own receipts), so the

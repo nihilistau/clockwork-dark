@@ -270,7 +270,9 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   cannot pass; `scripts/simulate.py --game wicked-garden` exits 2), and
   `scripts/simulate_garden.py` measures it from T10. The walker's last
   measurement (2026-09-26): 7 of 23 endings never reached in 1000 runs (E2b,
-  E2c, E3a, E3b, E3c, E4d, E5a), every card dealt.
+  E2c, E3a, E3b, E3c, E4d, E5a), every card dealt. `scripts/simulate_decks.py
+  --game wicked-garden` run directly is not refused: it walks the prologue and
+  stops with no warning (`deck.draw` writes no played flag). Left to T10.
 - The Garden's bargains work only as written: `bargain` strikes, `discharge`
   settles, falling due breaks. Its renegotiations, the knife's cut, the gift
   auto-thread (`accept_gift`) and two undeclared templates (`briar_witness`,

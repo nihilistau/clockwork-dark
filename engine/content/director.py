@@ -827,8 +827,9 @@ def resolve(
         end(state)
 
     # THE NIGHT (v0.27.0 E1). Only for a hand that finished on its own: a death or a card that
-    # played an ending closed it, and the story is over or the scene was cut.
-    ended_story = story_open and endings_module.module_ran(state) != endings_module.NONE_ID
+    # played an ending closed it, and the story is over or the scene was cut. ANY ending played
+    # takes no night, a run locked before this card included (T1 fix round 1).
+    ended_story = endings_module.module_ran(state) != endings_module.NONE_ID
     night = _night(state, deck_id) if finished and death is None and not ended_story else None
 
     receipt: dict[str, Any] = {
