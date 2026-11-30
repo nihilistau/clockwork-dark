@@ -53,6 +53,8 @@ const NO_TEASE = {
   silhouette: "An outline, and nothing behind it that you can reach from here.",
 };
 
+const WAITING = "Waiting for the turn to finish.";
+
 export default function GalleryOverlay({ state, sessionId, busy, onAct, onClose }) {
   const { offer } = useOverlayIntents(sessionId, overlayTurnKey(state));
   const finale = state?.world?.endings || {};
@@ -65,6 +67,10 @@ export default function GalleryOverlay({ state, sessionId, busy, onAct, onClose 
   const listed = offer?.actions?.swear || [];
   const sworn = finale.intent && finale.intent !== "none" ? finale.intent : "";
   const oathOpen = listed.length > 0;
+  // `NONE` (core's hook, before the first answer) has no verbs at all; every real answer carries all of them.
+  const loaded = Object.keys(offer?.actions || {}).length > 0;
+  // No reason is given for a pair the list has not answered yet, or while a turn runs: a false one is worse.
+  const waiting = busy || !loaded;
 
   const endings = rows.map((row) => {
     const swearable = Boolean(offerRow(offer, "swear", row.id)) && !finale.settled && !busy;
@@ -72,6 +78,8 @@ export default function GalleryOverlay({ state, sessionId, busy, onAct, onClose 
     if (!swearable) {
       if (finale.settled) swearWhy = "";
       else if (row.id === sworn) swearWhy = "Already sworn.";
+      else if (waiting) swearWhy = WAITING;
+      else if (!oathOpen && !sworn && finale.forced) swearWhy = "Nothing can be sworn toward now.";
       else if (!oathOpen && !sworn) swearWhy = "The water will not take an oath yet.";
       else swearWhy = row.lock_reason ? "" : "Not on offer now.";
     }
@@ -129,7 +137,7 @@ export default function GalleryOverlay({ state, sessionId, busy, onAct, onClose 
             // move the expensive one.
             onLook={undefined}
           />
-          {!oathOpen && !sworn && !finale.settled && (
+          {loaded && !busy && !oathOpen && !sworn && !finale.settled && !finale.forced && (
             <p className="gallery__forced">
               Looking costs nothing, but the water will not take an oath yet.
             </p>

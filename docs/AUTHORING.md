@@ -371,8 +371,8 @@ does not list, but do not let it be pressed, and say why where you can. The
 flagship's barter, pack, recipes and notice board are the worked example
 (`ui/src/stories/clockwork-dark/`, `parts/ActionButton.jsx`). A string still
 declares no intent, so an overlay that sends words moves nothing in the save
-(NEON CITY's paper and The Wicked Garden's contracts overlay still do: a
-docs/GOVERNANCE.md NOT WIRED row). Since v0.25.0 a plugin may also export
+(NEON CITY's paper still does: a docs/GOVERNANCE.md NOT WIRED row; The
+Wicked Garden's contracts and mirror overlays press intents since v0.27.0 T11). Since v0.25.0 a plugin may also export
 `EndingArt({ending})`, which core's ending screen draws for the
 `gallery_unlock` block in place of its "Added to the gallery" line (the
 flagship's draws the ending's `gallery` plate).

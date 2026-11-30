@@ -29,7 +29,9 @@ import ContractScroll from "./ContractScroll.jsx";
 import { WaxSealButton } from "./Buttons.jsx";
 
 /** The engine's refusal while a card, an encounter, a set-piece or a job owns the turn (`OVERLAY_SCENE_REFUSAL`). */
-const HELD = "That will have to wait: what is in front of you comes first.";
+export const HELD = "That will have to wait: what is in front of you comes first.";
+/** Shown in place of a reason while a turn runs or the list has not answered: no guess at why. */
+const WAITING = "Waiting for the turn to finish.";
 
 /**
  * What each declared cutter is, in words.
@@ -105,7 +107,8 @@ const DEAD_WHY = {
 /** The moves a scroll draws for one thread, each live only when the server lists the pair. */
 function movesFor(thread, offer, busy) {
   const held = Boolean(offer?.scene_owns_turn) || busy;
-  const why = (kind) => (offer?.scene_owns_turn ? HELD : DEAD_WHY[kind]);
+  const loaded = Object.keys(offer?.actions || {}).length > 0;
+  const why = (kind) => (offer?.scene_owns_turn ? HELD : busy || !loaded ? WAITING : DEAD_WHY[kind]);
   const moves = [];
 
   const settle = offerRow(offer, "discharge", thread.id);

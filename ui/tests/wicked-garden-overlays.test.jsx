@@ -204,3 +204,38 @@ describe("the mirror pool", () => {
     expect(onAct).not.toHaveBeenCalled();
   });
 });
+
+describe("no false reason while waiting", () => {
+  it("gives a listed Settle a neutral reason, not a dead one, while a turn runs", async () => {
+    serve();
+    await settle(<ContractsOverlay {...props(vi.fn(), { threads: THREADS }, { busy: true })} />);
+    const text = view.host.textContent;
+    expect(text).toContain("Waiting for the turn to finish.");
+    expect(text).not.toContain("falls due at its own moment");
+    expect(text).not.toContain("you lack what cutting it would take");
+  });
+
+  it("gives no dead reason before the first answer", async () => {
+    globalThis.fetch = vi.fn(() => new Promise(() => {}));
+    await settle(<ContractsOverlay {...props(vi.fn(), { threads: THREADS })} />);
+    expect(view.host.textContent).not.toContain("falls due at its own moment");
+    expect(view.host.textContent).toContain("Waiting for the turn to finish.");
+  });
+
+  it("the mirror says nothing false while a turn runs or before the answer", async () => {
+    serve();
+    await settle(<GalleryOverlay {...props(vi.fn(), { endings: ENDINGS }, { busy: true })} />);
+    click(button(view.host, /E3a/));
+    expect(view.host.textContent).not.toContain("will not take an oath yet");
+    expect(view.host.textContent).toContain("Waiting for the turn to finish.");
+  });
+
+  it("when only the fail-forward is eligible the oath line is not the reason", async () => {
+    serve({ scene_owns_turn: false, actions: { swear: [] } });
+    const world = { endings: { ...ENDINGS, forced: true } };
+    await settle(<GalleryOverlay {...props(vi.fn(), world)} />);
+    click(button(view.host, /E3a/));
+    expect(view.host.textContent).not.toContain("will not take an oath yet");
+    expect(view.host.textContent).toContain("Nothing can be sworn toward now.");
+  });
+});

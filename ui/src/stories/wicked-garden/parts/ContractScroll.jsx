@@ -8,8 +8,9 @@
  * ----------------------------------------------
  * The scroll draws what the story says a thread can do (`terms`, the severances it admits), and the
  * CALLER says which of those the server lists right now (`GET /api/intents/overlay`). A move the server
- * does not list is drawn and not pressable, with its reason beside it; a press reaches the caller as one
- * `{kind, target, label}` and never as a sentence. "Accept" is gone: keeping a contract is not an action.
+ * does not list is drawn and not pressable, with its reason beside it; a press reaches the caller as
+ * the move object (its `act` is the `{action, target, label}` to press) and never as a sentence.
+ * "Accept" is gone: keeping a contract is not an action.
  *
  *   Settle       `discharge`    pay the bargain's term, when its own moment has come
  *   Renegotiate  `renegotiate`  one button per variant the server lists: a DIFFERENT contract
