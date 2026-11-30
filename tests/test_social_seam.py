@@ -10,6 +10,7 @@ one v0.21.1 built (recorded before T1 changed any engine file).
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,10 @@ SIX = ["clockwork-dark", "wicked-garden", "neon-city", "the-long-con", "dev-stor
 
 ROOT = Path(__file__).resolve().parents[1]
 PAYLOADS = Path(__file__).parent / "fixtures" / "social_seam_payloads_v0211.json"
+#: The Wicked Garden's own recording (v0.27.0 T9): the story under change, so its payload is
+#: recorded from the branch under CLOCKWORK_GARDEN_RECORD=1, not held to v0.21.1's.
+GARDEN_PAYLOAD = Path(__file__).parent / "fixtures" / "social_seam_payload_wicked_garden_v0270.json"
+GARDEN_RECORD = os.environ.get("CLOCKWORK_GARDEN_RECORD") == "1"
 
 #: The one submodule every story imports: data-only names, read by effects.py (Plan decision 2).
 ALWAYS = {"engine.social.kinds"}
@@ -101,11 +106,28 @@ def _sanctioned(slug: str, payload: str) -> str:
     return json.dumps(body, sort_keys=True)
 
 
+def test_the_gardens_payload_is_recorded_or_made_now() -> None:
+    """Under CLOCKWORK_GARDEN_RECORD=1 (v0.27.0 T9, from the branch) this WRITES the Garden's
+    recording; otherwise it holds that the recording exists."""
+    if GARDEN_RECORD:
+        recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
+        GARDEN_PAYLOAD.write_text(json.dumps(
+            {"volatile": recorded["volatile"],
+             "payload": _payload("wicked-garden", tuple(recorded["volatile"]))}, indent=1) + "\n",
+            encoding="utf-8")
+    assert GARDEN_PAYLOAD.is_file()
+
+
 @pytest.mark.parametrize("slug", SIX)
 def test_the_payload_is_byte_identical_to_v0211(slug: str) -> None:
-    if slug == "wicked-garden":
-        pytest.skip("re-recorded at v0.27.0 T9: the gallery's clause ids, lock reasons and teases (T6)")
+    """Re-recorded at v0.27.0 T9: the story under change (teases, threads, doors); the five others
+    stay v0.21.1's. The Wicked Garden (its gallery's clause ids, lock reasons and teases from T6,
+    its threads block from T3) compares against its own recording, GARDEN_PAYLOAD."""
     recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
+    if slug == "wicked-garden":
+        garden = json.loads(GARDEN_PAYLOAD.read_text(encoding="utf-8"))
+        assert _payload(slug, tuple(garden["volatile"])) == garden["payload"]
+        return
     assert _payload(slug, tuple(recorded["volatile"])) == _sanctioned(slug, recorded["payloads"][slug])
 
 

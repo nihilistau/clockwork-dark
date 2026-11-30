@@ -281,6 +281,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   true`; `intel_only`, the knife and `law` are reachable), though the client
   does not press them until the Garden's UI task; `sovereign_word` never cuts
   (it reads an undeclared `rank` track; docs/GOVERNANCE.md).
+- The Wicked Garden's gate clauses that no card-only walk can leave alone unmet at their door
+  (v0.27.0 T9; `tests/garden_doors.py` `UNWALKABLE`, held in `tests/test_finales.py`'s
+  `UNFAILABLE`, each with its reason): E1a-E1d's `e1_knowledge` (the walk that skips every teaching
+  beat reached knowledge 55-76 over seeds 1-20; the lever is spec §10.3's knowledge rewards, T10),
+  and E3b's and E3c's `not_forsworn` (an oath to E1a cannot coexist with E3b's gate; after one
+  sworn at autonomy 55 E3c's 25 is out of reach). E2's `e2_no_collar` cannot fail at all: no thread
+  template in `threads.yaml` is tagged `Body`. Every one of the 23 endings is reached card-only.
 - `mortal_threshold`, the Garden's entry location, has no plate on purpose (it
   hosts the ten-card prologue), so a new player sees no scene art until the
   prologue ends.

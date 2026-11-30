@@ -35,6 +35,7 @@ from engine.persistence import reset_save_store
 
 from endings_driver import Door, EndingDoor, drive
 from tests import clockwork_doors as cd
+from tests import garden_doors as gd
 # The measured standing A Lantern gates on, pinned to endings.yaml by
 # test_hue_and_cry.py::test_a_lanterns_standing_is_the_measured_one.
 from test_hue_and_cry import LANTERN_STANDING
@@ -278,27 +279,6 @@ def _at_the_desk_unnamed_with_the_lamps(state) -> None:
 
 def _at_the_desk_short_of_the_lamps(state) -> None:
     _at_the_desk_with_the_lamps(state, standing=LANTERN_STANDING - 1)
-
-
-def _mara_at_the_gate(state) -> None:
-    """The Garden's E6e at its door (v0.27.0 T6): Mara's pact made, the chapters
-    played through the finale, the player at the Gate of Briars and the clock
-    walked into day 10, where the declared presence event holds Mara there.
-
-    The chapters' played flags are written through `apply_effect` -- a bridge
-    until v0.27.0 T9's card-only walks."""
-    from engine.game.effects import apply_effect
-    from engine.game.quests import evaluate_condition
-
-    for deck_id in ("day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat",
-                    "day_04_ashen", "day_05_labyrinth", "thorn_labyrinth", "day_05_heart",
-                    "day_06_roots", "day_07_reckoning", "day_08_mirrors", "day_09_finale"):
-        apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}"})
-    apply_effect(state, {"type": "flag", "flag": "mara_pact"})
-    state.location_id = "gate_of_briars"
-    _fed_until(state, 10, 9)
-    assert state.world_day == 10, state.world_day
-    assert evaluate_condition(state, {"npc_here": "mara_quill"}), "Mara is not at the Gate"
 
 
 def _fed_until(state, day: int, hour: int) -> None:
@@ -830,10 +810,16 @@ ENDING_DOORS = [
     EndingDoor("hue-and-cry", "the_dappers_city",
                Door.card("fair_day", "F4_silas_makes_his_move", "stand_with_him"),
                _sworn_when_silas_moves, seed=11),
-    # The Garden's E6e at its door (v0.27.0 T6): the Gate after the finale, Mara
-    # held there on day 10 by the declared presence event.
-    EndingDoor("wicked-garden", "E6e", Door.card("the_gate_at_dawn", "G1_the_arch", "marras_hand"),
-               _mara_at_the_gate, seed=7),
+    # The Wicked Garden (v0.27.0 §4.2, §12.1): every ending through its door at its
+    # ground, each earned by a card-only walk from a new game (tests/garden_doors.py:
+    # cards answered, morning roads and overlay presses, never an effect written), and
+    # the fail-forward twice: at the Pools with Lior's legion unearned, and by the
+    # backstop for a run that walks past every door into day 12.
+    *[EndingDoor("wicked-garden", ending, Door.card(*gd.DOORS[ending]), gd.walk_to(ending),
+                 seed=gd.SEEDS[ending])
+      for ending in sorted(gd.DOORS)],
+    EndingDoor("wicked-garden", "E4e", Door.card(*gd.BACKSTOP),
+               gd.walk_to("E4e", linger_until_day=gd.BACKSTOP_DAY), seed=gd.SEEDS["E4e"]),
     # The Clockwork Dark (v0.25.0 §4.2): ten doors, every ending locked by name.
     EndingDoor("clockwork-dark", "the_hearth_holds",
                Door.card("the_morning_firing", "H1_the_question", "stay"), cd.hearth_door, seed=7),
@@ -860,7 +846,7 @@ ENDING_DOORS = [
 
 #: Stories whose every declared ending must have a row above (and, for each
 #: gate clause of each earned ending, an UNEARNED_DOORS row below).
-COMPLETE_DOORS = {"hue-and-cry", "clockwork-dark"}
+COMPLETE_DOORS = {"hue-and-cry", "clockwork-dark", "wicked-garden"}
 
 
 @pytest.mark.parametrize("case", ENDING_DOORS, ids=[c.label() for c in ENDING_DOORS])
@@ -1054,6 +1040,14 @@ UNEARNED_DOORS = [
         ("the_stopped_wheel", Door.card("the_stopped_wheel", "Z1_the_last_morning"),
          cd.wheel_still_turning, "is not eligible", "wheel_stopped"),
     )],
+    # The Wicked Garden (v0.27.0 §12.1): every clause of every earned ending but those
+    # UNFAILABLE names, each through its ending's door with that clause's writer avoided
+    # (tests/garden_doors.py UNEARNED). The ground's deck is dealt and the door card is in
+    # the hand; the ending's beat is filtered by its own `{ending: {eligible}}` gate, so the
+    # driver's answer is `refused` (E5).
+    *[UnearnedDoor(ending, Door.card(*gd.DOORS[ending]), gd.unearned(ending, clause), "refused", clause,
+                   row.seed, "wicked-garden", "mortal_threshold")
+      for (ending, clause), row in gd.UNEARNED.items()],
 ]
 
 
@@ -1074,7 +1068,33 @@ def _clauses(row: UnearnedDoor) -> tuple[str, ...]:
 
 
 #: Clauses that cannot fail while their ending's `requires` holds (each row comment says why).
-UNFAILABLE = {"hue-and-cry": {("cleared", "no_wrong_name_standing")}, "clockwork-dark": set()}
+#: The Garden's first group cannot fail while the rest of its gate holds; its second
+#: (garden_doors.UNWALKABLE, each with its reason) no card-only walk can leave alone unmet,
+#: measured over seeds 1-20 in v0.27.0 T9 -- debt for T10's levers, not an exemption.
+UNFAILABLE = {
+    "hue-and-cry": {("cleared", "no_wrong_name_standing")},
+    "clockwork-dark": set(),
+    "wicked-garden": {
+        # Her word is one of the three ways out (`e1_a_way_out` is `any:` of it).
+        ("E1a", "e1_a_way_out"),
+        # Ten tolls are charged before any door is dealt (the finale's F5 is the tenth):
+        # every run that stands at a door owes the hundred days.
+        ("E1d", "e1d_the_debt"),
+        # `thrall_mark_accepted` is written only by E3's Speak beats, which play after a lock.
+        ("E2a", "e2_not_thrall"), ("E2b", "e2_not_thrall"), ("E2c", "e2_not_thrall"),
+        # No thread template the story declares is tagged Body (threads.yaml), so no live
+        # thread can fail `e2_no_collar` -- recorded for T10 (CLAUDE.md, the story README).
+        ("E2a", "e2_no_collar"), ("E2b", "e2_no_collar"), ("E2c", "e2_no_collar"),
+        # `abandon_seat` needs equality 3 at F2b and the peer attempt that makes the cost
+        # visible gives 2; equality never falls.
+        ("E2b", "e2_seed"), ("E2c", "e2_seed"),
+        # Autonomy 25 or less is autonomy 40 or less.
+        ("E3c", "e3_autonomy"),
+        # F2b's mercy and removal both need `ambition_declared`.
+        ("E5a", "e5_ambition"), ("E5b", "e5_ambition"),
+        *gd.UNWALKABLE,
+    },
+}
 
 
 @pytest.mark.parametrize("row", UNEARNED_DOORS,

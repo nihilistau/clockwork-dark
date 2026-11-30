@@ -142,3 +142,138 @@ def test_a_v0260_garden_save_loads_plays_a_stub_turn_and_round_trips(garden, nam
     save_id = store.save(session.engine.state, memory=session.ledger.to_dict())
     again, _memory = store.load(save_id)
     assert again.to_save_dict() == session.engine.state.to_save_dict()
+
+
+# ---------------------------------------------------------------------------
+# v0.27.0 T9: what each v0.26.0 save does next (spec §11.1, §12.4)
+# ---------------------------------------------------------------------------
+
+
+def _deals_to(state: Any, *, until: str = "", guard: int = 400) -> list[tuple[str, int]]:
+    """Play on as v0.27.0 deals it -- each card's first offered beat, a morning with no action
+    after each night -- until ``until`` has been dealt and answered whole (or nothing is dealt).
+    Returns ``(deck id, cards in its hand)`` for every deal."""
+    from engine.content import director
+
+    dealt: list[tuple[str, int]] = []
+    night = False
+    for _ in range(guard):
+        for receipt in director.ensure_scene(state, deal=not night):
+            dealt.append((receipt["args"]["deck_id"], len(state.scene.get("card_ids") or [])))
+        night = False
+        if not director.active(state):
+            if not dealt or (until and dealt[-1][0] == until) or not until:
+                return dealt
+            continue
+        receipt = director.resolve(state, chosen=director.options(state)[0]["id"])
+        assert receipt.get("ok"), receipt
+        night = bool(receipt.get("night"))
+    raise AssertionError(f"never finished: {dealt[-3:]}")
+
+
+def _finish_the_hand(state: Any) -> list[str]:
+    from engine.content import director
+
+    answered = []
+    while director.active(state):
+        card = director.current_card(state)      # skips a card gone from its deck
+        if card is None:
+            continue
+        answered.append(card.id)
+        assert director.resolve(state, chosen=director.options(state)[0]["id"]).get("ok")
+    return answered
+
+
+def test_an_unturned_calendar_is_dealt_day_two_next(garden) -> None:
+    from engine.content import director
+
+    state = load_fixture("after_day_one_unturned")
+    assert not director.active(state)
+    receipts = director.ensure_scene(state)
+    assert [r["args"]["deck_id"] for r in receipts] == ["day_02_laws"]
+
+
+def test_a_day_five_past_d5_01_finishes_short_a_toll_and_never_reaches_a_hundred_days(garden) -> None:
+    """The cards that moved to `day_05_heart` are skipped ("card gone from deck"), the hand
+    finishes, and with no threshold flag `day_06_roots` is next: the heart and its toll are
+    lost, so the run is ten days short to the end (spec §11.1, plan review Minor 14). This save
+    already owed one shard besides its five tolls, so it ends at 91, not a v0.27.0 run's 101."""
+    from engine.content import deck, director
+    from engine.game import clocks, endings
+    from engine.game.quests import evaluate_condition
+
+    state = load_fixture("day5_past_d5_01")
+    debt = clocks.value_of(state, "time_debt_mortal_days")
+    _finish_the_hand(state)
+    assert not state.flags.get("labyrinth_threshold_crossed")
+    assert clocks.value_of(state, "time_debt_mortal_days") == debt == 51
+    assert [r["args"]["deck_id"] for r in director.ensure_scene(state)] == ["day_06_roots"]
+    _finish_the_hand(state)
+    dealt = [d for d, _n in _deals_to(state, until="day_08_mirrors")]
+    assert dealt[-1] == "day_08_mirrors"
+    _deals_to(state)                                  # the finale, dealt and played to F5b
+    rooms = next(c for c in deck.load_deck("day_09_finale").cards
+                 if c.id == "F5b_the_empty_rooms").beats[0]["gate"]["when"]
+    assert not evaluate_condition(state, rooms), "F5b's rooms were shown"
+    assert clocks.value_of(state, "time_debt_mortal_days") == debt + 40 == 91
+    assert "E1d" not in endings.eligible(state).eligible
+    assert not clocks.is_full(state, "mortal_collapse")
+    assert not state.flags.get("mortal_life_unrecoverable")
+
+
+def test_a_day_five_before_d5_01_is_dealt_the_interior_and_then_the_heart(garden) -> None:
+    from engine.content import director
+
+    state = load_fixture("day5_before_d5_01")
+    answered = _finish_the_hand(state)
+    assert answered == ["D5_00_entry_bias", "D5_01_deal_the_interior"], answered
+    assert state.flags.get("labyrinth_threshold_crossed")
+    assert [r["args"]["deck_id"] for r in director.ensure_scene(state)] == ["thorn_labyrinth"]
+    _finish_the_hand(state)
+    assert [r["args"]["deck_id"] for r in director.ensure_scene(state)] == ["day_05_heart"]
+
+
+def test_a_finished_old_day_five_is_dealt_day_six(garden) -> None:
+    from engine.content import director
+
+    state = load_fixture("day5_finished")
+    assert [r["args"]["deck_id"] for r in director.ensure_scene(state)] == ["day_06_roots"]
+
+
+def test_a_lost_day_eight_keeps_its_loss_and_is_never_dealt_a_one_card_hand_again(garden) -> None:
+    """The save holds v0.26.0's one-card hand (`D8_06b` alone, the lost day 8): no state is
+    rewritten, so it is answered as saved. Its promise is spent, nothing forced is pending,
+    and from there every chapter is dealt whole -- day 6, day 7, then the finale, day 8 kept
+    lost -- with no card of a played chapter ever dealt alone again (E2's guard)."""
+    from engine.content import director
+    from engine.game import clocks
+
+    state = load_fixture("sophia_break_day5_lost_day8")
+    assert state.scene["card_ids"] == ["D8_06b_sophia_unmasked"]
+    assert _finish_the_hand(state) == ["D8_06b_sophia_unmasked"]
+    assert "D8_06b_sophia_unmasked" not in clocks.forced_scenes(state)
+    dealt = _deals_to(state, until="day_09_finale")
+    assert [d for d, _n in dealt] == ["day_06_roots", "day_07_reckoning", "day_09_finale"], dealt
+    assert all(n > 1 for _d, n in dealt), dealt
+    assert not director.active(state)
+
+
+def test_a_finale_saved_before_f3_finishes_without_a_lock_and_never_shows_f4_or_f6(garden) -> None:
+    from engine.game import endings
+
+    state = load_fixture("mid_finale_before_f3")
+    answered = _finish_the_hand(state)
+    assert "F3_point_of_no_return" in answered
+    assert not {"F4_ending_module", "F6_gallery_and_ng_plus"} & set(answered), answered
+    assert endings.locked(state) == endings.NONE_ID
+
+
+def test_a_save_locked_to_e6e_stays_locked(garden) -> None:
+    from engine.content import director
+    from engine.game import endings
+
+    state = load_fixture("locked_e6e")
+    assert endings.locked(state) == "E6e"
+    director.ensure_scene(state)
+    _finish_the_hand(state)
+    assert endings.locked(state) == "E6e"

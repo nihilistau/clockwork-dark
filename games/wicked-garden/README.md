@@ -83,8 +83,12 @@ which the walker's `deck.draw` cannot pass, so a walk deals the prologue and
 stops. `scripts/simulate.py --game wicked-garden` refuses (exit 2) and names
 `scripts/simulate_garden.py`, which measures the Garden from v0.27.0 T10.
 
-`tests/test_wicked_garden_scenes.py` holds the decks; the story has a row in
-every per-story test (`tests/test_finales.py` plays it to an ending).
+`tests/test_wicked_garden_scenes.py` holds the decks and
+`tests/test_wicked_garden_doors.py` the doors, the calendar and the visits; the
+story has a row in every per-story test. `tests/test_finales.py` plays every
+ending to its door from a new game through `tests/garden_doors.py`'s card-only
+walks (since v0.27.0 T9), and walks each gate clause's door with that clause
+alone unmet.
 
 ## Known gaps
 
@@ -98,6 +102,15 @@ From CLAUDE.md's "Deliberately deferred" list:
 - **`mortal_threshold`, the entry location, has no plate on purpose.** It
   hosts the ten-card prologue, so a new player sees no scene art until the
   prologue ends. Six of the fourteen places have no plate.
+
+- **Gate clauses no play can leave alone unmet** (v0.27.0 T9,
+  `tests/garden_doors.py` `UNWALKABLE`). E1a-E1d's `e1_knowledge`: knowledge
+  never stays under 40 to the Gate (the sequence cards alone teach about 30; a
+  run that passes over every teaching beat reached 55-76 over seeds 1-20).
+  E3b's and E3c's `not_forsworn`: an oath to the door home cannot sit with
+  E3b's gate, and after one sworn at autonomy 55 E3c's 25 is out of reach. And
+  E2's `e2_no_collar` cannot fail at all: no bargain is tagged `Body`.
+  v0.27.0 T10 measures them.
 
 (`day_09_finale` was dealt twice until v0.27.0 T2: a clock's forced card now
 waits for its own day and is dealt in that day's hand.)
