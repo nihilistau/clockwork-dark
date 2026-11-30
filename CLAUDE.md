@@ -191,7 +191,7 @@ only once the last of them lands:
 | v0.24.0 | Sound effects for the engine and every story (owner's brief: docs/superpowers/briefs/2026-10-13-sound-effects-brief.md): sound as client-side data (`content/sounds/sounds.yaml` and a story's `paths.sounds`; twenty-five engine events; synth sounds, fifteen CC0 Kenney `.ogg` files with synth fallbacks, 216,524 of a 1 MiB budget), the server's two routes and file route, the client sound engine and triggers, the settings, the audition page (`/?sounds=1`) and a palette for each of the six played stories (dev-story hears the engine's set); READ RECEIPTS' morning scene after a stay-over, four more life-event decks (`lift_out`, `family_visit`, `wedding_invite`, `neighbour_party`), the lift fix and the news windows (moved from v0.23.0 at its checkpoint C1); and v0.23.0's deferred tail: the full balance pass (T11: 19 rows banded, 19 deferred by data, one data change), the docs pass (T13) and the whole-branch review (T14). **T12, live play with a model (the addendum-4 meet-up walk, listening to the sounds), was DEFERRED by the owner on 2026-10-26** (Deliberately deferred) | **shipped** |
 | v0.25.0 | The Clockwork Dark overhaul (docs/superpowers/specs/2026-10-27-v0.25.0-clockwork-dark-overhaul-design.md): the eight endings at doors, the critical path on cards, Sera's levy and Venn's bargain, four people placed, two secret places, every road banded, overlays that press intents, the encounter and sheet screens, a 47-plate art pack (Forge Neo), the doors harness and balance pass (five rows missed, Deliberately deferred), live play on LM Studio in part (T16) | **shipped** |
 | v0.26.0 | Engine correctness and tools (the owner's triage of an outside review, 2026-10-27): negation and third-party checks scoped to the clause, intent options ranked before the cap, the suite's runtime (39.5 min `full`, from 93.0), counterfactual echoes, the turn journal, checkpoints, branch and what-if, a replay inspector in Studio, a per-model compliance record and report, and the barter, no-session map and respawn fixes | **shipped** |
-| v0.27.0 | The Wicked Garden overhaul (docs/superpowers/specs/2026-11-30-v0.27.0-wicked-garden-overhaul-design.md): the calendar's nights and mornings, forced cards that keep their chapter, the bargains wired (cards and overlay), the labyrinth dealt, all 23 endings at doors, four court visits, counterfactual echoes | **in progress** on `release/v0.27.0` (checkpoint C1, 2026-11-30: T0-T9 complete; one `run_tests.py fast`, 9000 + 344 passed with one failure an earlier task's run missed -- `tests/test_deck_beat_when.py`'s other-stories pin, which T6's beat `when:`s legitimately left, fixed test-side and re-run; the visits and counterfactuals stay in this release) |
+| v0.27.0 | The Wicked Garden overhaul (docs/superpowers/specs/2026-11-30-v0.27.0-wicked-garden-overhaul-design.md): the calendar's nights and mornings, forced cards that keep their chapter, the bargains wired (cards and overlay), the labyrinth dealt, all 23 endings at doors, four court visits, counterfactual echoes | **in progress** on `release/v0.27.0`: T0-T13 complete (engine T1-T5, the doors T6-T7, counterfactuals T8, the oath and clauses T9, the doors harness and balance pass T10, the overlays' verbs T11, the people strip, ending plate and night line T12, this docs pass T13); checkpoint C1 (2026-11-30, after T9) ran one `run_tests.py fast`, 9000 + 344 passed with one failure an earlier task's run missed -- `tests/test_deck_beat_when.py`'s other-stories pin, which T6's beat `when:`s legitimately left, fixed test-side and re-run. **Remaining: T14 (whole-branch review), T15 (the Garden's art on Forge Neo, gated on the owner starting Forge), T16 (live play, gated) and T17 (the release, which writes Status)** |
 | v0.28.0 | NEON CITY overhaul | queued |
 | v0.29.0 | THE LONG CON overhaul | queued |
 | v1.0.0 | Every story finished, each with its art and live play -- `hue-and-cry`'s being a thief mistaken for "the Magpie" in the candle-port of Tallowmere, eight endings, a ~55-plate Grok art pack -- tagged only once this lands. `dev-story` is the engine's test bench, not a story, and is not overhauled | queued |
@@ -286,9 +286,9 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
     when it helps its ending; a knife cut breaks the gift's thread (favour -12) and helps only by taking
     off a worn collar or ring, which no E2 policy wore, and the drifter's uniform morning press never
     met the knife (`DX_lior_in_the_water`, a day-5 pool card) with a knife-cuttable thread live.
-  Measured and left: `e1_knowledge` and E3b's and E3c's `not_forsworn` were never the one clause
-  shutting their ending in 960 runs; E2's `e2_no_collar` was, in 40 runs of six policies (11 the
-  drifter's; the T9 ruling); `hospitality_dawn` is settled by `D1_00` in every run that sealed it.
+  Measured and left: E2's `e2_no_collar` was the one clause shutting its ending in 40 runs of six
+  policies (11 the drifter's; the T9 ruling); `hospitality_dawn` is settled by `D1_00` in every run
+  that sealed it. (The three gate clauses that never decide a door alone are the row below.)
 - The Wicked Garden ships no `skills.yaml` (v0.27.0 T10 fix round 1), so `checks.difficulty_dc` plays
   its three `hard` checks (`day_09_finale.yaml` `F2`'s dual standing, `day_05_heart.yaml`,
   `thorn_labyrinth.yaml`) as `standard`, logging "Unknown difficulty band ... using=standard" on every
@@ -430,7 +430,9 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 - `scripts/simulate_decks.py` builds a bare `GameState`, so its walks start
   on the flagship's phantom `quiet_life` arc, not the story's default arcs
   (`quests.seed_default_arcs` runs only in `procgen.new_game_state`).
-  Judged harmless in v0.16 T1's review.
+  Judged harmless in v0.16 T1's review. The Wicked Garden is refused there since v0.27.0
+  (`GARDEN_REFUSAL`: its chapters follow played flags and end in a night the deck walker never
+  passes); `scripts/simulate_garden.py` plays it.
 - HUE & CRY's careful pickpocket still starves, by the owner's v0.14
   decision (deliberate pressure, not tuned). Measured in v0.18 T3 at 40
   seeds x 14 days (`simulate.py --game hue-and-cry --policy living`): it
@@ -1149,7 +1151,8 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   path, `check_death(keep_hand=True)`). A hand left by a plain move (`Engine.move_to`, social `world.py`) is
   still open where the player stands, and an `arrest` effect on a card's beat carries the hand to the gaol by
   design. A docs/GOVERNANCE.md NOT WIRED row; the fix moves recorded turns.
-- Counterfactual echoes (v0.26.0 T6, the flagship only) often keep nothing at a door: a fork deals no card,
+- Counterfactual echoes (v0.26.0 T6; the flagship, and The Wicked Garden since v0.27.0 T8, where every
+  drifter run keeps at least one line) often keep nothing at a flagship door: a fork deals no card,
   and locking an ending against a beat that locks nothing moves no signal over seven days (measured over the
   doors harness's seeds 0-39: `W1_the_list`, `J1_the_pin` and `Q1_tell_her_or_dont` scored 0 every time,
   `H1_the_question` in 50 of 80; 103 of 259 door candidates kept a line, every one of the 46 structural ones

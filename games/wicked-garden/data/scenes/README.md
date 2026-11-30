@@ -192,13 +192,15 @@ Stated plainly, per AGENTS.md rule 9.
 1. **Six of the fourteen locations have no art plate**, including the entry
    `mortal_threshold`, so the opening screen draws a procedural placeholder.
    The generation prompts are in `../art/MISSING-PLATES.md`.
-2. **Some endings were never reached.** `scripts/simulate_decks.py --game
-   wicked-garden` (measured 2026-09-26) never reached 7 of the 23 endings in
-   1000 runs -- E2b, E2c, E3a, E3b, E3c, E4d, E5a -- and 9 in 200. Every card
-   was dealt; no card was an orphan. Since v0.27.0 the walker no longer
-   measures this story (each chapter follows the one before it, which
-   `deck.draw` cannot pass); `scripts/simulate_garden.py` does, from v0.27.0
-   T10.
+2. **Every ending is reached, and measured.** The deck walker
+   (`scripts/simulate_decks.py`) never reached 7 of the 23 endings (E2b, E2c,
+   E3a, E3b, E3c, E4d, E5a) while the endings hung on one finale hand; since
+   v0.27.0 each has a door, and it no longer measures this story (each chapter
+   follows the one before it, which `deck.draw` cannot pass).
+   `scripts/simulate_garden.py` plays it: every ending's policy reaches its
+   own ending in 40 of 40 runs but E2a's and E6a's (35), and
+   `tests/test_finales.py` walks each ending card-only. Four balance rows
+   missed and stay deferred by data (CLAUDE.md).
 3. **A clock's setpiece is a card of its own day** (v0.27.0 T2, and no longer
    a gap): `D8_06_briar_threshold`, `D8_06b_sophia_unmasked`,
    `D8_06c_ashen_collects` and `F5b_the_empty_rooms` are dealt in day 8's and

@@ -119,7 +119,10 @@ runs through authored **scene decks**: days, cards, gates and bands. **Time
 debt** charges ten mortal days for each one spent inside. Its meters are
 **veiled**: the client gets a band word ("closed", "loose", "cool") and never
 the number, and the test suite enforces that. It has two pipeline agents (a GM
-and Sophia), each kept away from the other's secrets.
+and Sophia), each kept away from the other's secrets. Since v0.27.0 each day
+ends with a night at home and a morning of your own, the bargains are struck
+and renegotiated on cards and in the contracts overlay, the mirror pool swears
+an oath, and each of the 23 endings is a door at the ground where it lives.
 
 | Opening | A deck card, after stepping through the gate |
 |---|---|
@@ -885,9 +888,9 @@ careful pickpocket; `--policy living` plays that harness's thieves who pay their
 (the fencing burglar, borrowing or not, and the careful pickpocket who takes a porter's shift when hungry).
 `scripts/simulate_decks.py --game <slug>` walks a deck
 story the same way: every ending, card and clock, over seeded runs (since
-v0.27.0 not The Wicked Garden, whose chapters follow played flags:
-`scripts/simulate.py --game wicked-garden` refuses and names
-`scripts/simulate_garden.py`, from v0.27.0 T10).
+v0.27.0 not The Wicked Garden, whose chapters follow played flags: it
+refuses and names `scripts/simulate_garden.py`, which
+`scripts/simulate.py --game wicked-garden` also runs).
 `scripts/simulate_social.py --game read-receipts` plays READ RECEIPTS' phone
 through its own mechanics action, a scripted player (ten policies) against a
 stub voice (no model is called), in sessions of 40 REAL minutes: each action
@@ -970,7 +973,7 @@ fixed; details may change as each release lands.
 | v0.24.0 | **Sound effects** for the engine and every story: alerts, ringtones, button presses -- with READ RECEIPTS' morning scene, four more life-event decks, and the v0.23.0 tail (the full balance pass, the docs pass and the whole-branch review; live play with a model was deferred by the owner, 2026-10-26) | **shipped** (live play with a model was deferred by the owner, 2026-10-26) |
 | v0.25.0 | **The Clockwork Dark overhaul**: every ending at a door, the critical path on cards, Sera's levy, four people placed, two secret places, overlays that act, a 47-plate art pack | **shipped** |
 | v0.26.0 | **Engine correctness and tools**: negations read across a whole clause, ranked intent options, a faster test suite, counterfactual echoes in epilogues, a replay inspector in Studio, a per-model compliance report (`scripts/compliance_report.py`), and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs | **shipped** |
-| v0.27.0 | **The Wicked Garden overhaul** | **next** |
+| v0.27.0 | **The Wicked Garden overhaul**: each day ends in a night and a morning of your own, the bargains struck and renegotiated by cards and the contracts overlay, all 23 endings at doors, four court visits, counterfactual echoes, a doors harness | **in progress** (the art, live play and the release remain) |
 | v0.28.0 | **NEON CITY overhaul** | planned |
 | v0.29.0 | **THE LONG CON overhaul** | planned |
 | v1.0.0 | **Every story finished**, each with its art and live play (Dev Story stays the engine's test bench) | planned |
