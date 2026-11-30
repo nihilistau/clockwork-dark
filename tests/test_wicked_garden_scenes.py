@@ -2249,6 +2249,27 @@ def test_a_visit_is_not_due_after_the_finale(deck_id: str) -> None:
         registry.deactivate()
 
 
+@pytest.mark.parametrize("deck_id", ["lior_at_the_water", "the_gate_watch"])
+def test_lior_and_thornwakes_visits_close_once_day_eight_is_played(deck_id: str) -> None:
+    """Spec §5.5: these two windows end at `deck_played_day_08_mirrors`, not at the finale
+    (T7 review M3): their person there, their flag unwritten, day 8 played, the finale not."""
+    from engine.content import deck as deck_module
+    from engine.content import director
+    from engine.game.quests import evaluate_condition
+    from engine.games import registry
+
+    try:
+        state = _visit_state(deck_id)
+        assert director.due(state)[0] == deck_id         # the control: open on day 4
+        for chapter in _CHAPTERS[: _CHAPTERS.index("day_08_mirrors") + 1]:
+            effects.apply_effect(state, {"type": "flag", "flag": f"deck_played_{chapter}", "value": True})
+        assert not state.flags.get("deck_played_day_09_finale")
+        assert not evaluate_condition(state, deck_module.load_deck(deck_id).when)
+        assert director.due(state)[0] == "day_09_finale"
+    finally:
+        registry.deactivate()
+
+
 def test_the_aviary_waits_for_both_of_maras_gates() -> None:
     from engine.content import director
     from engine.games import registry

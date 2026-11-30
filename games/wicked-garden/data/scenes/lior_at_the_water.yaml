@@ -35,8 +35,8 @@ cards:
     # no `when:` here: the deck's `when:` is the only gate a required card has
     title: "The Price of Looking"
     text: >-
-      INTENT: Lior on the meniscus of the black water, not breaking it, with a
-      ledger of possible selves on his knee. He will teach anyone who asks how
+      INTENT: Lior at the black water, on it or under it as the hour has him,
+      with a ledger of possible selves. He will teach anyone who asks how
       the reflections work, and the lesson has a price, quoted up front and
       paid in memory.
       CONSTRAINT: he is always available and never free. He does not cheat; he
