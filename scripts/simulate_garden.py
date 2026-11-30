@@ -17,7 +17,8 @@ every other choice uniformly on its own stream:
   * otherwise, on a card where some offered beat moves its gate its way, the beat that moves it
     most: the ending's clauses (class and variant, requires and completable) are read from the
     story as directions (``aims``: a value raised toward a ``min`` or lowered toward a ``max``, a
-    clock filled, a flag or item wanted or not under a ``none``), and each beat's own effects and
+    clock filled, a flag or item wanted or not under a ``none``; a named writer's own ``when:`` and
+    gate count too, since a writer that cannot open cannot write), and each beat's own effects and
     its gate's ``on_pass`` are scored against them (``help_score``);
   * any other card, uniform. A gated menu beat whose ``when:`` is false runs its ``on_fail``
     (spec §1.7 item 10): that is the engine's own resolution, so a policy that picks it gets its
@@ -886,7 +887,7 @@ def _summary(policy: Policy, rows: list[RunReport]) -> dict[str, Any]:
         "door_arrivals": sum(r.door_arrivals for r in rows),
         "door_person_away": sum(r.door_person_away for r in rows),
         "swore": sum(1 for r in rows if r.swore),
-        # Of the cards answered with a choice on offer, the share left to the uniform draw.
+        # Of every card answered, the share left to the uniform draw.
         "uniform_share": round(sum(r.uniform_answers for r in rows) / max(sum(len(r.cards) for r in rows), 1), 3),
         # Runs locked by the backstop (`K1`, from day 12) rather than at a door.
         "backstop": round(sum(1 for r in rows if BACKSTOP[1] in r.cards) / n, 3) if n else 0.0,
