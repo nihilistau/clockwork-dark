@@ -1,0 +1,73 @@
+# The Pools -- the doors that belong to the Mirror Pools (v0.27.0, spec §4.2).
+# ==========================================================================
+# Identity ends at the water that keeps the copies. One card, its beats the
+# endings that live here:
+#   E6b the_mirrored_legion (Lior here)
+#   E4e let_it_have_you (only while it is not open)   not_yet
+# The legion's beat is offered only while E6b is eligible (`{ending: {eligible:
+# E6b}}`) and while `npc_here` places Lior at the Pools; it locks E6b BY NAME and
+# plays its module on the same beat. REPEATABLE, draw 0, priority 1: dealt on
+# arrival once the finale has been played, and "Not yet" is never the last
+# chance (`director.rearm`). Lior's routine keeps the water 01:00-17:00, at court
+# 18:00-20:00 and at the Night Market 21:00-00:00 (data/world/npc_schedules.yaml);
+# on days 10 and 11 a declared event keeps him here at every hour
+# (data/world/schedules.yaml, `the_water_holds_still`). The card's text gives
+# those hours, never his presence.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_pools
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { at_location: mirror_pools }
+
+cards:
+  - id: M1_the_black_water
+    required: true
+    tags: [menu, setpiece, gm]
+    title: "The Water That Keeps the Copies"
+    text: >-
+      INTENT: the Mirror Pools, black glass under silver willows, and every
+      reflection a little out of time with its owner. Here a self can be
+      multiplied, and nobody asks which one is the original.
+      Lior keeps the water from the small hours until the light goes; through
+      the evening he is at court and then at the Night Market; on the two days
+      after the last day he waits here at every hour. Outside those hours he is
+      not here, and the narration does not put him here.
+      CONSTRAINT: offer only what is open to this player now. Whatever is
+      chosen here ends the story, and the water does not pretend otherwise.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: the_mirrored_legion
+        label: "Step into the water, all of you"
+        when:
+          all:
+            - { ending: { eligible: E6b } }
+            - { npc_here: lior }
+        text: "The kissed reflection steps up out of the water, and then another, and Lior opens the ledger to count them. The story ends many times over."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E6b }
+              - { type: ending_module }
+
+      - id: let_it_have_you
+        label: "Stop resisting"
+        when:
+          none:
+            - { ending: { eligible: E6b } }
+        text: "Nothing at the water is open to you, and the reflections notice that before you do. The story ends in the soil."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You look into the black water and do not choose, and your reflection waits a moment before it looks away too."

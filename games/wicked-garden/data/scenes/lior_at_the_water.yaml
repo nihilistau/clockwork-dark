@@ -1,0 +1,60 @@
+# Lior at the Water -- a court visit (v0.27.0, spec §5.5).
+# ==========================================================================
+# A second writer of `met_lior` (read by E6b), which before v0.27.0 lived only
+# on day 2's choose-one menu (`D2_03` `seek_the_mirrors`, exclusive with
+# `seek_the_captain`). One required menu card, NO card-level `when:`: a required
+# card is dealt whatever its own conditions say (engine/content/deck.py,
+# `draw`/`eligible_cards`), so EVERYTHING that decides this visit is in the
+# deck's `when:` below -- the place, the window (after day 2, before day 8 is
+# played), Lior there (`npc_here`: his routine keeps the water 01:00-17:00) and
+# the until-flag. While he is away the deck is not due, so no deal is spent.
+# REPEATABLE, draw 0, priority 1: dealt on arrival ahead of a due chapter (on
+# the morning turn the night leaves the player), re-armed when the player or
+# Lior leaves (`director.rearm`). `not_yet` moves nothing.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: lior_at_the_water
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_02_laws }
+    - { at_location: mirror_pools }
+    - { npc_here: lior }
+    - none:
+        - { flag: met_lior }
+        - { flag: deck_played_day_08_mirrors }
+
+cards:
+  - id: V3_the_price_of_looking
+    required: true
+    tags: [menu, gm]
+    # no `when:` here: the deck's `when:` is the only gate a required card has
+    title: "The Price of Looking"
+    text: >-
+      INTENT: Lior on the meniscus of the black water, not breaking it, with a
+      ledger of possible selves on his knee. He will teach anyone who asks how
+      the reflections work, and the lesson has a price, quoted up front and
+      paid in memory.
+      CONSTRAINT: he is always available and never free. He does not cheat; he
+      does not need to.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: pay_a_memory
+        label: "Pay him a memory"
+        text: >-
+          A small one, chosen by him: a kitchen, a voice, the colour of a door.
+          It goes into the water and does not come back, and in return the
+          reflections start to make sense.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: met_lior }
+              - { type: value, name: knowledge, delta: 4 }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "Lior closes the ledger without offence. The water will still be here, and so will he."

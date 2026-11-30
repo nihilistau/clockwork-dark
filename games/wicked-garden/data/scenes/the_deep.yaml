@@ -1,0 +1,88 @@
+# The Deep -- the doors that belong to Mother Briar's Deep (v0.27.0, spec §4.2).
+# ==========================================================================
+# The roots end where the roots begin. One card, its beats the endings that
+# live here:
+#   E4b rooted (Mother Briar here)   E5c the_gardens_mouth (Mother Briar here)
+#   E4e let_it_have_you (only while neither is open)   not_yet
+# Each ending's beat is offered only while that ending is eligible (`{ending:
+# {eligible: <id>}}`) and while `npc_here` places Mother Briar in the Deep; each
+# locks its ending BY NAME and plays its module on the same beat, so the hand
+# ends there. REPEATABLE, draw 0, priority 1: dealt on arrival once the finale
+# has been played (it outranks the backstop), and "Not yet" is never the last
+# chance -- the deck re-arms when the player walks out (`director.rearm`). Her
+# routine keeps her in the Deep 09:00-20:00 and in the root crypts through the
+# rest (data/world/npc_schedules.yaml); on days 10 and 11 a declared event keeps
+# her here at every hour (data/world/schedules.yaml, `the_deep_comes_up`). The
+# card's text tells the narrator those hours, never that she is here.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_deep
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { at_location: briar_deep }
+
+cards:
+  - id: R1_the_roots
+    required: true
+    tags: [menu, setpiece, gm]
+    title: "Where the Roots Begin"
+    text: >-
+      INTENT: the bottom of the Garden, soil after rain, roots as thick as
+      pillars and all of them listening. Whatever is decided down here is
+      decided by the Garden as much as by the player.
+      Mother Briar comes up into the Deep from morning until evening and keeps
+      to the root crypts through the night; on the two days after the last day
+      she is here at every hour. Outside those hours she is not here, and the
+      narration does not put her here.
+      CONSTRAINT: offer only what is open to this player now. Whatever is
+      chosen here ends the story, and the roots do not pretend otherwise.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: rooted
+        label: "Go down to her"
+        when:
+          all:
+            - { ending: { eligible: E4b } }
+            - { npc_here: mother_briar }
+        text: "Down, into hands that are roots and roots that are hands, and the story ends with the Garden breathing for you."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4b }
+              - { type: ending_module }
+
+      - id: the_gardens_mouth
+        label: "Let the old Garden speak through you"
+        when:
+          all:
+            - { ending: { eligible: E5c } }
+            - { npc_here: mother_briar }
+        text: "The Seat was only ever a mouth, and something far older than Sophia offers to use yours. The story ends in its voice."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E5c }
+              - { type: ending_module }
+
+      - id: let_it_have_you
+        label: "Stop resisting"
+        when:
+          none:
+            - { ending: { eligible: E4b } }
+            - { ending: { eligible: E5c } }
+        text: "Nothing in the Deep is open to you, and the roots notice that before you do. The story ends in the soil."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You stand among the roots and do not choose, and the Deep lets you climb back up."

@@ -626,7 +626,13 @@ SHIPPED_REPEATABLE = {("hue-and-cry", "interrogation"), ("hue-and-cry", "lantern
                       ("clockwork-dark", "the_inward_road"),
                       # v0.27.0 T6: the Garden's first three grounds' doors (§4.2; the backstop is not).
                       ("wicked-garden", "the_gate_at_dawn"), ("wicked-garden", "the_throne"),
-                      ("wicked-garden", "the_soft_hours")}
+                      ("wicked-garden", "the_soft_hours"),
+                      # v0.27.0 T7: the other five grounds' doors (§4.2) and the four court visits (§5.5).
+                      ("wicked-garden", "the_deep"), ("wicked-garden", "the_spindle"),
+                      ("wicked-garden", "the_pools"), ("wicked-garden", "the_glade"),
+                      ("wicked-garden", "the_ledger"), ("wicked-garden", "the_night_market"),
+                      ("wicked-garden", "the_aviary"), ("wicked-garden", "lior_at_the_water"),
+                      ("wicked-garden", "the_gate_watch")}
 
 
 def test_only_the_shipped_repeatable_decks_opt_in() -> None:

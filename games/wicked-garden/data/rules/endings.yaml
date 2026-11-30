@@ -52,12 +52,17 @@
 #   the_gate_at_dawn  (gate_of_briars)  E1a E1b E1c E1d E6c E6e
 #   the_throne        (heart_grove)     E2a E2b E2c E3b E5a E5b
 #   the_soft_hours    (guest_house)     E3a E3c
+#   the_deep          (briar_deep)      E4b E5c
+#   the_spindle       (winter_spindle)  E6a E4c
+#   the_pools         (mirror_pools)    E6b
+#   the_glade         (feasting_glade)  E4a E4d
+#   the_ledger        (night_market)    E6d
 #   the_garden_keeps_you (anywhere, from day 12)  E4e, the backstop
 #
-# and E4e at every ground where nothing of that ground is open. NOT WIRED yet:
-# the doors of the other five grounds (the Deep, the Spindle, the Pools, the
-# Glade, the Market), so E4a-E4d, E5c, E6a, E6b and E6d have no card that locks
-# them (docs/GOVERNANCE.md). The finale hand
+# and E4e at every ground where nothing of that ground is open. The person-bound
+# doors also read `npc_here`: E6c (Thornwake) and E6e (Mara Quill) at the Gate,
+# E4b and E5c (Mother Briar) at the Deep, E6a (Ashen Vale) at the Spindle, E6b
+# (Lior) at the Pools. The finale hand
 # (`day_09_finale`) locks nothing: it ends at the threshold. No id-less lock is
 # left in the story (tests/test_wicked_garden_scenes.py holds it).
 #

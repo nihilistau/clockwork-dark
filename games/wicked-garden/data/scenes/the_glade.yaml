@@ -1,0 +1,75 @@
+# The Glade -- the doors that belong to the Feasting Glade (v0.27.0, spec §4.2).
+# ==========================================================================
+# The public consumption ends at the public table. One card, its beats the
+# endings that live here:
+#   E4a grief_feast   E4d the_feast_table
+#   E4e let_it_have_you (only while neither is open)   not_yet
+# Each ending's beat is offered only while that ending is eligible (`{ending:
+# {eligible: <id>}}`); neither is a person's, so no beat reads presence (Sophia
+# is an agent, and her appetite reaches these doors through the flags their
+# gates read). Each locks its ending BY NAME with its module on the same beat.
+# REPEATABLE, draw 0, priority 1: dealt on arrival once the finale has been
+# played, and "Not yet" is never the last chance (`director.rearm`).
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_glade
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { at_location: feasting_glade }
+
+cards:
+  - id: B1_the_long_table
+    required: true
+    tags: [menu, setpiece, gm]
+    title: "The Long Table, Laid"
+    text: >-
+      INTENT: the Feasting Glade with the table already laid, every guest
+      polite, the fruit that does not ripen at the far end and one chair crowned
+      in roses. Whoever sits down is the meal or the mourner, and the court will
+      say which.
+      CONSTRAINT: offer only what is open to this player now. Whatever is
+      chosen here ends the story, and the table does not pretend otherwise.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: grief_feast
+        label: "Sit with her grief at the table"
+        when: { ending: { eligible: E4a } }
+        text: "Her appetite and her grief arrive at the same table, and the table has been set for one. The story ends with her eating."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4a }
+              - { type: ending_module }
+
+      - id: the_feast_table
+        label: "Take the chair crowned in roses"
+        when: { ending: { eligible: E4d } }
+        text: "The chair at the head of the table was laid for you, and every guest is polite about what that means. The story ends at the feast."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4d }
+              - { type: ending_module }
+
+      - id: let_it_have_you
+        label: "Stop resisting"
+        when:
+          none:
+            - { ending: { eligible: E4a } }
+            - { ending: { eligible: E4d } }
+        text: "Nothing at the table is open to you, and the guests notice that before you do. The story ends in the soil."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You stand at the edge of the Glade and do not sit, and the feast carries on without you."

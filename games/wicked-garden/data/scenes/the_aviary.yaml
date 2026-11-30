@@ -1,0 +1,65 @@
+# The Aviary -- a court visit (v0.27.0, spec §5.5).
+# ==========================================================================
+# A second writer of `mara_pact` (E6e's flag), which before v0.27.0 lived only
+# on day 7's pool card `DX_mara_speaks`, a draw the deal may not offer. One
+# required menu card, NO card-level `when:`: a required card is dealt whatever
+# its own conditions say (engine/content/deck.py, `draw`/`eligible_cards`), so
+# EVERYTHING that decides this visit is in the deck's `when:` below -- the
+# place, the window (after day 3, before the finale), Mara Quill there
+# (`npc_here`: her routine keeps her among the birds 09:00-13:00), the pool
+# card's own gates (`gift_refused`, `looked_home_d1`) and the until-flag. While
+# she is away the deck is not due, so no deal is spent.
+# REPEATABLE, draw 0, priority 1: dealt on arrival ahead of a due chapter (on
+# the morning turn the night leaves the player), re-armed when the player or
+# Mara leaves (`director.rearm`). `refuse_her` moves nothing, so a visit
+# repeated on every return cannot be farmed.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_aviary
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_03_heat }
+    - { at_location: aviary_unsent }
+    - { npc_here: mara_quill }
+    - { flag: gift_refused }
+    - { flag: looked_home_d1 }
+    - none:
+        - { flag: mara_pact }
+        - { flag: deck_played_day_09_finale }
+
+cards:
+  - id: V2_her_letter
+    required: true
+    tags: [menu, gm]
+    # no `when:` here: the deck's `when:` is the only gate a required card has
+    title: "A Letter in Her Own Hand"
+    text: >-
+      INTENT: Mara Quill among the paper birds, holding one she has finally
+      found in her own handwriting. She got out, twenty years out of date and
+      entirely lucid, and she is not better. Her plan is half rescue and half a
+      way of hurting Sophia by breaking her toy, and she is honest about the
+      second half.
+      CONSTRAINT: she is not a rescue and not a villain. She is what the door
+      home looks like from ten years later.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: agree_to_it
+        label: "Agree to her plan"
+        text: >-
+          She will come back for the player, through the membrane, and neither
+          of them has thought about what that does to a person.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: mara_pact }
+              - { type: value, name: autonomy, delta: 5 }
+              - { type: value, name: favor, delta: -8 }
+
+      - id: refuse_her
+        label: "Refuse her"
+        text: "She folds the letter back into a bird and lets it go, and does not ask twice today."

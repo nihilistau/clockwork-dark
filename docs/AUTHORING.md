@@ -811,7 +811,9 @@ What cuts across:
   sees the night pass. The card's receipt carries
   `night: {from_day, to_day, hours}`; no receipt sentence reads it yet
   (`engine/agents/prompts.py::summarise_receipt`, NOT WIRED as of v0.27.0
-  T1), so a story says so in its storyteller prompt. The only key
+  T1), so a story says so in its storyteller prompt (The Wicked Garden's
+  does, since v0.27.0 T7: "A day ends with a night, and the toll is charged
+  before morning."). The only key
   is `advance_to_hour`, an integer 0-23; the validator refuses anything else
   (`validation.check_deck_calendar_keys_in`: `deck_on_finish_hour`,
   `deck_on_finish_key`). The Wicked Garden's day decks are the example: each

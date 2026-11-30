@@ -1,9 +1,17 @@
 # The Wicked Garden — day chapters
 
 Ten days, `day_00_prologue.yaml` … `day_09_finale.yaml` (day 5 in two files),
-the labyrinth's interior, and since v0.27.0 T6 the doors at the grounds
-(`the_gate_at_dawn.yaml`, `the_throne.yaml`, `the_soft_hours.yaml`) and the
-backstop (`the_garden_keeps_you.yaml`).
+the labyrinth's interior, and since v0.27.0 the doors at the eight grounds
+(`the_gate_at_dawn.yaml`, `the_throne.yaml`, `the_soft_hours.yaml`, T6;
+`the_deep.yaml`, `the_spindle.yaml`, `the_pools.yaml`, `the_glade.yaml`,
+`the_ledger.yaml`, T7), the backstop (`the_garden_keeps_you.yaml`) and four
+court visits (`the_night_market.yaml`, `the_aviary.yaml`,
+`lior_at_the_water.yaml`, `the_gate_watch.yaml`, T7): small repeatable
+`priority: 1` decks, each a second writer of a flag an ending reads
+(`market_true_debt`, `mara_pact`, `met_lior`, `met_thornwake`), dealt on
+arrival before the finale while their person is there. A visit's one card
+carries no `when:` (a required card is dealt whatever its own says), so its
+deck's `when:` holds the place, the window, the person and the card's gates.
 They are the **ribcage** `Design_files/Wicked-Garden/docs/design/scenes/README.md:3`
 asks for: authored bone, improvised flesh. Nothing here is dialogue. Sophia is
 an agent with her own voice file and the day scripts tell her what the scene
@@ -146,16 +154,17 @@ was a different way for authored content to be invisible.
    played, holding one menu card whose beats are the endings that live there,
    the fail-forward E4e (only while none of that ground's endings is open) and
    `not_yet`: `the_gate_at_dawn` (E1a-E1d, E6c with Thornwake there, E6e with
-   Mara Quill there), `the_throne` (E2a-E2c, E3b, E5a, E5b) and `the_soft_hours`
-   (E3a, E3c). Each beat locks its ending BY NAME, so no score and no id order
+   Mara Quill there), `the_throne` (E2a-E2c, E3b, E5a, E5b), `the_soft_hours`
+   (E3a, E3c), and since v0.27.0 T7 `the_deep` (E4b and E5c, with Mother Briar
+   there), `the_spindle` (E6a with Ashen Vale there, E4c), `the_pools` (E6b, with
+   Lior there), `the_glade` (E4a, E4d) and `the_ledger` (E6d). A person-bound
+   door's card gives that person's hours, never their presence. Each beat locks its ending BY NAME, so no score and no id order
    pick one. The backstop `the_garden_keeps_you` deals E4e from day 12 to a run
    that walked past every door. `epilogue.for_state()` fires once the lock's
    module has played (not on `resolve()`, which always answers and would have
    shown an epilogue on turn one), rides `turn_update` as an `ending` block, and
    the client swaps the play screen for `core/screens/Ending.jsx` or this
-   story's `EpilogueCard`. NOT WIRED yet: the other five grounds' doors (the
-   Deep, the Spindle, the Pools, the Glade, the Market), so E4a-E4d, E5c, E6a,
-   E6b and E6d have no card that locks them.
+   story's `EpilogueCard`.
 
    The three effect kinds are **authored-content-only**. A model composing a
    challenge mid-turn cannot reach any of them — same argument the bounder

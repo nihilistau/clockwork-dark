@@ -1,0 +1,63 @@
+# The Gate Watch -- a court visit (v0.27.0, spec §5.5).
+# ==========================================================================
+# A second writer of `met_thornwake` and of `law_seat_vs_woman_partial` (read on
+# E6c's path, `D7_04` `swear_to_the_seat_not_the_woman`), which before v0.27.0
+# lived on day 2's choose-one menu (`D2_03` `seek_the_captain`, exclusive with
+# `seek_the_mirrors`) and its lesson (`D2_T` `the_lesson`) or on pool draws. One
+# required menu card, NO card-level `when:`: a required card is dealt whatever
+# its own conditions say (engine/content/deck.py, `draw`/`eligible_cards`), so
+# EVERYTHING that decides this visit is in the deck's `when:` below -- the
+# place, the window (after day 2, before day 8 is played), Thornwake there
+# (`npc_here`: his routine keeps the Gate 05:00-09:00 and 21:00-00:00) and the
+# until-flag. While he is away the deck is not due, so no deal is spent.
+# REPEATABLE, draw 0, priority 1: dealt on arrival ahead of a due chapter (on
+# the morning turn the night leaves the player), re-armed when the player or
+# Thornwake leaves (`director.rearm`). `not_yet` moves nothing.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_gate_watch
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_02_laws }
+    - { at_location: gate_of_briars }
+    - { npc_here: thornwake }
+    - none:
+        - { flag: met_thornwake }
+        - { flag: deck_played_day_08_mirrors }
+
+cards:
+  - id: V4_ask_the_way_home
+    required: true
+    tags: [menu, gm]
+    # no `when:` here: the deck's `when:` is the only gate a required card has
+    title: "Asking the Knight the Way Home"
+    text: >-
+      INTENT: Thornwake on his watch under the arch, a hand flat on the post,
+      the antlered helm under his arm. Asked how a mortal leaves, he answers,
+      because answering is procedure and procedure is what he is: three doors
+      -- her leave, older law, death -- and the laws that stand in front of each.
+      CONSTRAINT: he is not kind and he is not lying. He teaches only someone
+      who asks honestly.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: ask_it_honestly
+        label: "Ask him honestly"
+        text: >-
+          Hospitality binds host and guest both ways. The Seat is not the woman.
+          He says both as if reading them off the stone, and does not repeat
+          himself.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: met_thornwake }
+              - { type: flag, flag: law_hospitality }
+              - { type: flag, flag: law_seat_vs_woman_partial }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "He looks at you once, the way he looks at weather, and goes back to the arch."

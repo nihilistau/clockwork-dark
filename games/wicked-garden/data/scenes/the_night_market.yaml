@@ -1,0 +1,67 @@
+# The Night Market -- a court visit (v0.27.0, spec §5.5).
+# ==========================================================================
+# A second writer of `market_true_debt` (E6d's flag), which before v0.27.0 lived
+# only on day 7's pool card `DX_night_market_ledger`, a draw the deal may not
+# offer. One required menu card, NO card-level `when:`: a required card is the
+# spine and is dealt whatever its own conditions say (engine/content/deck.py,
+# `draw`/`eligible_cards`), so EVERYTHING that decides this visit is in the
+# deck's `when:` below -- the place, the window (after day 2, before the
+# finale), the card's own gate (knowledge 30, the pool card's) and the
+# until-flag. The Market keeps no person: its stalls are the scene.
+# REPEATABLE, draw 0, priority 1: dealt on arrival ahead of a due chapter (on
+# the morning turn the night leaves the player), re-armed when the player
+# walks out (`director.rearm`). `read_and_leave` and `not_yet` move nothing, so
+# a visit repeated on every return cannot be farmed. After the finale the
+# Market's door is `the_ledger.yaml`.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_night_market
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_02_laws }
+    - { at_location: night_market }
+    - { value: { name: knowledge, min: 30 } }
+    - none:
+        - { flag: market_true_debt }
+        - { flag: deck_played_day_09_finale }
+
+cards:
+  - id: V1_the_ledger
+    required: true
+    tags: [menu, gm]
+    # no `when:` here: the deck's `when:` is the only gate a required card has
+    title: "The Night Market, Open for Business"
+    text: >-
+      INTENT: the Night Market of Little Hungers, stalls quoting prices in years
+      and syllables, and every one of them glad to extend credit. Little
+      hungers, big ledger, and the ledger is kept open on the counter where
+      anyone can read it.
+      CONSTRAINT: nobody here is powerful. That is the horror of it.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: buy_on_credit
+        label: "Buy something small, on credit"
+        text: >-
+          Anything at all -- a warm hour, a name for something, a night without
+          dreams. The debt is real and it compounds in a currency the player
+          cannot count.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: market_true_debt }
+              - { type: value, name: knowledge, delta: 5 }
+              - { type: value, name: autonomy, delta: -6 }
+              - { type: value, name: corruption, delta: 4 }
+
+      - id: read_and_leave
+        label: "Read the ledger and leave"
+        text: "Other people's debts, in a hand that never smudges. Reading costs nothing here, which is how the Market gets you to come back."
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You walk the stalls with your hands in your pockets, and the vendors smile as if they have all the time in the world."

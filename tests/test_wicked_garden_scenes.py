@@ -251,9 +251,10 @@ def test_every_day_loads_through_the_deck_loader(garden: GameState) -> None:
     # `paths.decks` is one flat directory, and to this engine a day chapter and
     # a chamber deck are the same kind of thing. Asserted exactly rather than as
     # a superset so a stray file in here is a failure and not a shrug. v0.27.0
-    # T6: the ground decks (GROUND_DECKS, below) and the backstop joined them.
+    # T6: the ground decks (GROUND_DECKS, below) and the backstop joined them;
+    # T7: the other five grounds and the four court visits (VISIT_DECKS).
     assert deck_module.deck_ids() == sorted(
-        [*DAY_FILES, "thorn_labyrinth", *GROUND_DECKS, "the_garden_keeps_you"])
+        [*DAY_FILES, "thorn_labyrinth", *GROUND_DECKS, "the_garden_keeps_you", *VISIT_DECKS])
     for name in DAY_FILES:
         loaded = deck_module.load_deck(name)
         assert loaded is not None, name
@@ -1654,13 +1655,17 @@ def test_the_declared_events_are_clean_and_the_legacy_slots_are_gone() -> None:
 
 # ---------------------------------------------------------------------------
 # v0.27.0 T6: the doors at their grounds (spec §4). T9 moves these to
-# tests/test_wicked_garden_doors.py; T7 extends GROUND_DECKS with its five.
+# tests/test_wicked_garden_doors.py; T7 extended GROUND_DECKS with its five.
 # ---------------------------------------------------------------------------
 
 REPO = _ROOT
 
-#: The ground decks (spec §4.2) built so far: one repeatable `priority: 1` deck a ground.
-GROUND_DECKS = ["the_gate_at_dawn", "the_throne", "the_soft_hours"]
+#: The eight ground decks (spec §4.2): one repeatable `priority: 1` deck a ground.
+GROUND_DECKS = ["the_gate_at_dawn", "the_throne", "the_soft_hours",
+                "the_deep", "the_spindle", "the_pools", "the_glade", "the_ledger"]
+
+#: The four court visits (spec §5.5): one repeatable `priority: 1` deck each.
+VISIT_DECKS = ["the_night_market", "the_aviary", "lior_at_the_water", "the_gate_watch"]
 
 
 def _effects(beat: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1932,8 +1937,10 @@ def test_without_the_oath_the_kept_doors_open() -> None:
         registry.deactivate()
 
 
-#: Spec §4.2's person-bound doors built so far: beat id -> the person it needs (T7 adds its own).
-PERSON_DOORS = {"the_squires_oath": "thornwake", "marras_hand": "mara_quill"}
+#: Spec §4.2's person-bound doors: beat id -> the person it needs.
+PERSON_DOORS = {"the_squires_oath": "thornwake", "marras_hand": "mara_quill",
+                "rooted": "mother_briar", "the_gardens_mouth": "mother_briar",
+                "winter_consort": "ashen_vale", "the_mirrored_legion": "lior"}
 
 
 def test_the_fail_forward_beat_reads_every_other_door_on_its_card() -> None:
@@ -1982,3 +1989,284 @@ def test_the_gates_text_gives_its_people_hours_not_presence() -> None:
         text = " ".join(card.text.split())
         assert "two days after the last day" in text
         assert "Outside those hours neither is here" in text
+
+
+# ---------------------------------------------------------------------------
+# v0.27.0 T7: the other five grounds' doors, and the four court visits (spec §4.2, §5.5).
+# ---------------------------------------------------------------------------
+
+
+def _doors_after_the_finale(day: int, hour: int, where: str) -> GameState:
+    from engine.game.clock import set_clock
+
+    state = _garden_through("day_09_finale")
+    state.location_id = where
+    set_clock(state, day=day, hour=hour)
+    return state
+
+
+def test_the_pools_door_waits_for_lior_and_then_locks_the_legion() -> None:
+    """E6b open, Lior at court (day 9, 19:00): only `not_yet`; at noon he keeps the water and
+    the legion's beat is offered and locks E6b by name."""
+    from engine.content import director
+    from engine.game.quests import evaluate_condition
+    from engine.games import registry
+
+    try:
+        state = _doors_after_the_finale(9, 19, "mirror_pools")
+        for flag in ("met_lior", "false_self_kissed"):
+            effects.apply_effect(state, {"type": "flag", "flag": flag, "value": True})
+        assert "E6b" in endings_module.eligible(state).eligible
+        assert not evaluate_condition(state, {"npc_here": "lior"})
+        assert _receipt_decks(director.ensure_scene(state)) == ["the_pools"]
+        assert [o["id"] for o in director.options(state)] == ["not_yet"]
+        director.resolve(state, chosen="not_yet")
+        registry.deactivate()
+
+        state = _doors_after_the_finale(9, 12, "mirror_pools")
+        for flag in ("met_lior", "false_self_kissed"):
+            effects.apply_effect(state, {"type": "flag", "flag": flag, "value": True})
+        assert _receipt_decks(director.ensure_scene(state)) == ["the_pools"]
+        assert [o["id"] for o in director.options(state)] == ["the_mirrored_legion", "not_yet"]
+        director.resolve(state, chosen="the_mirrored_legion")
+        assert endings_module.locked(state) == "E6b"
+        assert endings_module.module_ran(state) == "E6b"
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("place,deck_id,flag,beat_id,ending", [
+    ("night_market", "the_ledger", "market_true_debt", "true_debt", "E6d"),
+    ("winter_spindle", "the_spindle", "ashen_victory", "winter_kill", "E4c"),
+    ("feasting_glade", "the_glade", "public_feast_humiliation", "the_feast_table", "E4d"),
+])
+def test_a_ground_with_no_person_offers_its_door_at_any_hour(
+        place: str, deck_id: str, flag: str, beat_id: str, ending: str) -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _doors_after_the_finale(9, 4, place)
+        effects.apply_effect(state, {"type": "flag", "flag": flag, "value": True})
+        assert ending in endings_module.eligible(state).eligible
+        assert _receipt_decks(director.ensure_scene(state)) == [deck_id]
+        assert beat_id in [o["id"] for o in director.options(state)]
+        assert "let_it_have_you" not in [o["id"] for o in director.options(state)]
+        director.resolve(state, chosen=beat_id)
+        assert endings_module.locked(state) == ending
+        assert endings_module.module_ran(state) == ending
+    finally:
+        registry.deactivate()
+
+
+def test_every_person_bound_ground_gives_its_people_hours_not_presence() -> None:
+    """Spec §4.2 (T6 review I1, carried): each door card whose beats need a person says when
+    that person keeps the ground, and that outside those hours they are not here."""
+    from engine.content import deck as deck_module
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        for deck_id in ("the_deep", "the_spindle", "the_pools"):
+            (card,) = deck_module.load_deck(deck_id).cards
+            text = " ".join(card.text.split())
+            assert "two days after the last day" in text, deck_id
+            assert "Outside those hours" in text and "the narration does not put" in text, deck_id
+
+
+#: Spec §5.5's visits: deck -> (place, person or None, last chapter played, flags its gate
+#: needs, values its gate needs, an hour its person is there, an hour they are away (None:
+#: no person), the writer beat, its until-flag, the chapter due beside it).
+VISITS: dict[str, tuple] = {
+    "the_night_market": ("night_market", None, "day_02_laws", (), {"knowledge": 30}, 22, None,
+                         "buy_on_credit", "market_true_debt", "day_03_heat"),
+    "the_aviary": ("aviary_unsent", "mara_quill", "day_03_heat", ("gift_refused", "looked_home_d1"),
+                   {}, 10, 15, "agree_to_it", "mara_pact", "day_04_ashen"),
+    "lior_at_the_water": ("mirror_pools", "lior", "day_02_laws", (), {}, 10, 19,
+                          "pay_a_memory", "met_lior", "day_03_heat"),
+    "the_gate_watch": ("gate_of_briars", "thornwake", "day_02_laws", (), {}, 7, 12,
+                       "ask_it_honestly", "met_thornwake", "day_03_heat"),
+}
+
+
+def _visit_state(deck_id: str, *, hour: int | None = None, at: str | None = None) -> GameState:
+    from engine.game.clock import set_clock
+
+    place, _person, last, flags, values, present, _away, _beat, _until, _chapter = VISITS[deck_id]
+    state = _garden_through(last)
+    for flag in flags:
+        effects.apply_effect(state, {"type": "flag", "flag": flag, "value": True})
+    for name, value in values.items():
+        effects.apply_effect(state, {"type": "value", "name": name, "set": value, "why": "test"})
+    state.location_id = at or place
+    set_clock(state, day=4, hour=present if hour is None else hour)
+    return state
+
+
+def _unmet(deck_id: str, state: GameState) -> None:
+    """The visit's person away (or, for the Market, its knowledge gate unmet)."""
+    from engine.game.clock import set_clock
+
+    away = VISITS[deck_id][6]
+    if away is None:
+        effects.apply_effect(state, {"type": "value", "name": "knowledge", "set": 10, "why": "test"})
+    else:
+        set_clock(state, day=4, hour=away)
+
+
+def _met(deck_id: str, state: GameState) -> None:
+    from engine.game.clock import set_clock
+
+    if VISITS[deck_id][6] is None:
+        effects.apply_effect(state, {"type": "value", "name": "knowledge", "set": 30, "why": "test"})
+    else:
+        set_clock(state, day=4, hour=VISITS[deck_id][5])
+
+
+def test_every_visit_is_one_required_menu_card_gated_only_by_its_deck() -> None:
+    """Plan review C1: a required card's own `when:` is never read, so no visit card carries one,
+    and the deck's `when:` holds the place, the person and the until-flag."""
+    from engine.content import deck as deck_module
+    from tests.flagship_overhaul_recorder import active
+
+    with active("wicked-garden"):
+        for deck_id, row in VISITS.items():
+            place, person, until = row[0], row[1], row[8]
+            raw = _read(GARDEN / "data" / "scenes" / f"{deck_id}.yaml")
+            deck = deck_module.load_deck(deck_id)
+            assert deck.priority == 1 and deck.repeatable and deck.draw == 0, deck_id
+            (card,) = deck.cards
+            assert card.required and "menu" in card.tags, deck_id
+            assert all("when" not in c for c in raw["cards"]), deck_id
+            clauses = _clauses(deck.when)
+            assert {"at_location": place} in clauses, deck_id
+            if person:
+                assert {"npc_here": person} in clauses, deck_id
+            nones = [c["none"] for c in clauses if isinstance(c, dict) and "none" in c]
+            assert nones and {"flag": until} in nones[0], deck_id
+            assert all(len(_effects(b)) <= 4 for b in card.beats), deck_id
+
+
+@pytest.mark.parametrize("deck_id", sorted(VISITS))
+def test_a_visit_is_not_due_away_from_its_place(deck_id: str) -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _visit_state(deck_id, at="path_first_petals")
+        assert director.due(state)[0] == VISITS[deck_id][9]
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("deck_id", sorted(VISITS))
+def test_a_visit_is_dealt_ahead_of_a_due_chapter(deck_id: str) -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _visit_state(deck_id)
+        assert director.due(state) == (deck_id, "", "scheduled")
+        assert _receipt_decks(director.ensure_scene(state)) == [deck_id]
+        writer = VISITS[deck_id][7]
+        assert writer in [o["id"] for o in director.options(state)]
+        director.resolve(state, chosen=writer)
+        assert state.flags.get(VISITS[deck_id][8]) is True
+        assert not director.active(state)
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("deck_id", sorted(VISITS))
+def test_a_visit_is_not_due_while_its_person_is_away_and_spends_no_deal(deck_id: str) -> None:
+    """Plan review C1: the person (or the gate) unmet, the director deals the chapter instead,
+    the visit's played flag stays unset and its until-flag unwritten."""
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _visit_state(deck_id)
+        _unmet(deck_id, state)
+        assert director.due(state)[0] == VISITS[deck_id][9]
+        assert _receipt_decks(director.ensure_scene(state)) == [VISITS[deck_id][9]]
+        assert not state.flags.get(f"deck_played_{deck_id}")
+        assert not state.flags.get(VISITS[deck_id][8])
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("deck_id", sorted(VISITS))
+def test_a_visit_comes_back_with_its_person_and_re_arms_on_leaving(deck_id: str) -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _visit_state(deck_id)
+        _unmet(deck_id, state)
+        assert director.due(state)[0] != deck_id
+        _met(deck_id, state)
+        assert director.due(state)[0] == deck_id
+        assert _receipt_decks(director.ensure_scene(state)) == [deck_id]
+        decline = "refuse_her" if deck_id == "the_aviary" else "not_yet"
+        assert director.resolve(state, chosen=decline).get("ok") is not False
+        assert not director.active(state)
+        assert not state.flags.get(VISITS[deck_id][8])   # declining writes nothing
+        assert director.due(state)[0] != deck_id          # spent while its trigger holds
+        state.location_id = "path_first_petals"
+        assert deck_id in director.rearm(state)
+        state.location_id = VISITS[deck_id][0]
+        assert director.due(state)[0] == deck_id
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("deck_id", sorted(VISITS))
+def test_a_visit_is_not_due_once_its_flag_is_written(deck_id: str) -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _visit_state(deck_id)
+        effects.apply_effect(state, {"type": "flag", "flag": VISITS[deck_id][8], "value": True})
+        assert director.due(state)[0] == VISITS[deck_id][9]
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("deck_id", sorted(VISITS))
+def test_a_visit_is_not_due_after_the_finale(deck_id: str) -> None:
+    from engine.content import deck as deck_module
+    from engine.content import director
+    from engine.game.quests import evaluate_condition
+    from engine.games import registry
+
+    try:
+        state = _visit_state(deck_id)
+        for chapter in _CHAPTERS:
+            effects.apply_effect(state, {"type": "flag", "flag": f"deck_played_{chapter}", "value": True})
+        assert not evaluate_condition(state, deck_module.load_deck(deck_id).when)
+        assert director.due(state)[0] != deck_id
+    finally:
+        registry.deactivate()
+
+
+def test_the_aviary_waits_for_both_of_maras_gates() -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _visit_state("the_aviary")
+        effects.apply_effect(state, {"type": "flag", "flag": "looked_home_d1", "value": False})
+        assert director.due(state)[0] == "day_04_ashen"
+    finally:
+        registry.deactivate()
+
+
+def test_the_prompt_names_the_eight_grounds_and_the_night() -> None:
+    """Spec §3.4: two lines under WHAT IS TRUE HERE, nothing else."""
+    text = (GARDEN / "prompts" / "storyteller.md").read_text(encoding="utf-8")
+    section = text.split("## WHAT IS TRUE HERE", 1)[1].split("\n## ", 1)[0]
+    flat = " ".join(section.split())
+    for place in ("Gate of Briars", "Heart Grove", "Guest House of Soft Hours", "Mother Briar's Deep",
+                  "Winter Spindle", "Mirror Pools", "Feasting Glade", "Night Market"):
+        assert place in flat, place
+    assert "A day ends with a night, and the toll is charged before morning." in flat
