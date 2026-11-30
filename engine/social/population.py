@@ -21,6 +21,7 @@ Every table is ``population.yaml``'s (and the apps' ``culture`` weights are
 
 from __future__ import annotations
 
+import functools
 import string
 import threading
 from collections import OrderedDict
@@ -194,8 +195,27 @@ def _player_key(player: dict[str, Any]) -> str:
     """Everything a person's draw depends on beyond (seed, index): the whole FILTER included (F7)."""
     discovery = player.get("discovery") or {}
     spec = _filter_spec()
-    mode = f"{spec.get('sex', 'opposite')}|{bool(spec.get('age_from_discovery', True))}"
-    return f"{mode}|{player.get('sex', '')}|{discovery.get('age_min', '')}|{discovery.get('age_max', '')}"
+    fields = (spec.get("sex", "opposite"), spec.get("age_from_discovery", True),
+              player.get("sex", ""), discovery.get("age_min", ""), discovery.get("age_max", ""))
+    try:
+        return _player_key_of(*fields)
+    except TypeError:           # an unhashable value: built as it always was
+        return _key_from(*fields)
+
+
+@functools.lru_cache(maxsize=256, typed=True)
+def _player_key_of(mode: Any, age_from_discovery: Any, sex: Any, age_min: Any, age_max: Any) -> str:
+    """
+    `_player_key` memoised on exactly the fields it reads (v0.26.0 T4, B3): the filter's two values, read
+    fresh on every call, and the player's three, so it is pure on its key and reads no story data (the filter
+    changing under it, as tests/test_social_population.py does in place, is a new key). `typed`, so 25 and 25.0
+    (which read differently) never share a row.
+    """
+    return _key_from(mode, age_from_discovery, sex, age_min, age_max)
+
+
+def _key_from(mode: Any, age_from_discovery: Any, sex: Any, age_min: Any, age_max: Any) -> str:
+    return f"{mode}|{bool(age_from_discovery)}|{sex}|{age_min}|{age_max}"
 
 
 def profile(state: Any, pid: str) -> Person:

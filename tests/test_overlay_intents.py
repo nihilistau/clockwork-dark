@@ -69,7 +69,7 @@ def _edible(n: int) -> list[str]:
     return sorted(i for i in inventory.load_items() if inventory.is_edible(i))[:n]
 
 
-def test_the_capped_catalogue_is_the_first_eight_uncapped_rows(flagship) -> None:
+def test_the_capped_catalogue_is_the_best_eight_uncapped_rows(flagship) -> None:
     from engine.game import intents
 
     state = _state()
@@ -78,7 +78,12 @@ def test_the_capped_catalogue_is_the_first_eight_uncapped_rows(flagship) -> None
     rows = intents.overlay_targets(state)["eat"]
     assert len(rows) >= 10
     verb = intents.find_verb(intents.legal_intents(state), "eat")
-    assert verb is not None and list(verb.options) == rows[:8]
+    assert verb is not None and len(verb.options) == 8
+    assert list(verb.options) == [r for r in rows if r in set(verb.options)]   # a subset, in order
+    kept = set(verb.options)
+    ranks = [intents._rank_of(r) for r in intents._eat_rows(state)]
+    worst_kept = max(intents._rank_of(r) for r in intents._eat_rows(state) if (r.target, r.label) in kept)
+    assert worst_kept <= sorted(ranks)[7]
 
 
 def test_a_ninth_sellable_thing_is_legal_from_the_overlay_with_its_own_label(flagship, monkeypatch) -> None:
@@ -299,10 +304,15 @@ def test_a_pair_listed_a_turn_ago_and_gone_now_is_refused_with_nothing_run(game)
     _at(state, "edgewood_bakery", 9)
     listed = http.get("/api/intents/overlay", query_string={"session_id": session.session_id}).get_json()
     target = listed["actions"]["buy"][0]["target"]
-    assert target in [t for t, _ in intents.overlay_targets(state)["buy"]]
+    from engine.scenes.default_api import vendor_tokens
+
+    # A stranger's row carries the barter screen's token (spec 16.2): read the real id back.
+    real = {tok: npc for npc, (tok, _l, _k) in vendor_tokens(state, session.ledger).items()}
+    head, _, item_id = target.partition("/")
+    assert head in real, head                                  # the stranger is a token, not an id
+    assert f"{real.get(head, head)}/{item_id}" in [t for t, _ in intents.overlay_targets(state)["buy"]]
     apply_effect(state, {"type": "gold", "delta": -state.stats.gold})     # the coin spent since
-    assert target not in [t for t, _ in intents.overlay_targets(state)["buy"]]
-    item_id = target.split("/", 1)[1]
+    assert f"{real.get(head, head)}/{item_id}" not in [t for t, _ in intents.overlay_targets(state)["buy"]]
     carried, turn = inventory.quantity(state, item_id), state.turn_number
     answer = http.post("/api/game/choice", json={
         "session_id": session.session_id, "overlay_intent": {"action": "buy", "target": target}})
@@ -406,3 +416,39 @@ def test_a_use_receipt_says_what_was_used_once() -> None:
     authored = {"skill": "use_item", "result": {"ok": True, "name": "Poultice bandage",
                                                 "text": "The wound closes under it."}}
     assert summarise_receipt(authored) == "used the poultice bandage: The wound closes under it."
+
+
+def test_a_strangers_counter_can_be_pressed_and_is_not_named() -> None:
+    from engine.game.procgen import new_game_state
+    from engine.memory.ledger import StoryLedger
+    from engine.scenes.default_api import overlay_offer, trade_offer
+
+    registry.activate("clockwork-dark")
+    state = new_game_state(seed=3)
+    state.location_id = "edgewood_square"
+    ledger = StoryLedger()                                     # nobody met yet
+    offer = overlay_offer(state, ledger)["actions"]
+    vendors = trade_offer(state, ledger)["vendors"]
+    assert vendors and all(not v["known"] and v["npc_id"].startswith("v") for v in vendors)
+    targets = {r["target"] for r in offer["buy"]} | {r["target"] for r in offer["sell"]}
+    assert targets and all(t.split("/")[0].startswith("v") for t in targets)
+    assert not any("Odran" in r["label"] for r in offer["buy"])
+    for v in vendors:
+        for row in v["sells"]:
+            if row["price"] <= state.stats.gold:
+                assert f"{v['npc_id']}/{row['id']}" in targets
+
+
+def test_a_token_resolves_to_the_real_vendor_and_a_bad_one_is_stale() -> None:
+    from engine.game import intents
+    from engine.scenes.default_state import SessionStore, resolve_overlay_intent
+
+    registry.activate("clockwork-dark")
+    session = SessionStore().create(seed=3)
+    session.engine.state.location_id = "edgewood_square"
+    session.engine.state.stats.gold = 999
+    intent, sentence, refusal = resolve_overlay_intent(session, {"action": "buy", "target": "v0/candle"})
+    assert refusal == "" and intent["target"] == "npc_odran/candle" and sentence
+    assert "Odran" not in sentence
+    _i, _s, refusal = resolve_overlay_intent(session, {"action": "buy", "target": "v9/candle"})
+    assert refusal == intents.OVERLAY_STALE

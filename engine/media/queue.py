@@ -15,6 +15,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from engine.game import forkstate
 from engine.locks import renew_after_fork
 
 
@@ -81,6 +82,7 @@ class MediaQueue:
 
     def enqueue(self, job: MediaJob) -> MediaJob:
         """Add job to queue; dedupe by cache_key unless newer status wins."""
+        forkstate.guard("MediaQueue.enqueue")
         if job.cache_key and job.cache_key in self._by_cache:
             existing = self._by_cache[job.cache_key]
             if job.status == "cached" and existing.status != "cached":

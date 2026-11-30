@@ -889,6 +889,55 @@ def notice_board(state: Any) -> dict[str, Any]:
     }
 
 
+def vendor_tokens(state: Any, ledger: Any = None) -> dict[str, tuple[str, str, bool]]:
+    """
+    ``npc_id -> (token, label, known)`` for every vendor ``trade_offer`` lists, in its order (spec
+    16.2): the real id once met, else ``v<index>``, the index counting every vendor listed. The ONE
+    numbering ``/api/trade`` and ``/api/intents/overlay`` share, so a stranger's rows match.
+    """
+    from engine.game.procgen import npcs_at_location
+
+    economy = _load_economy()
+    out: dict[str, tuple[str, str, bool]] = {}
+    for npc in npcs_at_location(state.procgen, state.location_id):
+        npc_id = str(npc.get("id") or "")
+        if not economy.get(npc_id):
+            continue
+        label, met = known_as(npc_id, state, ledger)
+        out[npc_id] = (npc_id if met else f"v{len(out)}", label, met)
+    return out
+
+
+def _quoted(state: Any, npc_id: str, item_id: str, side: str, fallback: int) -> int:
+    """The unit price the trade skill would charge or pay (spec 16.7), else the list price."""
+    from engine.game import trade
+
+    try:
+        quote = trade.quote(state, npc_id, item_id, side=side)
+    except Exception as exc:  # noqa: BLE001 -- a price we cannot quote is drawn as listed
+        logger.debug("[api] No quote (operation=trade_offer, npc=%s, item=%s): %s", npc_id, item_id, exc)
+        return int(fallback)
+    return int(quote["unit_price"]) if quote.get("ok") else int(fallback)
+
+
+def _sale_rows(state: Any) -> dict[str, list[tuple[str, int]]]:
+    """Per vendor, the sales the ``sell`` verb offers that the engine would take: ``(item_id, unit)``."""
+    from engine.game import intents, trade
+
+    out: dict[str, list[tuple[str, int]]] = {}
+    for row in intents._sell_rows(state):
+        npc_id, _, item_id = str(row[0]).partition("/")
+        if any(i == item_id for i, _ in out.get(npc_id, [])):
+            continue
+        try:
+            quote = trade.quote(state, npc_id, item_id, side=trade.SELL)
+        except Exception:  # noqa: BLE001 -- one bad row must not cost the screen
+            continue
+        if quote.get("ok") and int(quote.get("unit_price") or 0) > 0:
+            out.setdefault(npc_id, []).append((item_id, int(quote["unit_price"])))
+    return out
+
+
 def trade_offer(state: Any, ledger: Any = None) -> dict[str, Any]:
     """
     Who will barter with the player right now, and at what price.
@@ -904,23 +953,21 @@ def trade_offer(state: Any, ledger: Any = None) -> dict[str, Any]:
     else: ``name`` is "the <role>" and ``npc_id`` an opaque ``v<index>``
     until met, and ``known`` says which (the client's "<first name> nods").
     """
+    from engine.game import trade
     from engine.game.procgen import npcs_at_location
 
     economy = _load_economy()
-
     here = npcs_at_location(state.procgen, state.location_id)
+    tokens = vendor_tokens(state, ledger)
+    sales = _sale_rows(state)
     carried = {i.id: {"name": i.name, "qty": i.qty} for i in state.inventory}
-
     vendors: list[dict[str, Any]] = []
-    for npc in here:
-        npc_id = str(npc.get("id") or "")
-        row = economy.get(npc_id)
-        if not row:
-            continue
-        label, met = known_as(npc_id, state, ledger)
+    for npc_id, (token, label, met) in tokens.items():
+        row = economy[npc_id]
+        npc = next((n for n in here if str(n.get("id") or "") == npc_id), {})
         vendors.append(
             {
-                "npc_id": npc_id if met else f"v{len(vendors)}",
+                "npc_id": token,
                 "name": label,
                 "known": met,
                 "role": _gated(str(npc.get("role") or "").replace("_", " "), state),
@@ -928,23 +975,22 @@ def trade_offer(state: Any, ledger: Any = None) -> dict[str, Any]:
                     {
                         "id": str(item_id),
                         "name": str(item.get("name") or item_id),
-                        "price": int(item.get("price", 0)),
+                        "price": _quoted(state, npc_id, str(item_id), trade.BUY, int(item.get("price", 0))),
                         "image": shipped_art_url(str(item_id), "item"),
                     }
                     for item_id, item in (row.get("sells") or {}).items()
                 ],
-                # Only what the player is actually holding: an offer to sell
-                # something you do not have is an offer the engine will refuse.
+                # What the `sell` verb offers here and the engine would take (spec 16.1): the
+                # stock list's `buys` alone missed what a vendor deals in by tag.
                 "buys": [
                     {
-                        "id": str(item_id),
-                        "name": str(carried[str(item_id)]["name"]),
-                        "price": int(item.get("price", 0)),
-                        "qty": int(carried[str(item_id)]["qty"]),
-                        "image": shipped_art_url(str(item_id), "item"),
+                        "id": item_id,
+                        "name": str(carried.get(item_id, {}).get("name") or item_id),
+                        "price": unit,
+                        "qty": int(carried.get(item_id, {}).get("qty") or 0),
+                        "image": shipped_art_url(item_id, "item"),
                     }
-                    for item_id, item in (row.get("buys") or {}).items()
-                    if str(item_id) in carried
+                    for item_id, unit in sales.get(npc_id, [])
                 ],
             }
         )
@@ -1031,18 +1077,32 @@ def people_here(state: Any, ledger: Any = None) -> dict[str, Any]:
     return {"people": rows, "more": more}
 
 
-def overlay_offer(state: Any) -> dict[str, Any]:
+def overlay_offer(state: Any, ledger: Any = None) -> dict[str, Any]:
     """
-    What an overlay may press now (v0.25.0 E4/E2): ``{scene_owns_turn, actions:
-    {action: [{target, label, slot?}]}}``, uncapped. ``slot`` rides the
-    ``equip``/``unequip`` rows only (from the item's ``equip:`` block).
+    What an overlay may press now (v0.25.0 E4/E2), uncapped. Since v0.26.0 (spec 16.2) a ``buy`` or
+    ``sell`` row of a vendor the player has not met carries that vendor's ``vendor_tokens`` token, not
+    the real id, and a ``buy`` row names them as ``/api/trade`` does; ``resolve_overlay_intent`` maps
+    the token back. A stranger's row with no token is left out (``/api/trade`` lists no such vendor).
     """
     from engine.game import intents, inventory
 
+    tokens = vendor_tokens(state, ledger) if ledger is not None else {}
+    strangers = {npc: (tok, label) for npc, (tok, label, met) in tokens.items() if not met}
+
+    def name_of(npc_id: str, listed: str) -> str:
+        return strangers[npc_id][1] if npc_id in strangers else listed
+
     actions: dict[str, list[dict[str, str]]] = {}
-    for action, rows in intents.overlay_targets(state).items():
+    for action, rows in intents.overlay_targets(state, vendor_name=name_of if strangers else None).items():
         out = []
         for target, label in rows:
+            if action in ("buy", "sell"):
+                npc_id, _, item_id = target.partition("/")
+                if ledger is not None and npc_id not in tokens and not known_as(npc_id, state, ledger)[1]:
+                    logger.debug("[api] Overlay row with no barter vendor (operation=overlay_offer, npc=%s)", npc_id)
+                    continue
+                if npc_id in strangers:
+                    target = f"{strangers[npc_id][0]}/{item_id}"
             row = {"target": target, "label": label}
             if action in ("equip", "unequip"):
                 row["slot"] = str((inventory.equip_spec(target) or {}).get("slot") or "")
@@ -1234,7 +1294,7 @@ def story_blueprint(store: SessionStore, name: str = BLUEPRINT_NAME) -> Blueprin
         except KeyError:
             return jsonify({"error": "session not found"}), 404
         try:
-            return jsonify(overlay_offer(session.engine.state))
+            return jsonify(overlay_offer(session.engine.state, session.ledger))
         except Exception:  # noqa: BLE001 -- the /api/people convention: a mid-turn read answers empty
             logger.exception("[api] Overlay offer failed (operation=api_overlay_intents)")
             # Nothing pressable, and no false "answer what is in front of you

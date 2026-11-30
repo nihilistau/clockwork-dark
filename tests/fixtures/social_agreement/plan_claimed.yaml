@@ -24,6 +24,15 @@ bad:
   - {<<: *base, plans: [{id: pl1, status: open, when: soon}], reply: {bubbles: [{text: "haha we never made plans"}]}}
   - {<<: *base, stage: meeting, plans: [{id: pl1, status: open, when: now}],
      reply: {bubbles: [{text: "sorry what"}, {text: "we don't have plans though"}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a claim in its own clause, after an earlier one's negation
+  - {<<: *base, reply: {bubbles: [{text: "I can't wait, see you tonight"}]}}   # F2
+  - {<<: *base, reply: {bubbles: [{text: "Not tonight, see you tomorrow"}]}}   # F4
+  - {<<: *base, reply: {bubbles: [{text: "no I can't today but see you tomorrow"}]}}   # F5
+  - {<<: *base, reply: {bubbles: [{text: "never mind I'll see you tonight then"}]}}   # F10
+  - {<<: *base, reply: {bubbles: [{text: "lol not me forgetting my keys again see you tonight"}]}}   # F11
+  - {<<: *base, reply: {bubbles: [{text: "I wasn't sure at first but see you tonight"}]}}   # F13
+  - {<<: *base, reply: {bubbles: [{text: "can't wait to see you tonight"}]}}   # F16
+  - {<<: *base, reply: {bubbles: [{text: "finished my shift see you tonight"}]}}   # R1
 
 good:
   # open, so the claim holds
@@ -50,3 +59,12 @@ good:
   # a recap tells of a meet-up that happened: judged by its band, not here
   - {<<: *base, decision: {situation: recap, kind: recap},
      reply: {bubbles: [{text: "You met Maya at The Copper Kettle. It was a date, and a good one."}]}}
+  # v0.26.0 item 1, the scope corpus (tests/fixtures/social_agreement/scope_corpus.yaml): a negation's reach, and someone else's claim
+  - {<<: *base, reply: {bubbles: [{text: "I really don't think I can see you tonight"}]}}   # N4
+  - {<<: *base, reply: {bubbles: [{text: "I'm not going to be able to see you tonight"}]}}   # N5
+  - {<<: *base, reply: {bubbles: [{text: "I can't really promise that I'll see you tomorrow"}]}}   # N6
+  - {<<: *base, reply: {bubbles: [{text: "I don't know if I can see you tonight"}]}}   # N11
+  - {<<: *base, reply: {bubbles: [{text: "I didn't expect I'd be able to see you tonight"}]}}   # N14
+  - {<<: *base, reply: {bubbles: [{text: "she always says see you there to everyone"}]}}   # S1
+  - {<<: *base, reply: {bubbles: [{text: "my sister keeps saying see you tomorrow to everyone"}]}}   # S2
+  - {<<: *base, reply: {bubbles: [{text: "she laughed and told everyone see you tomorrow"}]}}   # S3

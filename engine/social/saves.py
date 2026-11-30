@@ -40,6 +40,7 @@ import time
 from typing import Any, Callable, Optional
 
 from engine import social
+from engine.game import forkstate
 from engine.locks import renew_after_fork
 from engine.session.store import release_turn  # re-exported: the one release (Plan decision 31)
 from engine.social import archive
@@ -150,6 +151,7 @@ def compact(session: Any) -> int:
 
 def mark_dirty(session: Any, reason: str) -> None:
     """The session's phone state changed since its last save: the timer saves it `autosave_seconds` out."""
+    forkstate.guard("social.saves.mark_dirty")
     session.dirty = True
     if keeps_nothing(session):
         return                                     # no timer and no DirtySaver thread for a harness (F3)

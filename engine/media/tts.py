@@ -50,6 +50,7 @@ import httpx
 
 from engine import net
 from engine.config import get_config
+from engine.game import forkstate
 from engine.locks import renew_after_fork
 from engine.media.queue import MediaJob, get_media_queue
 from engine.persistence import storage
@@ -407,6 +408,7 @@ class SpeechWorker:
         transcript is cut far below the server's limit): anything else is
         refused, 0 queued.
         """
+        forkstate.guard("SpeechWorker.submit")
         utterances = split_utterances(text, max_chars=self._client.max_chars)
         if on_done is not None and len(utterances) != 1:
             return 0

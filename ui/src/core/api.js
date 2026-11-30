@@ -149,3 +149,42 @@ export async function fetchArtUrl(id, kind = "enemy") {
     return "";
   }
 }
+
+/**
+ * Studio's Runs tab (v0.26.0 item 5): a story's saves, a save's turn journal, one turn, and the two
+ * actions (branch, what-if). Unlike the readers above these throw with the SERVER's own words
+ * (`{error}`), because a refused branch or a checkpoint-less what-if must reach the author as text.
+ */
+async function studioJSON(path, params = {}, body = undefined) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value !== "" && value != null)
+  ).toString();
+  const res = await fetch(query ? `${path}?${query}` : path, body === undefined ? undefined : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `server said ${res.status}`);
+  return data;
+}
+
+const runsPath = (slug, saveId) =>
+  `/api/studio/runs/${encodeURIComponent(slug)}${saveId ? `/${encodeURIComponent(saveId)}` : ""}`;
+
+export const fetchRuns = (slug) => studioJSON(runsPath(slug));
+
+export const fetchTurns = (slug, saveId, from, to) =>
+  studioJSON(`${runsPath(slug, saveId)}/turns`, { from, to });
+
+export const fetchTurn = (slug, saveId, n) => studioJSON(`${runsPath(slug, saveId)}/turns/${encodeURIComponent(n)}`);
+
+export const postBranch = (slug, saveId, turn) =>
+  studioJSON(`${runsPath(slug, saveId)}/branch`, {}, { turn });
+
+export const postWhatIf = (slug, saveId, turn, choiceIndex, horizonDays) =>
+  studioJSON(`${runsPath(slug, saveId)}/whatif`, {}, {
+    turn,
+    choice_index: choiceIndex,
+    horizon_days: horizonDays,
+  });

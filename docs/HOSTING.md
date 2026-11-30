@@ -669,6 +669,22 @@ supervisor's bus, which v0.21.0 left for a later release (docs/GOVERNANCE.md).
 Under the supervisor these lanes are one queue for every story (§ Model
 server: one queue for every story).
 
+### The counterfactual pass
+
+A story with a `counterfactuals:` block (the flagship, v0.26.0) runs one projection on a
+candidate turn, under the turn lock, after the quests and before the choices are sent: three
+forks stepped seven in-game days, 252 clock steps. On that turn the prose has streamed and the
+choices follow the pass, and the worker holds its GIL for it, so every other account on that
+worker waits as long: measured on the flagship (this workstation, v0.26.0 T6) at a median of
+69 ms and a p95 of 91 ms (at most 278 ms) a card candidate, over 1,462 answered menu cards in the doors harness's eight policies and seeds
+0-39, and 136 ms median, 154 ms p95 for a hand-built three-road candidate
+(`tests/test_fork_cost.py`). It runs at most once a turn, at a door, and otherwise at most once
+an in-game day. Every captured turn, a candidate or not (on the flagship, most turns that carry an
+intent, since the road floor nearly always offers another), also pays for the capture, one fork
+and the classification: about 4-10 ms on the v0.25.0 flagship saves and a day-42 doors-harness
+state, 37 ms median (45 ms p95) on a day-28 one (T6 fix round 1). A story without the block pays
+nothing.
+
 ### Limits
 
 - **Actions:** each account may take `hosting.rate_limits.actions_per_minute`
@@ -1936,6 +1952,30 @@ tail it needs, and goes back at most 5000 rows; a filtered view searches
 at most the newest 8 MiB (some 25,000 rows) and says "Older rows not
 searched" when it stopped there. Read older rows in the files themselves.
 
+### The compliance record
+
+Hosted mode writes the per-model compliance record local mode does
+([MODEL_SERVERS.md](MODEL_SERVERS.md#the-compliance-report)), one file per
+process so no two append to one: `<storage.root>/telemetry/compliance-<slug>.jsonl`
+for each story's worker (the supervisor's `CLOCKWORK_GAME`) and
+`compliance-frontdoor.jsonl` for the front door (which makes no model call,
+so it normally writes none). Each rotates on its own past
+`telemetry.compliance.max_bytes` (16 MiB) to `.1`, `.2` ..., keeping
+`telemetry.compliance.keep` (4); copy the rotated files elsewhere to keep more.
+A record carries no account, no save id and no play text: the session is a
+12-digit hash of the session id under a salt, `<storage.root>/telemetry/compliance.salt`
+(32 random bytes made on first use, shared by every worker on the root, so one
+session hashes alike across workers and restarts; delete it to unlink future
+records from past ones). The admin panel does not show it (a NOT WIRED row in
+[GOVERNANCE.md](GOVERNANCE.md)) and the metrics schema is unchanged: run
+`python scripts/compliance_report.py` against the data root (`CLOCKWORK_DATA_DIR`,
+or `--path <root>/telemetry`). `telemetry.compliance.enabled: false` turns it off.
+A model call's `call` record is appended while that call still holds its
+inference slot (`engine/llm/backend.py::recorded`): one small append under a
+leaf lock, but on a slow disk or a rotation it holds the queue's lane a little
+longer. Kept, not moved (v0.26.0); a voiced reply's `reply` record is written
+after the voicing turnstile is released.
+
 ## Docker
 
 One image, one container, every story you list: the
@@ -2250,6 +2290,7 @@ adds these rows to its Config section (and asks no live process anything):
 | The studio (`launcher.py --studio`, `CLOCKWORK_STUDIO=1`) | startup refused, naming `CLOCKWORK_STUDIO` | it writes to `games/` and resets caches |
 | `llm.mcp.enabled: true` | startup refused, naming `llm.mcp.enabled` | the skills server opens its own port and edits LM Studio's `mcp.json` on this machine; it was built for one player |
 | `/api/metrics` | 404, always | process-wide numbers about every player's turns |
+| The turn journal and checkpoints (`replay.journal.enabled`, v0.26.0) | forced off, whatever the config says; no `turns.jsonl` or `checkpoint-<n>.json.gz` is written beside any save | their only reader is the studio's Runs tab, which hosted mode refuses; per-account files would be disk spent for no reader, and the journal keeps the narrator's choice labels |
 | `launcher.py --stack` | unchanged | a service the operator runs is theirs |
 
 "Refused" means the server does not start, rather than start with the

@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-11-30
+
+### Changed
+
+- The no-session map no longer names the drying room, a secret place, nor the road to it (v0.26.0 T9; no local-mode recording moves for this story).
+
 ## [0.24.0] — 2026-10-27
 
 ### Added

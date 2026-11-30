@@ -28,7 +28,30 @@ prose_source: epilogue_cards.yaml
 time_line_template: >-
   It was {garden_days} {garden_days_word} from the birch trees to this.
 
-render_order: [title, card_m, card_g, echoes, time_line, gallery_unlock]
+render_order: [title, card_m, card_g, echoes, counterfactuals, time_line, gallery_unlock]
+
+# Counterfactual echoes (v0.26.0, engine/game/counterfactuals.py). At a door,
+# an authored pivotal beat or a structural move, the engine projects the road
+# taken and up to two roads not taken seven in-game days with no model, and
+# keeps the two that differed most. One line each at the end, worded by the
+# template of the strongest difference: `{not_taken}` is the engine's chip
+# wording for the road not taken (never the narrator's), quoted because it is a
+# button's words ("Set out for Edgewood Square"); the rest the projection's facts.
+# Fields: not_taken, ending, phase, faction, band, text, day_end.
+counterfactuals:
+  horizon_days: 7
+  max_alternatives: 2
+  max_shown: 2
+  text:
+    ending_closer: "Had you chosen “{not_taken}” instead, {ending} would have stood nearer by day {day_end}."
+    ending_further: "Had you chosen “{not_taken}” instead, {ending} would have stood further off by day {day_end}."
+    phase: "Had you chosen “{not_taken}” instead, the count would have reached {phase} by day {day_end}."
+    standing: "Had you chosen “{not_taken}” instead, {faction} would have held you {band}."
+    moved: "Had you chosen “{not_taken}” instead: {text}"
+    thread: "Had you chosen “{not_taken}” instead, a bargain would have gone another way by day {day_end}."
+    stage: "Had you chosen “{not_taken}” instead, a thing begun would have ended otherwise by day {day_end}."
+    clock: "Had you chosen “{not_taken}” instead, the hour would have struck otherwise by day {day_end}."
+    law: "Had you chosen “{not_taken}” instead, the watch would have held you otherwise by day {day_end}."
 
 hollow_clause_if_time_debt_gte: 1
 hollow_clause_text: ""

@@ -631,6 +631,12 @@ What cuts across:
   ...", "Resolve with ...", "Always.", "RARE" -- needs a `label:`, or the
   note is what the player reads; `validate_content.py` and `doctor.py` print
   an advisory for such a beat (`StoryValidator._check_beat_label`).
+- **`pivotal: true` on a beat or a quest stage** (v0.26.0) marks a choice worth a
+  counterfactual echo (below, §3.5) in a story that has opted in: choosing that beat,
+  or completing that stage, makes the turn an authored candidate (class (a)). A boolean
+  (the validator refuses anything else, `validation.pivotal_problem`); a deck beat keeps
+  the key only when authored (`deck.bound_beats`), so a beat without one binds exactly as
+  before. No shipped beat or stage carries it yet.
 - **THE DEAL-TIME RULE.** A pool card's `when:` is evaluated **when the hand
   is dealt**, not when the card comes up. Gate a card on a flag that another
   card in the same deck sets, and it can never be dealt on the day that flag
@@ -955,6 +961,46 @@ death_file_problem`), so `activate` refuses a story whose death rules would
 raise, instead of the player's first death raising it; an unreadable
 death.yaml is refused there too (the loader alone would read it as empty).
 
+**Counterfactual echoes** (v0.26.0, `engine/game/counterfactuals.py`; the flagship only).
+A `counterfactuals:` block in the epilogue index opts a story in: at a candidate turn the
+engine forks the state from just before the choice ran, applies the chosen intent and up to
+`max_alternatives` other offered intents, steps each fork `horizon_days` in-game days with
+no model (no card is dealt, survival is held), and keeps, as engine data in
+`state.counterfactuals`, the run's two receipts whose roads differed most. A candidate is a
+turn whose chosen intent resolved while the previous payload offered another intent, and
+which (b) answered a door beat (one carrying `ending_lock`) or moved an ending's tier, always
+computed; (a) chose a `pivotal: true` beat or completed a `pivotal: true` stage; or (c) moved a
+thread, an arc, a faction band or the doom phase. Of (a) and (c), one a day, (a) first.
+The difference is a weighted count of signals (`fork.SIGNALS`: an ending nearer or further
+5, the phase 4, a thread or a stage 3, a standing, a clock beat or the Law 2, a `moved` line
+1, at most 3), and a counterfactual never names an ending the run does not show as open,
+nor the fail-forward. At the end each kept receipt is one line, worded by the template of
+its strongest signal; place the lines with `counterfactuals` in `render_order`:
+
+```yaml
+counterfactuals:
+  horizon_days: 7          # 1-14
+  max_alternatives: 2      # 1-2
+  max_shown: 2             # 1-2
+  text:                    # one template per signal; a signal with none is not worded
+    phase: "Had you chosen “{not_taken}” instead, the count would have reached {phase} by day {day_end}."
+```
+
+`{not_taken}` is the engine's own button words for the road not taken
+(`counterfactuals.phrase`: "Set out for <place>" for a road, the engine's fixed words for a
+verb with no target, "Pay the fine", "Serve your time", else `intents.describe_intent`: a card
+beat's or a rest entry's `label`, else the intent catalogue's words; never the narrator's). An
+option the engine can name only by its raw id (a forage node) is never a road not taken.
+Quote it, as the flagship does: it is a button's words, of any shape or capital. The other fields are the receipt's
+facts: `ending` (the ending's label), `phase` (the phase id), `faction` and `band`, `text` (a
+`moved` line's own words, or the band's) and `day_end`. The validator's four checks
+(`validation.counterfactual_block_problems`): every `{field}` is one of those and every key a
+signal; the three numbers lie inside their ranges (an error, though the loader clamps);
+the story's `schedules.yaml` configures no legacy event slot (`caravan_arrival`,
+`tinker_camp`, `militia_press` outside `events:`, which only the wall-clock tick rolls and a
+fork never sees); and the story has no `paths.social`. With no block nothing is captured,
+forked or saved, and the epilogue carries no key.
+
 ### 3.6 The canon dictionary and the two-direction flag rule
 
 A story may ship `data/canon/state-dictionary.json` (or
@@ -1014,11 +1060,17 @@ and the Hoard sit at order 0 beneath them. `involvement` is the pacing weight
 QUEST RECORDS in, not from unlocked arcs or `active_arc`: an act's
 involvement counts only once a quest filed under that act has started.
 
-**Eight things a place.** The `buy` verb offers at most eight choices where
-the player stands (`engine/game/intents.py` `_MAX_OPTIONS`, every vendor there
-together) and drops the rest in id order, so a ninth stock row is stock no
-choice can reach. HUE & CRY's two fences sit at eight since v0.15 and its test
-fails if a row is cut (`test_every_counter_offers_all_of_its_stock`).
+**Eight things a place.** Every verb offers the narrator at most eight choices
+(`engine/game/intents.py` `_MAX_OPTIONS`). Since v0.26.0 the cap keeps the BEST eight, in their
+original order: `buy` keeps what the player does not already carry first (then each vendor's own
+order, then the cheaper), `sell` a fence's hot goods then what a vendor takes at the higher price,
+`eat` the most filling, `work` the better wage, `craft` what is not yet carried, `forage` the
+less-used node, `case` the house with most unknown, `discharge` the sooner due; other verbs keep
+walk order. A menu card with more than eight beats, and a place with more than eight set-pieces,
+are authored-order lists: the narrator sees the first eight and never the rest, and
+`validate_content.py` reports an advisory (a warning, never an error) naming the beats it hides.
+HUE & CRY's two fences sit at eight since v0.15 and its test fails if a row is cut
+(`test_every_counter_offers_all_of_its_stock`).
 
 **Recipes** (`paths.recipes`, a directory; the flagship's
 `data/recipes/mending.yaml` is the annotated schema) become the `craft` verb,
@@ -3555,7 +3607,8 @@ Read by `engine/social/relationships.py`, `agreement.py`, `media.py` and
   second person; "commitment claimed" fails one whose growth.yaml
   `willing:` row does not hold and whose stage is not yet reached -- a
   question counts here, since asking is the step, but a phrase with a
-  third-person subject in the three words before it does not).
+  third-person subject nearest before it in its clause (`my <relation>`
+  counts; `my shift` does not) does not).
 - `meets:` is what is left of v0.22.0's meet-ups beside scenes
   (`engine/social/scene.py`, v0.23.0 T13; plans replaced the appointments in
   T12, and `scenes.yaml` holds the prior and the bands): `post_meet`

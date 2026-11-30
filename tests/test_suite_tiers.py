@@ -542,3 +542,22 @@ def test_a_whole_process_module_keeps_its_marker(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(WHOLE_MODULE_SLOW))
 def test_a_whole_slow_module_keeps_its_marker(name: str) -> None:
     assert "slow" in _module_marks(TESTS / name), f"{name} lost `pytestmark = pytest.mark.slow`"
+
+
+def test_every_heavy_unit_names_a_real_test_or_fixture() -> None:
+    """v0.26.0 T3 (spec §10.1): each `HEAVY_UNITS` key names a file that exists and a test or fixture
+    function defined in it (read by AST, no collection), and each weight is a positive int minutes."""
+    import ast
+    from pathlib import Path
+
+    from tests.tiers import HEAVY_UNITS
+
+    root = Path(__file__).resolve().parents[1]
+    for key, weight in HEAVY_UNITS.items():
+        assert isinstance(weight, int) and weight > 0, key
+        path, _, name = key.partition("::")
+        source = root / path
+        assert source.is_file(), key
+        defined = {n.name for n in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
+                   if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        assert name.split("[", 1)[0] in defined, key

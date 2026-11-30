@@ -578,8 +578,9 @@ def is_known(state: Any, location_id: str) -> bool:
     THE LONG CON's cold-room stage, which never ran a v0.13 ``on_enter``)
     knows it the moment the condition holds.
 
-    ``state`` None (a codex opened with no session) knows everything, as the
-    map payload always has: there is no player to keep the secret from.
+    ``state`` None (a codex opened with no session) knows no secret place:
+    nobody has found it, and a sessionless map is the first thing a new player
+    sees (v0.26.0, spec §16.3).
 
     Args:
         state: Game state, or None.
@@ -592,7 +593,7 @@ def is_known(state: Any, location_id: str) -> bool:
     if not row or not row.get("secret"):
         return True
     if state is None:
-        return True
+        return False
     loc = str(location_id)
     if str(getattr(state, "location_id", "") or "") == loc:
         return True

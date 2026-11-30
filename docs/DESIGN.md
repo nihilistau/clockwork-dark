@@ -921,6 +921,134 @@ in `(at, seq)` order, each through `apply_effect`, bounded by
 social submodule there; a declared story whose submodule fails to import
 logs one ERROR (`engine.social.import_fault`) rather than passing silently.
 
+### Forks (`engine/game/fork.py`, v0.26.0)
+
+A fork is a headless copy of a run, stepped with no model, for the
+counterfactuals (v0.26.0 item 4) and Studio's what-if. `fork.capture(state,
+ledger)` serialises the state (`to_save_dict()`) and the ledger (`to_dict()`)
+into a `PreTurn`; `fork.fork(pre)` rebuilds both (`GameState.from_dict`,
+`StoryLedger.from_dict`) under a new session id (`fork-<hex>`), so a fork
+carries its own ledger and never reads the live one. `fork.apply_intent` runs
+one intent through `tool_dispatcher.execute_intent` on a `GameEngine(fork.state)`
+and tags each receipt `projection: engine`: the intent alone, with no
+`authored_choice.resolve`, no patrol, no deck dealt, no negotiation and no
+narration. `fork.step(fork, days)` calls `clock.advance_time` in fixed cuts of
+`world.tick_hours` clamped to [1, 24] (1 when a story ticks nothing,
+`fork.cut_hours`), and runs `QuestEngine.evaluate` once for each in-game
+midnight crossed; it never calls `WorldSim.on_tick`, so no wall-clock value is
+read. `fork.diff(a, b)` compares two forks over a closed signal set (an
+ending's score, for an ending fork A shows as open and not the fail-forward;
+the phase; a faction's band; a thread's status; a clock beat's flag; a quest
+stage completed; custody, or the face worn's wanted band in a jurisdiction, in a story with a Law;
+`moved` lines), and `fork.score` weighs it as an int
+sum. Everything runs inside `fork.forking()`, a `ContextVar` scope
+(`engine/game/forkstate.py::FORKING`) under which: every session-reached side
+effect raises `ForkEscaped` (`SessionStore.create`, `resume` and `_build`,
+`default_state._autosave`, `SaveStore.save`, the phone's `mark_dirty`, the four
+media submissions -- `MediaQueue.enqueue`, `ImageWorker.submit`,
+`SpeechWorker.submit` and the phone's `MediaJobWorker.submit` --
+`FlaskScene.emit_to_session`, and the model backend's `chat`, `chat_stream` and
+`chat_probe`); `advance_time` holds survival
+(`survival.tick`) and the death check, so the idle player neither starves nor
+eats and two forks stepped alike measure the world, not a cut-dependent hunger
+lump; and a dice roll with no world stream raises instead of falling back to
+the unseeded generator. Outside `forking()` the clock pays one `ContextVar.get`
+and every story's turns are byte-identical. Holding survival does not make the
+rest of the world cut-invariant, so the cut is fixed per story, never tuned.
+`FORKING` is a `ContextVar`, so these hold on the forking thread only: a
+thread started inside `forking()` reads it false (a fork starts none). What a
+fork does not run is NOT WIRED in docs/GOVERNANCE.md.
+
+### The compliance record (`engine/telemetry/compliance.py`, v0.26.0)
+
+Results the engine already computes, kept per model: one JSON line per model
+call (`engine/llm/backend.py`: transport, rung, latency, tokens, finish, the
+retry net, the outcome), per narrated turn (`default_state.run_turn`, after the
+evaluator: its subscores and pass, each note as its rule code, the retries and
+their reasons, the fallback, the governance rule ids, whether an intent was
+declared and honoured, how many of the narrator's choices carried none), per
+voiced reply (`voicing.voice` traces it; `voicer.run_pass` writes it once it holds nothing: attempts, failed check names, outcome) and per
+scene prose check (`ProseCheck.record`), in `<storage.root>/telemetry/compliance.jsonl`
+(one file per process in hosted mode), rotated by size
+(`engine/persistence/jsonl.py`, the audit log's scheme). A `ContextVar` names
+the role (`compliance_context`; `carrying` takes it into `pipeline._gather`'s
+pool threads as the `planner`), and a call record leaves its provider, model
+and profile on the live context so the turn, reply and scene records name the
+model that produced them. Metadata only: every string is from a closed set or
+reduced (a model id to its last path component, a finish reason to a closed
+set, a dropped key named only when the turn schema knows it), the session a
+salted hash, never play text (`tests/test_compliance_no_play_text.py`). It is
+mechanical agreement, not a content judgement (rule 12). No request byte moves
+(the LM Studio golden). `scripts/compliance_report.py` groups it by role,
+profile and model and runs no model; `telemetry.compliance.enabled: false`
+writes nothing, and `scripts/simulate_social.py` switches it off for its runs
+(`compliance.switched_off`). docs/MODEL_SERVERS.md § The compliance report has
+the columns.
+
+### The turn journal and checkpoints (`engine/persistence/replay.py`, v0.26.0)
+
+Beside each save, as flat files in the save's own folder (so `SaveStore.delete`,
+`reindex` and the hosted purge delete them unchanged; a subfolder would make
+`delete` raise, which `tests/test_checkpoints.py`'s canary shows):
+
+- **`turns.jsonl`**: one row per narrated turn, written by
+  `default_state._autosave(turn=...)` after the transcript line from a
+  `default_state.TurnRecord` that `run_turn` builds beside the payload (never in
+  it: the payload is unchanged). The row: turn, day, hour, place, the choices
+  the player chose from (the previous payload's, label and intent), the chosen
+  label and intent, `intent_resolved`, the receipts, the evaluation, the
+  negotiation, the governance ids, the quest events, the finish reason,
+  `llm_unavailable`, the retries, the narrator call's model and profile (item
+  6's context), the background tick's hours, the rng counters before the
+  choice, and `checkpoint`, `pivotal` and `counterfactual: {score}`. No
+  narration (the transcript holds it). Rotated at `replay.journal.max_bytes`
+  (8 MiB) keeping `replay.journal.keep` (2) files (`engine/persistence/jsonl.py`).
+  A phone save (`record=False`) and a phone action (`entry=`) write none.
+- **`checkpoint-<turn>.json.gz`**: the pre-intent capture of that turn
+  (`fork.capture`: `to_save_dict()` and the ledger's `to_dict()`, taken after
+  the background tick and before the choice runs, once: the counterfactual
+  pass's own capture when it took one), gzipped with mtime 0 so equal content
+  is equal bytes. Thinned at write time (`replay.kept_turns`): every turn of
+  the last 50, every 10th back to turn n-500, every 50th before that, turn 1
+  and every pivotal turn (a turn whose counterfactual pass classed a
+  candidate, recorded in the flat `pivotal.json` beside the save, written
+  atomically, read at each thinning), capped at
+  `replay.checkpoints.max_files` (200) by dropping the oldest thinned turns.
+  The cap never drops a protected turn (the last 50, turn 1, a pivotal one), so
+  it is not a hard bound: pivotal turns can add to it, at most one non-door a
+  day plus the doors (a flagship run past about 150 in-game days can keep more
+  than 200).
+  The thinning deletes one exact path at a time and never globs. A phone story
+  checkpoints every `replay.checkpoints.every_phone`-th world turn.
+- **The ceiling per save**: the journal at most 8 MiB x 3 files (24 MiB);
+  checkpoints at most 200 plus pivotal turns (above), about 2 KB each for the flagship (about 0.4 MB),
+  10-12 KB for HUE & CRY (about 2.4 MB) and 91 KB for READ RECEIPTS at day 60
+  (about 18 MB, reached later at one every 5th world turn). Local only, and
+  deleted with the save.
+
+Written only while `replay.journal.enabled` (default true), never in hosted
+mode (forced off with the checkpoints: nobody reads them there), and only into
+a `SaveStore`: a harness store (`keeps_nothing`) writes neither and takes no
+capture. A save from before v0.26.0 starts its journal at its next turn.
+
+**Branch and what-if** (Studio's Runs tab, v0.26.0 T11, over these):
+`replay.branch(store, save_id, turn)` writes a NEW save from a checkpoint (a new
+save id and session id, the ledger as it stood at that turn), copies the
+transcript and journal rows before that turn (rotated files included), and
+records `branched_from: {save_id, turn}` in its index row
+(`SaveStore.mark_branched`) and in a flat `branched_from.json` beside it, from
+which `reindex`, and a save after the index bound pruned the row, restore it. The
+original folder is only read. A branch keeps the checkpoint's
+`last_sim_tick_at`, so its first resumed turn earns `tick_max_hours`, as any
+resume does. `replay.whatif(store, save_id, turn, choice_index, horizon_days)`
+forks the checkpoint twice, applies the taken intent and the chosen offered
+one, steps both 1-14 days with no model (`fork.step`, under `forking()`), and
+returns `fork.diff`'s deltas and three banners (decks, the patrol and NPC plans
+are not projected; legacy event slots; a phone story's silent phone). Nothing
+is saved. Both refuse a save of a story that is not active ("Activate <story>
+first"), and both refuse in hosted mode ("Branching and what-if are local
+only"); a branch of a phone story is refused (NOT WIRED, docs/GOVERNANCE.md).
+
 ### EvilTicker
 
 > **The doom clock is a capability, not a given** (`engine/game/evil_ticker.py`).

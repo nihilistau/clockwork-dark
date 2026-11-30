@@ -33,15 +33,20 @@ Version: v0.1.0 [2026-08-13]
 from __future__ import annotations
 
 import logging
+import re
 import time
+from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from engine.agents.character import CharacterTurn
 from engine.agents.pipeline import merge_choices, narration_block, run_pipeline
 from engine.game import epilogue as epilogue_module
+from engine.game import forkstate
 from engine.game.engine import active_engine
 from engine.game.state import GameState
-from engine.memory import StoryLedger, TurnRecord, present_npc_ids, summarize
+from engine.game.fork import PreTurn
+from engine.memory import StoryLedger, present_npc_ids, summarize
+from engine.memory import TurnRecord as LedgerTurn
 from engine.persistence import get_save_store
 from engine.session import GameSession
 from engine.session import SessionStore as EngineSessionStore
@@ -54,6 +59,129 @@ logger = logging.getLogger(__name__)
 #: What the player of a turn that ran but was not saved is told (hosted:
 #: their account was closed during it; v0.20.0 T15 fix round 2, N4).
 TURN_NOT_SAVED = "This turn was not saved: your account was closed by the server's operator."
+
+
+@dataclass
+class TurnRecord:
+    """
+    One narrated turn, for the turn journal and its checkpoint (v0.26.0 item 5, spec §6.2).
+
+    Built by ``run_turn`` BESIDE the payload, never in it, and handed to ``_autosave(turn=...)``,
+    which writes it as one ``turns.jsonl`` row (``journal_row``) and, when ``pre`` is set, the
+    checkpoint of this turn. No narration: the transcript holds it. Not the ledger's
+    ``engine.memory.TurnRecord`` (imported here as ``LedgerTurn``).
+    """
+
+    offered: list[dict[str, Any]] = field(default_factory=list)
+    chosen: dict[str, Any] = field(default_factory=dict)
+    intent_resolved: Optional[bool] = None
+    tool_receipts: list[Any] = field(default_factory=list)
+    evaluation: dict[str, Any] = field(default_factory=dict)
+    negotiation: Optional[dict[str, Any]] = None
+    governance: list[Any] = field(default_factory=list)
+    quest_events: list[Any] = field(default_factory=list)
+    finish_reason: str = ""
+    llm_unavailable: bool = False
+    retries: int = 0
+    model: str = ""
+    profile: str = ""
+    tick_hours: float = 0.0
+    rng_counters_before: dict[str, int] = field(default_factory=dict)
+    pre: Optional[PreTurn] = None
+    pivotal: bool = False
+    counterfactual: Optional[dict[str, Any]] = None
+
+    def journal_row(self, state: Any) -> dict[str, Any]:
+        """The row, spec §6.2's keys in its order; ``checkpoint`` is whether ``pre`` was captured."""
+        return {
+            "turn": int(state.turn_number),
+            "day": int(state.world_day),
+            "hour": int(state.world_hour),
+            "location_id": str(state.location_id or ""),
+            "offered": list(self.offered),
+            "chosen": dict(self.chosen),
+            "intent_resolved": self.intent_resolved,
+            "tool_receipts": list(self.tool_receipts),
+            "evaluation": dict(self.evaluation),
+            "negotiation": self.negotiation,
+            "governance": list(self.governance),
+            "quest_events": list(self.quest_events),
+            "finish_reason": str(self.finish_reason or ""),
+            "llm_unavailable": bool(self.llm_unavailable),
+            "retries": int(self.retries),
+            "model": str(self.model or ""),
+            "profile": str(self.profile or ""),
+            "tick_hours": float(self.tick_hours),
+            "rng_counters_before": dict(self.rng_counters_before),
+            "checkpoint": self.pre is not None,
+            "pivotal": bool(self.pivotal),
+            "counterfactual": self.counterfactual,
+        }
+
+
+#: The words ``resolve_player_choice`` and the overlays put before a chosen option's text.
+_CHOSEN_PREFIX = "The player chooses: "
+
+
+def _chosen_label(player_action: str) -> str:
+    """The journal's chosen label: the option's own words, without the engine's "The player chooses: "."""
+    text = str(player_action or "")
+    return text[len(_CHOSEN_PREFIX):] if text.startswith(_CHOSEN_PREFIX) else text
+
+
+def _journals(session: GameSession) -> bool:
+    """Whether this session's turns are journalled (spec §6.2, I13): the journal on (never hosted),
+    and a store that keeps files -- a harness store (``keeps_nothing``) and any non-``SaveStore``
+    write none and take no capture for them."""
+    from engine.persistence import replay
+    from engine.persistence.saves import SaveStore
+    from engine.social.saves import keeps_nothing
+
+    if keeps_nothing(session) or not replay.enabled():
+        return False
+    store = session.saves if session.saves is not None else get_save_store()
+    return isinstance(store, SaveStore)
+
+
+def _checkpoint_turn(session: GameSession) -> bool:
+    """Whether the turn about to run takes a checkpoint: every narrated turn, or a phone story's every
+    ``replay.checkpoints.every_phone``-th world turn (spec §6.3)."""
+    from engine import social
+    from engine.persistence import replay
+
+    if not social.declared():
+        return True
+    return (int(session.engine.state.turn_number) + 1) % replay.every_phone() == 0
+
+
+def _pivotal_turns(state: Any) -> set[int]:
+    """Each kept counterfactual's turn (``state.counterfactuals``): pivotal turns too, kept with the
+    save's ``pivotal.json`` record (a save journalled before that file existed has only these)."""
+    kept = (getattr(state, "counterfactuals", None) or {}).get("kept") or []
+    out: set[int] = set()
+    for row in kept:
+        try:
+            out.add(int(row.get("turn")))
+        except (AttributeError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _write_journal(store: Any, save_id: str, state: Any, turn: TurnRecord) -> None:
+    """The journal row and, with a capture, the checkpoint and its thinning (spec §6.2-§6.3)."""
+    from engine.persistence import replay
+
+    folder = store.path_for(save_id)
+    now = int(state.turn_number)
+    if not replay.append_turn(folder, turn.journal_row(state)):
+        # `append_rotating` logs nothing itself (its callers may hold a leaf lock; this one holds none).
+        logger.warning("[default_state] Turn journal row not written (operation=_write_journal, turn=%d)", now)
+    # Every pivotal turn, recorded flat beside the save (`pivotal.json`), so every later thinning keeps
+    # its checkpoint (spec §6.3) without reading the journal back.
+    pivotal = replay.record_pivotal(folder, now) if turn.pivotal else replay.read_pivotal(folder)
+    if turn.pre is not None:
+        replay.write_checkpoint(folder, now, turn.pre)
+        replay.thin(folder, now=now, pivotal=pivotal | _pivotal_turns(state), max_files=replay.max_files())
 
 def _character_agent(session: GameSession) -> Any:
     """
@@ -1021,7 +1149,25 @@ def resolve_overlay_intent(session: GameSession, raw: Any) -> tuple[dict[str, An
     if action not in intents.OVERLAY_ACTIONS or getattr(session, "narration_turnstile", None) is not None:
         return {}, "", intents.OVERLAY_STALE
     state = session.engine.state
-    sentence = intents.describe_overlay_intent(state, row)
+    target = str(row.get("target") or "")
+    head, sep, item_id = target.partition("/")
+    vendor_name = None
+    if action in ("buy", "sell"):
+        from engine.scenes.default_api import vendor_tokens
+
+        tokens = vendor_tokens(state, session.ledger)
+        if sep and re.fullmatch(r"v\d+", head):
+            real = {tok: npc for npc, (tok, _label, _met) in tokens.items()}
+            positional = {f"v{i}": npc for i, npc in enumerate(tokens)}
+            npc_id = real.get(head) or positional.get(head)
+            if not npc_id:
+                return {}, "", intents.OVERLAY_STALE
+            row = {**row, "target": f"{npc_id}/{item_id}"}
+        strangers = {npc: label for npc, (_tok, label, met) in tokens.items() if not met}
+        if strangers:
+            def vendor_name(npc_id: str, listed: str) -> str:
+                return strangers.get(npc_id, listed)
+    sentence = intents.describe_overlay_intent(state, row, vendor_name=vendor_name)
     if not sentence:
         return {}, "", intents.overlay_refusal(state, row)
     return {"action": action, "target": str(row.get("target") or "")}, sentence, ""
@@ -1179,7 +1325,7 @@ def _record_memory(
         )
 
     evicted = ledger.record_turn(
-        TurnRecord(
+        LedgerTurn(
             turn=state.turn_number,
             day=state.world_day,
             location_id=state.location_id,
@@ -1222,6 +1368,7 @@ def _autosave(
     *,
     record: bool = True,
     entry: Optional[dict[str, Any]] = None,
+    turn: Optional[TurnRecord] = None,
 ) -> bool:
     """
     Persist after every completed turn.
@@ -1238,9 +1385,15 @@ def _autosave(
     per save); a phone action passes its own ``entry`` as the transcript
     line. A turn passes neither and writes exactly what it always did.
 
+    ``turn`` (v0.26.0 item 5): only ``run_turn``'s narrated path passes it, and then, after the
+    transcript line, the turn journal's row and (when it carries a capture) the turn's checkpoint
+    are written beside the save -- only while the journal is on (never hosted) and the store is a
+    ``SaveStore`` that keeps files (``_journals``).
+
     Returns whether the save was written (False: ending, or the write
     failed); a turn ignores it, the phone's ``save_now`` retries on False.
     """
+    forkstate.guard("default_state._autosave")
     state = session.engine.state
     if getattr(session, "ending", False):
         # Hosted (v0.20.0 T15 fix round 1, I1): the account was disabled or
@@ -1272,6 +1425,13 @@ def _autosave(
                     "narration": narration,
                 },
             )
+        if turn is not None and isinstance(session.save_id, str) and session.save_id and _journals(session):
+            try:
+                _write_journal(store, session.save_id, state, turn)
+            except Exception as exc:  # noqa: BLE001 -- the save is written; a record must not cost the turn
+                # The save is written; a journal or checkpoint lost costs Studio one row, never the turn.
+                logger.warning("[default_state] Turn journal not written (operation=_autosave, id=%s): %s",
+                               session.session_id, exc)
     except (OSError, ValueError) as exc:
         logger.warning(
             "[default_state] Autosave failed (operation=_autosave, id=%s): %s",
@@ -1342,6 +1502,55 @@ def _background_tick(state: Any) -> float:
     if tick_hours > 0:
         WorldSim.on_tick(state, hours=tick_hours)
     return tick_hours
+
+
+def _record_turn_compliance(
+    ctx: dict[str, Any],
+    result: Any,
+    intent: Optional[dict[str, Any]],
+    payload: dict[str, Any],
+    prose_check: Any,
+) -> None:
+    """
+    One ``turn`` record (and a scene turn's ``scene`` record) under the narrator's context (spec §7.2).
+
+    Counts, codes and scores only: the narration, the choices' words, the player's action and any key
+    the model chose are never written (``engine/telemetry/compliance.py``). ``choices`` and
+    ``choices_without_intent`` count the NARRATOR's own choices (after ``conform``), not the engine's
+    floor rows, so a model that never declares an intent is seen as one.
+    """
+    try:
+        from engine.llm.schemas import CONFORMED_AWAY
+        from engine.telemetry import compliance
+
+        parsed = result.parsed if isinstance(getattr(result, "parsed", None), dict) else {}
+        offered = [c for c in (result.choices or []) if isinstance(c, dict)]
+        away = parsed.get(CONFORMED_AWAY)
+        if getattr(result, "llm_unavailable", False):
+            fallback = "llm_unavailable"
+        elif getattr(result, "prose_fallback", False):
+            fallback = "scene_receipts"
+        else:
+            fallback = ""
+        compliance.record_in(
+            ctx,
+            "turn",
+            evaluation=result.evaluation.to_dict(),
+            retries=int(result.retries),
+            retry_reasons=list(getattr(result, "retry_reasons", []) or []),
+            fallback=fallback,
+            governance=list(result.governance or []),
+            intent_declared=bool(intent),
+            intent_resolved=bool(payload.get("intent_resolved")) if intent else None,
+            choices=len(offered),
+            choices_without_intent=sum(1 for c in offered if not c.get("intent")),
+            schema_valid=not bool(parsed.get("parse_failed")),
+            conformed_away=list(away) if isinstance(away, dict) else [],
+        )
+        if prose_check is not None:
+            prose_check.record(ctx, fell_back=bool(getattr(result, "prose_fallback", False)))
+    except Exception as exc:  # noqa: BLE001 -- a measurement must never cost a turn
+        logger.debug("[default_state] No compliance record (operation=run_turn): %s", exc)
 
 
 def run_turn(
@@ -1447,6 +1656,54 @@ def run_turn(
                 # The scene line and companion block as the turn began (review I1): a closer ends the scene
                 # before the prompt is built, and its goodbye is narrated -- and checked -- against these.
                 scene_lines = social_scene.narrator_lines(state)
+
+        # THE COMPLIANCE CONTEXT (v0.26.0 item 6, spec §7.1): every model call this turn makes is recorded
+        # under its role -- the narrator's (`scene` in a phone story's in-person scene, `world` for its world
+        # narration, else `storyteller`), the planners' (carried into `_gather`'s threads), the character's
+        # and the companion's. Metadata only; the turn's own bytes are untouched.
+        from engine.telemetry import compliance
+
+        compliance_turn = {
+            "story": compliance.story_slug(),
+            "turn": int(state.turn_number) + 1,
+            "session": str(state.session_id or ""),
+        }
+        narrator_role = "scene" if scene_pid else ("world" if social.declared() else "storyteller")
+
+        # COUNTERFACTUALS (v0.26.0 item 4, spec §5.4 step 0): the pre-intent capture, taken after the
+        # background tick and gossip and before the choice runs -- only for a story with a
+        # `counterfactuals:` block whose previous payload offered another intent. None otherwise,
+        # and then nothing in this turn moves. `session.last_turn` is still the previous payload here.
+        from engine.game import counterfactuals
+
+        try:
+            pre_turn = counterfactuals.capture_if_needed(session, intent)
+        except Exception as exc:  # noqa: BLE001 -- a projection must never cost a turn
+            logger.warning("[default_state] Counterfactual capture skipped (operation=run_turn): %s", exc)
+            pre_turn = None
+
+        # THE TURN JOURNAL (v0.26.0 item 5, spec §6.2-§6.3): on a store that keeps files, never hosted,
+        # the choices the player chose from (the previous payload's), the counters before the choice,
+        # and -- on a checkpoint turn -- the same pre-intent capture, taken once: the counterfactual
+        # pass's when it took one, else here. Nothing else in the turn reads any of it.
+        journal_pre: Optional[PreTurn] = None
+        journal_offered: list[dict[str, Any]] = []
+        rng_before: dict[str, int] = {}
+        try:
+            journalling = _journals(session)
+            if journalling:
+                rng_before = {str(k): int(v) for k, v in (state.rng_counters or {}).items()}
+                journal_offered = [
+                    {"label": str(c.get("text") or ""),
+                     "intent": dict(c["intent"]) if isinstance(c.get("intent"), dict) else None}
+                    for c in ((session.last_turn or {}).get("choices") or []) if isinstance(c, dict)]
+                if _checkpoint_turn(session):
+                    from engine.game import fork as fork_module
+
+                    journal_pre = pre_turn if pre_turn is not None else fork_module.capture(state, session.ledger)
+        except Exception as exc:  # noqa: BLE001 -- a record must never cost a turn
+            logger.warning("[default_state] Turn journal capture skipped (operation=run_turn): %s", exc)
+            journalling, journal_pre = False, None
 
         intent_receipts: list[dict[str, Any]] = []
         if intent:
@@ -1573,31 +1830,32 @@ def run_turn(
         # flagship, which declares no roster: `agreed` is empty, the block is
         # empty, and the turn below is byte-for-byte the turn it had. The
         # Wicked Garden declares two agents and takes the pipeline path.
-        agreed = _negotiate(
-            state,
-            player_action,
-            ledger=session.ledger,
-            # THE SESSION'S MODEL, NOT THE PIPELINE'S OWN DEFAULT.
-            #
-            # `SessionStore._build` hands `llm_fn` to the Storyteller and the
-            # Assistant and to nothing else, so before this line there was NO
-            # WAY FOR A CALLER TO STUB THE PIPELINE'S AGENTS -- `_gather` fell
-            # through to the real backend and made what its docstring calls
-            # "blocking HTTP calls to LM Studio", several per turn.
-            #
-            # That made every test of a multi-agent story quietly non-hermetic
-            # and non-deterministic, and it was 69% of the suite's wall clock:
-            # measured at 171s for NEON CITY (three agents), 90s for the Garden
-            # and 82s for dev-story, against 8.4s for the flagship (fewer than
-            # two PIPELINE participants, so the pipeline never ran) and 7.8s for
-            # a rosterless story. The shape of that spread is the
-            # tell: it tracks roster size, not test difficulty.
-            #
-            # Production behaviour is unchanged. `StorytellerAgent.__init__`
-            # stores `llm_fn` exactly as given, so a real run passes None here
-            # and `run_pipeline` resolves its backend as it always did.
-            llm_fn=session.storyteller.llm_fn,
-        )
+        with compliance.compliance_context(narrator_role, **compliance_turn):
+            agreed = _negotiate(
+                state,
+                player_action,
+                ledger=session.ledger,
+                # THE SESSION'S MODEL, NOT THE PIPELINE'S OWN DEFAULT.
+                #
+                # `SessionStore._build` hands `llm_fn` to the Storyteller and the
+                # Assistant and to nothing else, so before this line there was NO
+                # WAY FOR A CALLER TO STUB THE PIPELINE'S AGENTS -- `_gather` fell
+                # through to the real backend and made what its docstring calls
+                # "blocking HTTP calls to LM Studio", several per turn.
+                #
+                # That made every test of a multi-agent story quietly non-hermetic
+                # and non-deterministic, and it was 69% of the suite's wall clock:
+                # measured at 171s for NEON CITY (three agents), 90s for the Garden
+                # and 82s for dev-story, against 8.4s for the flagship (fewer than
+                # two PIPELINE participants, so the pipeline never ran) and 7.8s for
+                # a rosterless story. The shape of that spread is the
+                # tell: it tracks roster size, not test difficulty.
+                #
+                # Production behaviour is unchanged. `StorytellerAgent.__init__`
+                # stores `llm_fn` exactly as given, so a real run passes None here
+                # and `run_pipeline` resolves its backend as it always did.
+                llm_fn=session.storyteller.llm_fn,
+            )
 
         # The scene's fact checks on the prose (v0.23.0 T15): passed only on a turn that began in a scene,
         # so every other turn's call is exactly the one it was.
@@ -1621,13 +1879,14 @@ def run_turn(
                 agreed_text = "\n\n".join(filter(None, [agreed_text, scene_lines]))
 
         try:
-            storyteller_result = session.storyteller.run_turn(
-                player_action,
-                on_delta=stream_to_client,
-                agreed_block=agreed_text,
-                intent_receipts=intent_receipts,
-                **checks,
-            )
+            with compliance.compliance_context(narrator_role, **compliance_turn) as narrator_ctx:
+                storyteller_result = session.storyteller.run_turn(
+                    player_action,
+                    on_delta=stream_to_client,
+                    agreed_block=agreed_text,
+                    intent_receipts=intent_receipts,
+                    **checks,
+                )
         finally:
             # What the prompt rendered from the moved journal has now been
             # narrated (or the turn failed trying; either way it was offered).
@@ -1667,11 +1926,13 @@ def run_turn(
         else:
             character = _character_agent(session)
             if character is not None:
-                character_result = character.run_turn(storyteller_result.narration)
+                with compliance.compliance_context("character", **compliance_turn):
+                    character_result = character.run_turn(storyteller_result.narration)
                 assistant_result = None
             else:
                 character_result = None
-                assistant_result = session.assistant.run_turn(storyteller_result.narration)
+                with compliance.compliance_context("assistant", **compliance_turn):
+                    assistant_result = session.assistant.run_turn(storyteller_result.narration)
 
     # Quest evaluation APPLIES effects -- reward gold, items, boons, and the
     # `ending_lock`/`ending_module` pair a finale quest carries. So it has to
@@ -1683,6 +1944,23 @@ def run_turn(
     # enter THIS turn's prompt instead of the next one's, which changes what the
     # narrator was told after it has already written.
     quest_events = _evaluate_quests(session)
+
+    # The counterfactual pass (spec §5.5): after the quests, before the payload, so a door's own
+    # counterfactual is in the epilogue this turn renders and in the autosave. Never a reason to
+    # lose the turn. A no-op without a capture.
+    counterfactual: Optional[dict[str, Any]] = None
+    pivotal = False
+    if pre_turn is not None:
+        marks_before = state.counterfactuals
+        try:
+            with active_engine(session.engine):
+                counterfactual = counterfactuals.run_pass(session, pre_turn, intent or {}, quest_events,
+                                                          intent_receipts)
+        except Exception as exc:  # noqa: BLE001 -- a projection must never cost a turn
+            logger.warning("[default_state] Counterfactual pass skipped (operation=run_turn): %s", exc)
+        # A candidate was classed and computed: `mark_day` replaced the block (the effect assigns a new
+        # dict on every op), so the journal calls the turn pivotal and the thinning keeps its checkpoint.
+        pivotal = state.counterfactuals is not marks_before
 
     choices = _label_intents(state, merge_choices(agreed, storyteller_result.choices))
     if social.declared():
@@ -1812,6 +2090,39 @@ def run_turn(
             exc,
         )
 
+    # The compliance record's `turn` row (v0.26.0 item 6, spec §7.2), and a scene turn's `scene` row: the
+    # evaluator's scores (each note as its rule code), the retries and their reasons, whether the narrator
+    # declared an intent and the engine honoured it, how many of the narrator's own choices carried none.
+    # `retries`, `model` and `profile` travel here, beside the payload, never in it. Never fails a turn.
+    _record_turn_compliance(narrator_ctx, storyteller_result, intent, turn_payload, checks.get("prose_check"))
+
+    # The turn journal's record (v0.26.0 item 5, spec §6.2): beside the payload, never in it; `_autosave`
+    # writes it after the transcript line. `model` and `profile` are the narrator's call's (item 6's context).
+    turn_record: Optional[TurnRecord] = None
+    if journalling:
+        from engine.telemetry import compliance
+
+        turn_record = TurnRecord(
+            offered=journal_offered,
+            chosen={"label": _chosen_label(player_action), "intent": dict(intent) if intent else None},
+            intent_resolved=turn_payload.get("intent_resolved") if intent else None,
+            tool_receipts=list(storyteller_result.tool_receipts or []),
+            evaluation=dict(turn_payload.get("evaluation") or {}),
+            negotiation=turn_payload.get("negotiation"),
+            governance=list(storyteller_result.governance or []),
+            quest_events=list(quest_events or []),
+            finish_reason=str(storyteller_result.finish_reason or ""),
+            llm_unavailable=bool(storyteller_result.llm_unavailable),
+            retries=int(storyteller_result.retries),
+            model=compliance.model_name(narrator_ctx.get("model", "")) if narrator_ctx.get("model") else "",
+            profile=str(narrator_ctx.get("profile") or ""),
+            tick_hours=float(tick_hours or 0.0),
+            rng_counters_before=rng_before,
+            pre=journal_pre,
+            pivotal=pivotal,
+            counterfactual={"score": int(counterfactual["score"])} if counterfactual else None,
+        )
+
     # READ RECEIPTS (v0.23.0 T13, pre-flight F30): a scene turn's narration goes to the run's archive as a
     # `scene` row, never into state or memory (spec §7.1). Before the autosave, which keeps the row's number.
     # `engine.social` itself is config-only (v0.22 Plan decision 2): for every other story this reads
@@ -1823,8 +2134,11 @@ def run_turn(
 
         social_scene.archive_turn(session, storyteller_result.narration)
 
-    _record_memory(session, player_action, storyteller_result)
-    _autosave(session, player_action, storyteller_result.narration)
+    # The summarizer's model call runs here, after every role's context above has closed: it is entered
+    # again so its compliance record names the turn's story, turn and session (v0.26.0 T13, review M1).
+    with compliance.compliance_context("summarizer", **compliance_turn):
+        _record_memory(session, player_action, storyteller_result)
+    _autosave(session, player_action, storyteller_result.narration, turn=turn_record)
     if getattr(session, "ending", False):
         # Hosted (v0.20.0 T15 fix round 2, N4; rule 1): the turn ran but was
         # not saved, because the account was closed during it. The player is

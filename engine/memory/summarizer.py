@@ -323,8 +323,14 @@ def summarize_with(
             ),
         },
     ]
+    # The model call is the `summarizer`'s in the compliance record (v0.26.0
+    # item 6, spec §7.1), under the enclosing context's story, turn and session
+    # (`run_turn` enters one around `_record_memory`; the voicing pass its own).
+    from engine.telemetry import compliance
+
     try:
-        result = (llm_fn(messages) or "").strip()
+        with compliance.compliance_context("summarizer"):
+            result = (llm_fn(messages) or "").strip()
     except Exception as exc:  # noqa: BLE001 -- summarization is best-effort
         logger.warning("[memory] Summarizer failed (operation=%s): %s", operation, exc)
         result = ""

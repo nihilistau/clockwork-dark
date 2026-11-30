@@ -42,6 +42,13 @@ collects nothing, still prints the FAST TIER banner. ``-n N`` alone means
 test that shares a wide fixture, or the skills-server port, with one
 ``xdist_group`` (``xdist_groups``) before xdist's own worker hook reads the
 marks (this module's ``pytest_collection_modifyitems`` is ``tryfirst``).
+
+HEAVY FIRST (v0.26.0 T3, spec §10.1). Under ``--dist loadgroup`` the controller's scheduler is
+``HeavyFirstScheduling`` (``pytest_xdist_make_scheduler``): the units ``tiers.HEAVY_UNITS`` weighs
+are dealt first, longest first, one per worker, and while light work lasts a worker never holds two
+pending heavy units (when none is left the rule yields, so no worker waits on a test it cannot run);
+everything else is xdist's own ``loadgroup`` (the same units, groups and prefetch). Any other
+``--dist``, and a serial run, are untouched.
 """
 
 from __future__ import annotations
@@ -388,6 +395,148 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             group = groups.get(item.nodeid)
             if group is not None:
                 item.add_marker(pytest.mark.xdist_group(name=group))
+
+
+def _strip_group(nodeid: str) -> str:
+    """A node id without xdist's ``@<group>`` suffix (``remote.py:241-250``), read as
+    ``LoadGroupScheduling._split_scope`` reads it: an ``@`` inside a parameter's brackets stays."""
+    at = nodeid.rfind("@")
+    return nodeid[:at] if at > nodeid.rfind("]") else nodeid
+
+
+def unit_weight(scope: str, unit: dict[str, bool]) -> int:
+    """A unit's weight in minutes (``tiers.HEAVY_UNITS``): its scope's own (a fixture-keyed group's
+    name) plus each of its tests', every key counted once -- a test in no group is a unit whose scope
+    IS its node id, so its weight is not doubled."""
+    from tests.tiers import HEAVY_UNITS
+
+    keys = {scope} | {_strip_group(nodeid) for nodeid in unit}
+    return sum(HEAVY_UNITS.get(key, 0) for key in keys)
+
+
+try:
+    from xdist.scheduler.loadgroup import LoadGroupScheduling
+except ImportError:  # pragma: no cover -- xdist absent: no scheduler hook either
+    LoadGroupScheduling = object  # type: ignore[assignment,misc]
+
+#: The pytest-xdist minors ``HeavyFirstScheduling.schedule`` was checked against: it copies the base's
+#: steps (3.8.0 ``loadscope.py:330-402``), so under any other version the hook stands down and xdist's
+#: own ``loadgroup`` runs (fix round 1, M1; ``requirements.txt`` allows ``>=3.6``).
+XDIST_CHECKED: tuple[str, ...] = ("3.8.",)
+
+
+class HeavyFirstScheduling(LoadGroupScheduling):  # type: ignore[misc,valid-type]
+    """``--dist loadgroup``, but heavy units first, heaviest first, one per worker (spec §10.1).
+
+    The controller collects nothing and sees only node ids, so the weights come from a table
+    (``tiers.HEAVY_UNITS``), not a marker. ``schedule`` builds the queue heavy units first (weight
+    descending, ties by scope), then the rest in xdist's own order, so the first deal gives the W
+    heaviest units to the W workers. ``_assign_work_unit`` gives a worker that already holds a
+    heavy unit with a pending test the first LIGHT unit in the queue instead of the head, so while
+    light work lasts no worker holds two pending heavy units, and a free one takes the longest
+    heavy unit left. xdist's own prefetch (``_reschedule``) keeps feeding light work behind a heavy
+    one. When no light unit is left the rule yields (fix round 1, C1): an xdist worker runs a test
+    only once another index or its shutdown is queued behind it (``remote.py``, ``run_one_test``),
+    so a worker left holding its one heavy test with nothing behind it would never run it, and the
+    run would hang. Such a worker waits only while it holds two or more pending tests (it can run
+    the front one); otherwise it takes the head, a second heavy unit behind the first.
+
+    A unit's weight is computed once per scope (``_weight``, M2). A crashed worker's units, which
+    xdist re-queues at the back (``remove_node``), are put back ahead of the light work (M3)."""
+
+    def _weight(self, scope: str, unit: dict[str, bool]) -> int:
+        weights = self.__dict__.setdefault("_weights", {})
+        if scope not in weights:
+            weights[scope] = unit_weight(scope, unit)
+        return weights[scope]
+
+    def schedule(self) -> None:
+        """The base's steps (xdist 3.8.0 ``loadscope.py:330-402``), with the queue built heavy-first."""
+        assert self.collection_is_completed
+        if self.collection is not None:
+            for node in self.nodes:
+                self._reschedule(node)
+            return
+        if not self._check_nodes_have_same_collection():
+            self.log("**Different tests collected, aborting run**")
+            return
+        self.collection = list(next(iter(self.registered_collections.values())))
+        if not self.collection:
+            return
+        units: dict[str, dict[str, bool]] = {}
+        for nodeid in self.collection:
+            units.setdefault(self._split_scope(nodeid), {})[nodeid] = False
+        ordered = list(units.items())
+        if self.config.option.loadscopereorder:
+            ordered.sort(key=lambda item: -len(item[1]))  # the base's order (a stable sort)
+        heavy = sorted((su for su in ordered if self._weight(*su)), key=lambda su: (-self._weight(*su), su[0]))
+        light = [su for su in ordered if not self._weight(*su)]
+        for scope, unit in heavy + light:
+            self.workqueue[scope] = unit
+        for _ in range(max(0, len(self.nodes) - len(self.workqueue))):
+            unused_node, _assigned = self.assigned_work.popitem()
+            self.log(f"Shutting down unused node {unused_node}")
+            unused_node.shutdown()
+        for node in self.nodes:
+            self._assign_work_unit(node)
+        for node in self.nodes:
+            self._reschedule(node)
+        if not self.workqueue:
+            for node in self.nodes:
+                node.shutdown()
+
+    def _holds_heavy(self, node: Any) -> bool:
+        return any(self._weight(s, u) and not all(u.values()) for s, u in self.assigned_work.get(node, {}).items())
+
+    def _assign_work_unit(self, node: Any) -> None:
+        """The head of the queue, or, for a worker holding a pending heavy unit, the first light unit.
+
+        With no light unit left, the worker waits (nothing assigned) only while it holds two or
+        more pending tests, which it can run and which bring ``mark_test_complete`` back here;
+        with fewer it takes the head, or it would never run its last test (C1)."""
+        if self.__dict__.pop("_requeued", False):
+            self._heavy_to_front()
+        if self._holds_heavy(node):
+            light = next((s for s, u in self.workqueue.items() if not self._weight(s, u)), None)
+            if light is not None:
+                self.workqueue.move_to_end(light, last=False)
+            elif self._pending_of(self.assigned_work[node]) >= 2:
+                return  # it can still run: ask again when one of its tests finishes
+        super()._assign_work_unit(node)
+
+    def remove_node(self, node: Any) -> Any:
+        """xdist's, with a crashed worker's heavy units put back ahead of the light work (M3).
+
+        The base re-queues the crashed workload at the BACK and reschedules at once; the flag makes
+        the first ``_assign_work_unit`` of that reschedule re-order the queue before it deals (or,
+        if none deals, the re-order runs on return)."""
+        self._requeued = True
+        try:
+            return super().remove_node(node)
+        finally:
+            if self.__dict__.pop("_requeued", False):
+                self._heavy_to_front()
+
+    def _heavy_to_front(self) -> None:
+        queue = self.workqueue
+        heavy = sorted((s for s, u in queue.items() if self._weight(s, u)), key=lambda s: (-self._weight(s, queue[s]), s))
+        for scope in reversed(heavy):
+            queue.move_to_end(scope, last=False)
+
+
+@pytest.hookimpl(optionalhook=True)  # pytest-xdist's hook (firstresult); xdist's own is trylast
+def pytest_xdist_make_scheduler(config: Any, log: Any) -> Any:
+    """Ours for ``--dist loadgroup`` with a non-empty table under a checked xdist (``XDIST_CHECKED``);
+    None (xdist's own) otherwise."""
+    from tests.tiers import HEAVY_UNITS
+
+    if getattr(config.option, "dist", "") != "loadgroup" or not HEAVY_UNITS or LoadGroupScheduling is object:
+        return None
+    import xdist
+
+    if not str(getattr(xdist, "__version__", "")).startswith(XDIST_CHECKED):
+        return None
+    return HeavyFirstScheduling(config, log)
 
 
 @pytest.hookimpl(wrapper=True)

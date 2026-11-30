@@ -70,6 +70,17 @@ function Block({ name, ending, story }) {
         </div>
       ) : null;
 
+    case "counterfactuals":
+      // The roads not taken (v0.26.0): engine-worded lines, the echoes' markup without a speaker.
+      // Absent or empty for every story with no `counterfactuals:` block, and then nothing draws.
+      return (ending.counterfactuals || []).length ? (
+        <div className="finale__counterfactuals">
+          {ending.counterfactuals.map((line, index) => (
+            <p key={index} className="finale__counterfactual">{line}</p>
+          ))}
+        </div>
+      ) : null;
+
     case "time_line":
       return ending.time_line ? <p className="finale__time">{ending.time_line}</p> : null;
 
@@ -117,7 +128,7 @@ export default function Ending({ ending, story = {}, onNewRun, onOpenSaves }) {
 
         <div className="finale__actions">
           <button type="button" className="btn btn--lg" onClick={onNewRun}>
-            {story.beginLabel || "Begin again"}
+            {story?.beginLabel || "Begin again"}
           </button>
           {onOpenSaves && (
             <button type="button" className="btn btn--ghost" onClick={onOpenSaves}>

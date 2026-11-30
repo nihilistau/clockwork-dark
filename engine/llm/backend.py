@@ -77,9 +77,11 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from typing import Any, Callable, Generator, Optional
 
 from engine.config import get_config
+from engine.game import forkstate
 from engine.llm.client import (
     LMSClient,
     compat_cap,
@@ -93,6 +95,7 @@ from engine.llm.ollama import OllamaClient, get_ollama_client
 from engine.llm.profiles import ModelProfile, resolve_profile
 from engine.llm.providers import Provider, get_provider
 from engine.locks import renew_after_fork
+from engine.telemetry import compliance
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +122,122 @@ def _response_format(
 RUNG_SCHEMA = 1  # the full strict schema
 RUNG_OBJECT = 2  # valid JSON, shape free
 RUNG_NONE = 3  # no grammar on the wire
+
+
+# -- the compliance record (v0.26.0 T7, spec §7.2) ------------------------------
+
+
+def request_rung(response_format: Optional[dict[str, Any]]) -> int:
+    """The ladder rung a request went out on, read off its own ``response_format``: never a probe."""
+    if not response_format:
+        return RUNG_NONE
+    if response_format.get("type") == "json_object":
+        return RUNG_OBJECT
+    envelope = response_format.get("json_schema")
+    if isinstance(envelope, dict) and envelope.get("name") == "json_object":
+        return RUNG_OBJECT  # LM Studio's permissive schema (`json_schema_permissive`)
+    return RUNG_SCHEMA
+
+
+def _count(value: Any) -> Optional[int]:
+    """A token count, None where the server sent none (``LMSResponse`` keeps that as 0)."""
+    try:
+        number = int(value or 0)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def _call_outcome(result: Any, response_format: Optional[dict[str, Any]]) -> str:
+    """``starved``, ``unparsed`` (a grammared request whose content is no JSON object) or ``ok``."""
+    if bool(getattr(result, "starved_by_reasoning", False)):
+        return "starved"
+    if response_format:
+        try:
+            if not isinstance(json.loads(str(getattr(result, "content", "") or "").strip()), dict):
+                return "unparsed"
+        except ValueError:
+            return "unparsed"
+    return "ok"
+
+
+def _error_outcome(exc: BaseException) -> str:
+    """``unavailable`` for a server that could not be reached, else ``error``."""
+    import httpx
+
+    from engine.llm.registry import ModelUnavailable
+
+    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout, ModelUnavailable)):
+        return "unavailable"
+    return "error"
+
+
+def record_call(
+    *,
+    profile: str,
+    model: str,
+    transport: str,
+    response_format: Optional[dict[str, Any]],
+    started: float,
+    result: Any = None,
+    error: Optional[BaseException] = None,
+) -> None:
+    """
+    One ``call`` record for one HTTP call (spec §7.2), from what the call
+    already returned: never a second request, never a byte of the request
+    changed. The text is never read beyond whether a grammared answer parses.
+    """
+    try:
+        elapsed = int(round((time.perf_counter() - started) * 1000))
+        fields: dict[str, Any] = {
+            "provider": get_provider().name,
+            "profile": profile,
+            "transport": transport,
+            "rung": request_rung(response_format),
+            "net": compliance.current_net(),
+        }
+        if error is not None:
+            fields.update(
+                model=model, latency_ms=elapsed, input_tokens=None, output_tokens=None, reasoning_tokens=None,
+                finish_reason="none", starved=False, outcome=_error_outcome(error),
+            )
+        else:
+            latency = getattr(result, "latency_ms", 0) or 0
+            fields.update(
+                model=str(getattr(result, "model", "") or model),
+                transport=str(getattr(result, "transport", "") or transport),
+                latency_ms=int(round(float(latency))) if latency else elapsed,
+                input_tokens=_count(getattr(result, "input_tokens", 0)),
+                output_tokens=_count(getattr(result, "output_tokens", 0)),
+                reasoning_tokens=_count(getattr(result, "reasoning_tokens", 0)),
+                finish_reason=getattr(result, "finish_reason", "") or "none",
+                starved=bool(getattr(result, "starved_by_reasoning", False)),
+                outcome=_call_outcome(result, response_format),
+            )
+        compliance.record("call", **fields)
+    except Exception as exc:  # noqa: BLE001 -- a measurement must not cost a turn
+        logger.debug("[backend] No compliance record (operation=record_call): %s", exc)
+
+
+def recorded(
+    call: Callable[[], LMSResponse],
+    *,
+    profile: str,
+    model: str,
+    transport: str,
+    response_format: Optional[dict[str, Any]] = None,
+) -> LMSResponse:
+    """``call()``, with its ``call`` record written however it ends."""
+    started = time.perf_counter()
+    try:
+        result = call()
+    except Exception as exc:
+        record_call(profile=profile, model=model, transport=transport, response_format=response_format,
+                    started=started, error=exc)
+        raise
+    record_call(profile=profile, model=model, transport=transport, response_format=response_format,
+                started=started, result=result)
+    return result
 
 #: What a probe-less mode resolves to.
 _MODE_RUNGS = {"json_schema": RUNG_SCHEMA, "json_object": RUNG_OBJECT, "off": RUNG_NONE}
@@ -215,6 +334,10 @@ class LMStudioBackend:
             if self._ollama is None:
                 self._ollama = get_ollama_client()
             return self._ollama
+
+    def route_transport(self) -> str:
+        """The compliance record's word for ``route_client``'s transport."""
+        return "ollama" if self._ollama_row() else "openai"
 
     def route_extras(self, mp: ModelProfile, label: str) -> dict[str, Any]:
         """
@@ -469,6 +592,15 @@ class LMStudioBackend:
     def _probe_request(self, prompt: str, response_format: dict[str, Any]) -> str:
         """One probe request on the row's chat route; its content, or raises."""
         mp = resolve_profile("big")
+        with compliance.compliance_context("probe"):
+            return recorded(
+                lambda: self._probe_route_chat(prompt, response_format, mp),
+                profile="big", model=mp.model, transport=self.route_transport(),
+                response_format=response_format,
+            ).content
+
+    def _probe_route_chat(self, prompt: str, response_format: dict[str, Any], mp: ModelProfile) -> LMSResponse:
+        """``_probe_request``'s one request, unchanged."""
         return self.route_client().chat(
             [{"role": "user", "content": prompt}],
             model=mp.model,
@@ -486,7 +618,7 @@ class LMStudioBackend:
             reasoning="off",
             response_format=response_format,
             **self.route_extras(mp, "probe"),
-        ).content
+        )
 
     def _probe_constraint_won(self, response_format: dict[str, Any]) -> bool:
         """
@@ -544,17 +676,22 @@ class LMStudioBackend:
         ok = False
         try:
             mp = resolve_profile("big")
-            response = self._compat.chat(
-                [{"role": "user", "content": 'Reply with {"ok": true}'}],
-                model=mp.model,
-                temperature=0.0,
-                max_tokens=200,
-                # This route cannot turn reasoning off, so the probe has to pay
-                # for thinking too -- otherwise a reasoning model fails a probe
-                # about whether the SERVER supports grammars.
-                reasoning_budget=mp.reasoning_budget,
-                response_format=_response_format(probe_schema, name="probe"),
-            )
+            probe_format = _response_format(probe_schema, name="probe")
+            with compliance.compliance_context("probe"):
+                response = recorded(
+                    lambda: self._compat.chat(
+                        [{"role": "user", "content": 'Reply with {"ok": true}'}],
+                        model=mp.model,
+                        temperature=0.0,
+                        max_tokens=200,
+                        # This route cannot turn reasoning off, so the probe has to pay
+                        # for thinking too -- otherwise a reasoning model fails a probe
+                        # about whether the SERVER supports grammars.
+                        reasoning_budget=mp.reasoning_budget,
+                        response_format=probe_format,
+                    ),
+                    profile="big", model=mp.model, transport="openai", response_format=probe_format,
+                )
             ok = '"ok"' in response.content
         except Exception as exc:  # noqa: BLE001 -- a failed probe means "no"
             logger.warning(
@@ -602,6 +739,7 @@ class LMStudioBackend:
         Returns:
             LMSResponse with both output channels populated.
         """
+        forkstate.guard("backend.chat")
         mp = resolve_profile(profile)
         # `cap` is the CONTENT budget throughout this module. The transports add
         # `reasoning_budget` on top themselves, because only they know whether
@@ -614,30 +752,37 @@ class LMStudioBackend:
             tools=tools, response_format=response_format, integrations=integrations
         ):
             with inference_slot(label=label or profile, lane=mp.lane):
-                result = self.native_client().chat(
-                    messages,
-                    model=mp.model,
-                    temperature=temp,
-                    max_tokens=cap,
-                    reasoning=mode,
-                    reasoning_budget=mp.reasoning_budget,
-                    context_length=mp.context_tokens,
-                    integrations=integrations,
+                result = recorded(
+                    lambda: self.native_client().chat(
+                        messages,
+                        model=mp.model,
+                        temperature=temp,
+                        max_tokens=cap,
+                        reasoning=mode,
+                        reasoning_budget=mp.reasoning_budget,
+                        context_length=mp.context_tokens,
+                        integrations=integrations,
+                    ),
+                    profile=profile, model=mp.model, transport="native", response_format=response_format,
                 )
         else:
             with inference_slot(label=label or profile, lane=mp.lane):
-                result = self.route_client().chat(
-                    messages,
-                    model=mp.model,
-                    temperature=temp,
-                    max_tokens=cap,
-                    reasoning_budget=mp.reasoning_budget,
-                    tools=tools,
-                    tool_choice=tool_choice,
+                result = recorded(
+                    lambda: self.route_client().chat(
+                        messages,
+                        model=mp.model,
+                        temperature=temp,
+                        max_tokens=cap,
+                        reasoning_budget=mp.reasoning_budget,
+                        tools=tools,
+                        tool_choice=tool_choice,
+                        response_format=response_format,
+                        ttl=mp.ttl,
+                        reasoning=mode,
+                        **self.route_extras(mp, label or profile),
+                    ),
+                    profile=profile, model=mp.model, transport=self.route_transport(),
                     response_format=response_format,
-                    ttl=mp.ttl,
-                    reasoning=mode,
-                    **self.route_extras(mp, label or profile),
                 )
 
         if retry_on_starvation and result.starved_by_reasoning:
@@ -739,17 +884,20 @@ class LMStudioBackend:
             cap,
             mp.reasoning_budget,
         )
-        with inference_slot(label=f"{label or mp.name}:retry", lane=mp.lane):
-            return self.native_client().chat(
-                messages,
-                model=mp.model,
-                temperature=temperature,
-                max_tokens=cap,
-                reasoning="off",
-                # Deliberately not granted: the point of the retry is to spend
-                # the whole ceiling on the answer.
-                reasoning_budget=0,
-                context_length=mp.context_tokens,
+        with inference_slot(label=f"{label or mp.name}:retry", lane=mp.lane), compliance.net("reasoning_off"):
+            return recorded(
+                lambda: self.native_client().chat(
+                    messages,
+                    model=mp.model,
+                    temperature=temperature,
+                    max_tokens=cap,
+                    reasoning="off",
+                    # Deliberately not granted: the point of the retry is to spend
+                    # the whole ceiling on the answer.
+                    reasoning_budget=0,
+                    context_length=mp.context_tokens,
+                ),
+                profile=mp.name, model=mp.model, transport="native", response_format=None,
             )
 
     def recover_starved(
@@ -788,14 +936,15 @@ class LMStudioBackend:
         """
         mp = resolve_profile(profile)
         if self.provider().chat_transport.value == "lmstudio_routed":
-            return self.chat(
-                messages,
-                profile=profile,
-                reasoning="off",
-                response_format=response_format,
-                label=label or f"{profile}:recover",
-                retry_on_starvation=False,
-            )
+            with compliance.net("reasoning_off"):
+                return self.chat(
+                    messages,
+                    profile=profile,
+                    reasoning="off",
+                    response_format=response_format,
+                    label=label or f"{profile}:recover",
+                    retry_on_starvation=False,
+                )
         return self._retry_on_compat(
             messages,
             mp,
@@ -855,19 +1004,24 @@ class LMStudioBackend:
             cap,
             mp.reasoning_budget,
         )
-        with inference_slot(label=f"{label or mp.name}:retry", lane=mp.lane):
-            return self.route_client().chat(
-                messages,
-                model=mp.model,
-                temperature=temperature,
-                max_tokens=cap,
-                reasoning_budget=mp.reasoning_budget,
-                tools=tools,
-                tool_choice=tool_choice,
+        net_name = "think_false" if self._ollama_row() else "reasoning_off"
+        with inference_slot(label=f"{label or mp.name}:retry", lane=mp.lane), compliance.net(net_name):
+            return recorded(
+                lambda: self.route_client().chat(
+                    messages,
+                    model=mp.model,
+                    temperature=temperature,
+                    max_tokens=cap,
+                    reasoning_budget=mp.reasoning_budget,
+                    tools=tools,
+                    tool_choice=tool_choice,
+                    response_format=response_format,
+                    ttl=mp.ttl,
+                    reasoning="off",
+                    **self.route_extras(mp, f"{label or mp.name}:retry"),
+                ),
+                profile=mp.name, model=mp.model, transport=self.route_transport(),
                 response_format=response_format,
-                ttl=mp.ttl,
-                reasoning="off",
-                **self.route_extras(mp, f"{label or mp.name}:retry"),
             )
 
     def _retry_with_room(
@@ -1009,31 +1163,38 @@ class LMStudioBackend:
             room,
         )
         if not routed:
-            with inference_slot(label=f"{label or mp.name}:room", lane=mp.lane):
-                return self.route_client().chat(
+            with inference_slot(label=f"{label or mp.name}:room", lane=mp.lane), compliance.net("measured_room"):
+                return recorded(
+                    lambda: self.route_client().chat(
+                        messages,
+                        model=mp.model,
+                        temperature=temperature,
+                        max_tokens=room,
+                        reasoning_budget=0,
+                        tools=tools,
+                        tool_choice=tool_choice,
+                        response_format=response_format,
+                        ttl=mp.ttl,
+                        **self.route_extras(mp, f"{label or mp.name}:room"),
+                    ),
+                    profile=mp.name, model=mp.model, transport=self.route_transport(),
+                    response_format=response_format,
+                )
+        with inference_slot(label=f"{label or mp.name}:room", lane=mp.lane), compliance.net("measured_room"):
+            return recorded(
+                lambda: self.native_client().chat(
                     messages,
                     model=mp.model,
                     temperature=temperature,
+                    # The whole ceiling, with the reasoning it will spend anyway
+                    # already inside it. The `reasoning` key itself is omitted on
+                    # the wire for this model -- see native.reasoning_for.
                     max_tokens=room,
+                    reasoning=mp.reasoning,
                     reasoning_budget=0,
-                    tools=tools,
-                    tool_choice=tool_choice,
-                    response_format=response_format,
-                    ttl=mp.ttl,
-                    **self.route_extras(mp, f"{label or mp.name}:room"),
-                )
-        with inference_slot(label=f"{label or mp.name}:room", lane=mp.lane):
-            return self.native_client().chat(
-                messages,
-                model=mp.model,
-                temperature=temperature,
-                # The whole ceiling, with the reasoning it will spend anyway
-                # already inside it. The `reasoning` key itself is omitted on
-                # the wire for this model -- see native.reasoning_for.
-                max_tokens=room,
-                reasoning=mp.reasoning,
-                reasoning_budget=0,
-                context_length=mp.context_tokens,
+                    context_length=mp.context_tokens,
+                ),
+                profile=mp.name, model=mp.model, transport="native", response_format=None,
             )
 
     def chat_stream(
@@ -1062,6 +1223,7 @@ class LMStudioBackend:
         Returns:
             LMSResponse via StopIteration.value.
         """
+        forkstate.guard("backend.chat_stream")
         mp = resolve_profile(profile)
         # The CONTENT budget. The transport adds `reasoning_budget` to it.
         cap = int(max_tokens or mp.max_tokens)
@@ -1071,6 +1233,7 @@ class LMStudioBackend:
         if self.use_native(
             tools=tools, response_format=response_format, integrations=integrations
         ):
+            transport = "native"
             generator = self.native_client().chat_stream(
                 messages,
                 model=mp.model,
@@ -1085,6 +1248,7 @@ class LMStudioBackend:
                 on_reasoning=on_reasoning,
             )
         else:
+            transport = self.route_transport()
             generator = self.route_client().chat_stream(
                 messages,
                 model=mp.model,
@@ -1103,11 +1267,26 @@ class LMStudioBackend:
             )
 
         with inference_slot(label=profile, lane=mp.lane):
-            return (yield from generator)
+            started = time.perf_counter()
+            try:
+                result = yield from generator
+            except BaseException as exc:
+                # A stream the caller closed early (GeneratorExit) is recorded
+                # as an error too: the call happened and gave no answer.
+                record_call(profile=profile, model=mp.model, transport=transport,
+                            response_format=response_format, started=started, error=exc)
+                raise
+            record_call(profile=profile, model=mp.model, transport=transport,
+                        response_format=response_format, started=started, result=result)
+            return result
 
     def close(self) -> None:
         if self._native is not None:
             self._native.close()
+
+
+#: How ``chat_probe``'s raw diagnostic post's status reads as a ``call`` outcome.
+_RAW_OUTCOMES = {"ok": "ok", "empty": "starved", "unreachable": "unavailable", "timeout": "error", "http": "error"}
 
 
 def chat_probe(
@@ -1115,6 +1294,35 @@ def chat_probe(
     profile: str = "big",
     timeout: float = 20.0,
     max_tokens: int = 200,
+) -> dict[str, Any]:
+    """
+    ``_chat_probe`` as the ``probe`` role's (v0.26.0 item 6): the real path's
+    call is recorded by ``chat`` itself; the raw diagnostic post, when it ran,
+    gets one ``call`` record here. The result is ``_chat_probe``'s, unchanged.
+    """
+    raw: dict[str, Any] = {}
+    with compliance.compliance_context("probe"):
+        result = _chat_probe(profile=profile, timeout=timeout, max_tokens=max_tokens, raw=raw)
+        if "started" in raw:
+            try:
+                compliance.record(
+                    "call", provider=get_provider().name, profile=profile, model=str(result.get("model") or ""),
+                    transport=str(result.get("transport") or ""), rung=RUNG_NONE,
+                    latency_ms=int(round(float(result.get("latency_ms") or 0))), input_tokens=None,
+                    output_tokens=None, reasoning_tokens=None, finish_reason="none", starved=result.get("status") == "empty",
+                    net="", outcome=_RAW_OUTCOMES.get(str(result.get("status")), "error"),
+                )
+            except Exception as exc:  # noqa: BLE001 -- a measurement must not cost a probe
+                logger.debug("[backend] No compliance record (operation=chat_probe): %s", exc)
+    return result
+
+
+def _chat_probe(
+    *,
+    profile: str = "big",
+    timeout: float = 20.0,
+    max_tokens: int = 200,
+    raw: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """
     Ask for one completion THE WAY A TURN DOES, and report what came back.
@@ -1158,6 +1366,7 @@ def chat_probe(
         "latency_ms", "content"}``. ``status`` is one of ``ok``, ``http``,
         ``timeout``, ``unreachable``, ``empty``.
     """
+    forkstate.guard("backend.chat_probe")
     import time
 
     import httpx
@@ -1251,6 +1460,8 @@ def chat_probe(
         }
 
     t0 = time.perf_counter()
+    if raw is not None:
+        raw["started"] = t0
     try:
         response = net.post(url, json=payload, headers=headers, timeout=timeout)
     except httpx.TimeoutException:

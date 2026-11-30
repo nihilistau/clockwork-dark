@@ -232,6 +232,60 @@ def test_failed_ids_come_from_the_outer_summary_with_the_group_dropped() -> None
     ]
 
 
+_DURATIONS = (
+    "(an inner session's block, captured above the outer one)\n"
+    "============================= slowest 3 durations =============================\n"
+    "999.00s call     t/test_inner.py::test_inner\n"
+    "============================= slowest 50 durations =============================\n"
+    "799.10s call     tests/test_social_turn_cost.py::test_a_world_turn_at_day_60_costs_little_and_moves_nothing\n"
+    "300.80s setup    tests/test_simulate_thief.py::test_living_x@tests/test_simulate_thief.py::measured_living\n"
+    "250.00s call     tests/test_new.py::test_slow[a - b]@tests/test_new.py::fx\n"
+    "200.00s setup    tests/test_newer.py::test_heavy_setup\n"
+    "130.00s call     tests/test_newer.py::test_heavy_setup\n"
+    "121.00s call     tests/test_odd.py::test_at[x@y]\n"
+    "119.99s call     tests/test_quick.py::test_just_under\n"
+    "\n"
+    "(30 durations < 0.005s hidden.  Use -vv to show these durations.)\n"
+    "=========== 1 failed, 6400 passed in 400.00s ===========\n"
+)
+
+
+def test_the_advisory_lists_each_slow_unit_heavy_units_does_not_weigh() -> None:
+    """v0.26.0 T3 (spec §10.1): from the LAST durations block, a line over 120 s is advised unless its
+    node id (``@group`` dropped) or its group is a ``HEAVY_UNITS`` key."""
+    count, unlisted = run_tests.unlisted_heavy(_DURATIONS)
+    assert count == 50
+    assert unlisted == [
+        "250.0s call tests/test_new.py::test_slow[a - b]@tests/test_new.py::fx",
+        "200.0s setup tests/test_newer.py::test_heavy_setup",
+        "130.0s call tests/test_newer.py::test_heavy_setup",
+        "121.0s call tests/test_odd.py::test_at[x@y]",
+    ]
+    assert run_tests.unlisted_heavy(_DURATIONS, heavy={"tests/test_new.py::fx": 4,
+                                                       "tests/test_newer.py::test_heavy_setup": 3,
+                                                       "tests/test_odd.py::test_at[x@y]": 2})[1] == [
+        "799.1s call tests/test_social_turn_cost.py::test_a_world_turn_at_day_60_costs_little_and_moves_nothing",
+        "300.8s setup tests/test_simulate_thief.py::test_living_x@tests/test_simulate_thief.py::measured_living",
+    ]
+    assert run_tests.unlisted_heavy("no durations here\n") == (0, [])
+
+
+def test_the_summary_prints_the_advisory_and_full_asks_for_fifty_durations(tmp_path, monkeypatch) -> None:
+    phases = _phases(tmp_path)
+    phases[0].log.write_text(_DURATIONS, encoding="utf-8")
+    phases[1].log.write_text("==== 154 passed in 300.00s ====\n", encoding="utf-8")
+    phases[0].code, phases[1].code = 1, 0
+    out = run_tests.summarize(phases)
+    at = out.index("add to HEAVY_UNITS (advisory; only the slowest 50 are seen):")
+    assert out[at + 1] == "  [parallel] 250.0s call tests/test_new.py::test_slow[a - b]@tests/test_new.py::fx"
+    monkeypatch.setenv("CLOCKWORK_TEST_BASETEMP_ROOT", str(tmp_path))
+    for phase in run_tests.build_phases(run_tests.parse(["full"])):
+        assert "--durations=50" in phase.argv
+    assert "--durations=50" in run_tests.build_argv(run_tests.parse(["full", "--workers", "0"]))
+    for cmd in (["fast"], ["files", "tests/test_imports.py"]):
+        assert "--durations=25" in run_tests.build_phases(run_tests.parse(cmd))[0].argv
+
+
 def test_the_summary_gives_pytest_s_reason_for_each_failure(tmp_path) -> None:
     """A log read only through this summary (CI's) names each failure's cause, from the OUTER summary only
     (v0.23.0: CI run 39867929090 showed a failing test with no reason)."""

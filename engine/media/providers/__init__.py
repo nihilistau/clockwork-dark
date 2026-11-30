@@ -16,6 +16,7 @@ import threading
 from typing import Callable, Optional
 
 from engine.config import get_config
+from engine.game import forkstate
 from engine.locks import renew_after_fork
 from engine.media.providers.base import (
     ImageProvider,
@@ -139,6 +140,7 @@ class ImageWorker:
         the shipped pack already answered, so there is nothing to improve on
         and no reason to spend minutes of GPU on it.
         """
+        forkstate.guard("ImageWorker.submit")
         if not live_generation_enabled():
             return False
         key = request.cache_key()

@@ -64,6 +64,15 @@ the doors open now (title, tease, how close), never a locked one; who is here
 is listed under the sheet; and the ending screen shows the ending's gallery
 plate.
 
+Since v0.26.0 the ending screen also gives, under the echoes, at most two
+**counterfactual echoes**: at a door, or when a choice moved a thread, an arc, a
+standing or the dark's phase, the engine projected the road taken and up to two
+roads not taken seven days on with no model, and kept the two that differed most,
+worded by the templates in `data/epilogues/epilogue_index.yaml`'s
+`counterfactuals:` block, the road not taken quoted in the engine's own button
+words ("Had you chosen “Set out for Edgewood Square” instead, the count would
+have reached spreading by day 19."). They name only an ending the run shows as open.
+
 ## The endings and their doors
 
 Each ending is locked by name at one door (a choice the player reads), and
@@ -172,15 +181,6 @@ WIRED table, the rows that touch this story:
   locked ending, by design (`ui/src/stories/clockwork-dark/screens/Ends.jsx`).
   The overlay's hiding is the client's: the payload's endings block ships
   every tier (`engine/game/endings.py::to_client`).
-- At a trader the player has not met, barter's rows cannot be pressed until
-  the first turn played at that counter, and the overlay's list already
-  carries that trader's real id and name (`engine/scenes/default_api.py`,
-  `trade_offer` and `overlay_offer`; v0.26.0).
-- With no session, the atlas route lists the works and the Join
-  (`engine/scenes/default_api.py::codex_places`; v0.26.0).
-- The narrator can raise `nf_naming_laid_it_out` before `spreading`, laying
-  the naming out before its card would (`data/quests/convergence/naming_the_wound.yaml`;
-  the card, `G1`, waits for `spreading`; v0.26.0).
 - A v0.24.0 save already past 0.50 or 0.88 keeps Ilya and Sera on their
   routines: those doom beats fired before a move placed anyone
   (`engine/game/clocks.py::_apply_npc_moves`).

@@ -46,7 +46,8 @@ sites:
   engine.agents.governance._GOVERNANCE: {verdict: warmed, loader: engine.agents.governance.get_governance, reset: engine.agents.governance.reset_governance}
   engine.agents.governance._REGISTRY: {verdict: registration}
   engine.agents.governance.EvilPhaseTone._TONE: {verdict: constant, note: "a class-level literal table, only read"}
-  engine.agents.pipeline._gather#ThreadPoolExecutor: {verdict: per_context, note: "per turn by design and bounded: one pool per turn, max_workers = the story's pipeline agents, joined (the with block) before _gather returns; its workers get no copy of the caller's ContextVars but one: the turn's held lane (engine.llm.gate.carrying_held_lane, v0.20.0 T9), set and reset around each plan"}
+  engine.agents.pipeline._gather#ThreadPoolExecutor: {verdict: per_context, note: "per turn by design and bounded: one pool per turn, max_workers = the story's pipeline agents, joined (the with block) before _gather returns; its workers get no copy of the caller's ContextVars but two: the turn's held lane (engine.llm.gate.carrying_held_lane, v0.20.0 T9) and the compliance context, role planner (engine.telemetry.compliance.carrying, v0.26.0 T7), each set and reset around each plan"}
+  engine.agents.evaluator.NOTE_CODES: {verdict: constant, note: "v0.26.0 T7: each evaluator note's stable rule code, only read"}
   engine.agents.json_stream._ESCAPES: {verdict: constant}
   engine.agents.mechanics._ENGINES: {verdict: not_served_hosted, note: "MCP mechanics, refused in hosted mode; locked already (_ENGINES_LOCK)"}
   engine.agents.mechanics._ENGINES_LOCK: {verdict: locked}
@@ -108,6 +109,8 @@ sites:
   engine.game.epilogue._read(): {verdict: warmed, loader: [engine.game.epilogue.load_index, engine.game.epilogue.load_cards]}
   engine.game.evil_ticker.PHASE_THRESHOLDS: {verdict: constant}
   engine.game.evil_ticker._DOOM_DECLARED: {verdict: warmed, loader: engine.game.evil_ticker.doom_enabled}
+  engine.game.fork.SIGNALS: {verdict: constant, note: "the closed signal set and its weights (spec §5.3), only read"}
+  engine.game.forkstate.FORKING: {verdict: per_context, note: "a fork's scope; never a module bool (v0.26.0 T5, set and reset by fork.forking)"}
   engine.game.foraging._read_rules(): {verdict: warmed, loader: engine.game.foraging.load_rules}
   engine.game.intents.ENGINE_CHOICE_WORDS: {verdict: constant}
   engine.game.intents.OVERLAY_WORDS: {verdict: constant}
@@ -271,6 +274,7 @@ sites:
   engine.llm.registry._registry: {verdict: locked}
   engine.llm.registry._registry_lock: {verdict: locked}
   engine.llm.routes._DEFAULT_PORTS: {verdict: constant}
+  engine.llm.backend._RAW_OUTCOMES: {verdict: constant, note: "v0.26.0 T7: chat_probe's raw post status as a compliance outcome, only read"}
   engine.llm.schemas.ASSISTANT_TURN_SCHEMA: {verdict: constant}
   engine.llm.schemas.CHOICE_HINTS: {verdict: constant}
   engine.llm.schemas._LEDGER_SHAPES: {verdict: constant}
@@ -380,6 +384,14 @@ sites:
   engine.social.saves._saver_lock: {verdict: locked}
   engine.social.agreement.PRONOUNS: {verdict: constant, note: "v0.23.0 T15: a companion's pronouns by sex, for scene prose; never mutated"}
   engine.social.agreement.CHECKS: {verdict: registration, note: "filled by @check_fn as engine.social.agreement imports (T24 adds one), read after"}
+  # -- engine.social (v0.26.0 T4: the per-action caches, spec §10.2) -------
+  engine.social.apps._labels(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B1: {id: label} per population table (a MappingProxyType), built per story load; an LRU_CACHES row; warmed only for a story declaring paths.social"}
+  engine.social.agreement._phrases_table(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B2: relationships.yaml's lists normalised once (a MappingProxyType of tuples); an LRU_CACHES row; warmed only for a story declaring paths.social"}
+  engine.social.agreement.name_forms(): {verdict: locked, note: "B2: functools' own lock; keyed on a display name (any name, so nothing to warm), it reads the story's ordinary_names, so an LRU_CACHES row an activation clears; returns a frozenset; bounded at 4096"}
+  engine.social.population._player_key_of(): {verdict: locked, note: "B3: functools' own lock; a pure function of its key (the filter's sex and age_from_discovery, read fresh each call, and the player's sex and discovery ages; typed) that reads no story data; bounded at 256"}
+  engine.social.apps._order_indices(): {verdict: locked, note: "B4: functools' own lock; a pure function of (story, seed, app, day, size) that reads no story data, returning a tuple; bounded at 64; an LRU_CACHES row so an activation starts it cold"}
+  engine.social.apps.capabilities(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B6: an app's capabilities (a tuple) per app name, from apps.yaml; an LRU_CACHES row; warmed only for a story declaring paths.social"}
+  engine.social.apps.label(): {verdict: warmed, loader: engine.games.caches._warm_social_tables, note: "B6: an app's display label per app name, from apps.yaml; an LRU_CACHES row; warmed only for a story declaring paths.social"}
   engine.social.payload._BUILDING: {verdict: per_context, note: "a ContextVar set by run_mechanics around one to_client_dict (Plan decision 32) and reset in its finally"}
   engine.social.voicing.CORRECTIONS: {verdict: constant}
   engine.social.voicing.COMMITMENT_WORDS: {verdict: constant}
@@ -430,6 +442,13 @@ sites:
   engine.studio.api.EDITABLE: {verdict: constant}
 
   # -- engine.telemetry ---------------------------------------------------
+  engine.telemetry.compliance._CONTEXT: {verdict: per_context, note: "v0.26.0 T7: the compliance record's role, story, turn and session hash, set and reset around each call site; carried into pool threads by compliance.carrying"}
+  engine.telemetry.compliance._EMPTY: {verdict: constant, note: "the no-context defaults, only read (copied before use)"}
+  engine.telemetry.compliance._NET: {verdict: per_context, note: "the retry net a backend call is made under, set and reset by compliance.net"}
+  engine.telemetry.compliance._OFF: {verdict: per_context, note: "compliance.switched_off's scope (scripts/simulate_social.py), never a module bool"}
+  engine.telemetry.compliance._SALT: {verdict: locked, note: "(storage root, salt): double-checked under _SALT_LOCK, a leaf; re-read when the root moves"}
+  engine.telemetry.compliance._SALT_LOCK: {verdict: locked}
+  engine.telemetry.compliance._WRITE_LOCK: {verdict: locked}
   engine.telemetry.oracle._oracle: {verdict: locked, note: "double-checked; the Oracle locks every record_*, metrics and recent"}
   engine.telemetry.oracle._oracle_lock: {verdict: locked}
 

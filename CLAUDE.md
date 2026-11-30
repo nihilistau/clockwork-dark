@@ -10,36 +10,29 @@ release to release.
 
 ## Status
 
-**v0.25.0** (The Clockwork Dark's overhaul: four people placed, two secret places, every road banded, the eight endings each locked at a door by a card dealt where its person is, fourteen decks and 34 cards carrying the critical path, Sera's levy and Sergeant Venn's bargain, overlays that press engine intents, a 47-plate art pack made on Forge Neo, the doors harness and its balance pass, and live play on LM Studio, T16) is the current release, after **v0.24.1** (a repair: the GOVERNANCE file check left the gitignored `config/local.yaml` out, found by CI on Linux) and **v0.24.0** (sound effects for the engine and every story, READ RECEIPTS' morning after and four more life-event decks, and v0.23.0's deferred tail); v0.26.0, engine correctness and tools, is next (CHANGELOG.md has every release since 0.4.0;
+**v0.26.0** (engine correctness and tools, the owner's triage of an outside review: negations and third-party checks scoped to the clause, intent options ranked before the cap, a test suite that runs in 39.5 minutes where v0.25.0's took 93.0, counterfactual echoes in epilogues, the turn journal, checkpoints, branch and what-if with Studio's Runs tab, a per-model compliance record and report, and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs) is the current release, after **v0.25.0** (The Clockwork Dark's overhaul: four people placed, two secret places, every road banded, the eight endings each locked at a door by a card dealt where its person is, fourteen decks and 34 cards carrying the critical path, Sera's levy and Sergeant Venn's bargain, overlays that press engine intents, a 47-plate art pack made on Forge Neo, the doors harness and its balance pass, and live play on LM Studio, T16), **v0.24.1** (a repair: the GOVERNANCE file check left the gitignored `config/local.yaml` out, found by CI on Linux) and **v0.24.0** (sound effects for the engine and every story, READ RECEIPTS' morning after and four more life-event decks, and v0.23.0's deferred tail); v0.27.0, The Wicked Garden's overhaul, is next (CHANGELOG.md has every release since 0.4.0;
 each story's own changes are in `games/<slug>/CHANGELOG.md`).
 
-**Windows, v0.25.0 (`scripts/run_tests.py full --limit-minutes 240`, measured 2026-11-11 at
-the release): 8972 passed, 29 skipped, 12 failed in 93.0 min for the run itself, then 0 failed
-after the fixes** (parallel phase 8463 passed, 14 skipped, 9 failed in 82.4 min; serial phase 509
-passed, 15 skipped, 3 failed in 10.5 min; no FLAKY line: the solo re-run did not run, because a
-parallel-phase test had failed). Eleven of the twelve failed alone on the T16 commit too: tests and
-pins that an earlier task's affected-file runs never reached, each bisected and shown to be exactly
-that task's sanctioned change (T8's empty `quests._meta` in two death digests, T15's art in the map
-digest, 6510adc's world choices in READ RECEIPTS' two replay pins, T14's narrator flags in the
-flagship's 12-turn `simulate.py` golden, a find with no reprieve, the levy clock in the bag, and two
-tests whose patches now meet the levy's and the secret places' grammar reads). Fixed test-side in
-their own commit (ba8c1aa), no engine or content line moved; the twelfth was the release's own
-version bump (the launcher line, sanction S24). Their files re-run once, green (284 passed, then
-`tests/test_hosting_gate.py` 21 passed). The release is slow because of READ RECEIPTS' `slow` pins
-(`tests/test_social_save_size.py`, `tests/test_social_commit_scope.py`, and in the serial phase
-`tests/test_simulate_social.py`); `run_tests.py full`'s default limit is 240 minutes. The run's log does not itemise its 29 skips
+**Windows, v0.26.0 (`scripts/run_tests.py full --limit-minutes 240`, measured 2026-11-30 at
+the release): 9332 passed, 29 skipped, 0 failed in 39.5 min** (v0.25.0: 93.0 min; parallel phase
+8820 passed, 14 skipped in 28.7 min, v0.25.0's 82.4; serial phase 512 passed, 15 skipped, 1 failed in
+10.6 min). The one failure, `tests/test_admin_model.py::test_a_worker_restarted_for_another_reason_during_the_drain_boots_under_the_old_file`,
+passed on the automatic solo re-run (13 s) and is the run's one `FLAKY (passed on solo re-run)` line, a hosted
+test on this workstation's loopback. The heaviest units: `tests/test_social_save_size.py`'s day-180 attentive and
+bachelor saves 1680 s and 1672 s (devoted 579 s), `tests/test_social_turn_cost.py`'s day-60 pin 663 s (v0.25.0: about
+811 s before T4), `tests/test_simulate_thief.py::measured_living` 283 s, `tests/test_social_commit_scope.py`'s
+rollback pin 206 s, `tests/test_simulate_social.py`'s latency rows 144-202 s; the run's log does not print each
+worker's finish time. Nothing needed fixing after the run, and the three slow social files passed on this branch
+(T4's caches and T3's heavy-first scheduler moved no byte). The release is slow because of READ RECEIPTS' `slow` pins;
+`run_tests.py full`'s default limit is 240 minutes. The run's log does not itemise its 29 skips
 (v0.24.0 had 28); the known set: `tests/test_llm_live.py` (unless `CLOCKWORK_LIVE_LLM` names the configured model server); the ten
 tests of `tests/test_docker_smoke.py` (opt-in, `CLOCKWORK_DOCKER_SMOKE=1` and a built image); the
 stamina soft-lock test's stories with no rest verb; THE LONG CON's word-limit check;
 `tests/test_constraints.py`'s installed-version check for `faster-whisper` and `gunicorn` (neither
 installed on Windows); the POSIX-only tests; one bus test skipped by design; and
 `tests/test_media_xai.py::test_the_suite_never_resolves_the_repositorys_key_file` (it needs the owner's
-gitignored `xai_api_key.txt`, so it runs on the owner's machine only). Plus **898 client tests** in
-56 files under `ui/tests/` (`npm test --prefix ui`; `npm ci --prefix ui` once first). The layout check
-(`npm run layout-check --prefix ui`, clockwork-dark: start screen, the audition page, and the `play`,
-`encounter` and `barter` runs with the four overlays (`i`, `b`, `n`, `e`) opened and probed, at 1366x768,
-900x600, 390x844 and 844x390) passed. `scripts/doctor.py`: every row ok but LM Studio unreachable (not
-running, FAIL) and faster-whisper and Voxtral absent (warn); `config/local.yaml` unchanged. `fast` was
+gitignored `xai_api_key.txt`, so it runs on the owner's machine only). Plus **909 client tests** in
+58 files under `ui/tests/` (`npm test --prefix ui`; `npm ci --prefix ui` once first). The layout check (`npm run layout-check --prefix ui`) and `scripts/doctor.py` were not re-run at this release (v0.25.0's passed; the client tests and the committed `dist` check were). `fast` was
 not re-measured (v0.21.1: about 5.8 min). Not run for this release: the 40-seed simulator confirmation
 for READ RECEIPTS (the owner's 10-seed scale stands), and READ RECEIPTS' scripted live play.
 Re-measure and restate these at every release rather than trusting this line.
@@ -197,8 +190,8 @@ only once the last of them lands:
 | v0.23.0 | READ RECEIPTS rework: growth (people who change at their own pace, conversations and willingness that ramp up), no set time on dating, phone numbers that work, places (the player's apartment and its rooms, 3-4 homes for the cast) with their art, and real-life events and meet-ups happening outside the phone; slice of life, no ending (owner's brief, with its addendum: docs/superpowers/briefs/2026-10-13-read-receipts-growth-brief.md). **Addendum 4 (2026-10-22, after the owner's playtest; docs/superpowers/specs/2026-10-22-v0.23.0-addendum4-world-interaction.md)** is part of it: the world's choices survive phone actions, a plan is kept where you stand (they arrive, the scene opens, `Wait for {name}`), the person is somewhere, a quiet phone while together, typing in the world (a typed line runs ONE offered choice or a scene move, or is narrated only), background people at venues and chance meetings with live contacts, T23A-T23H; replayed end to end in `tests/test_rr_playtest_replay.py` and `ui/tests/rr-playtest.test.jsx`, with the browser-pane walk (A4 §7.5, T31) deferred, and still not done (below) | **shipped** (its tail moved into v0.24.0: T29b ran as v0.24.0 T11, T32 as T13, T33 is T14; T31 was deferred again by the owner, 2026-10-26) |
 | v0.24.0 | Sound effects for the engine and every story (owner's brief: docs/superpowers/briefs/2026-10-13-sound-effects-brief.md): sound as client-side data (`content/sounds/sounds.yaml` and a story's `paths.sounds`; twenty-five engine events; synth sounds, fifteen CC0 Kenney `.ogg` files with synth fallbacks, 216,524 of a 1 MiB budget), the server's two routes and file route, the client sound engine and triggers, the settings, the audition page (`/?sounds=1`) and a palette for each of the six played stories (dev-story hears the engine's set); READ RECEIPTS' morning scene after a stay-over, four more life-event decks (`lift_out`, `family_visit`, `wedding_invite`, `neighbour_party`), the lift fix and the news windows (moved from v0.23.0 at its checkpoint C1); and v0.23.0's deferred tail: the full balance pass (T11: 19 rows banded, 19 deferred by data, one data change), the docs pass (T13) and the whole-branch review (T14). **T12, live play with a model (the addendum-4 meet-up walk, listening to the sounds), was DEFERRED by the owner on 2026-10-26** (Deliberately deferred) | **shipped** |
 | v0.25.0 | The Clockwork Dark overhaul (docs/superpowers/specs/2026-10-27-v0.25.0-clockwork-dark-overhaul-design.md): the eight endings at doors, the critical path on cards, Sera's levy and Venn's bargain, four people placed, two secret places, every road banded, overlays that press intents, the encounter and sheet screens, a 47-plate art pack (Forge Neo), the doors harness and balance pass (five rows missed, Deliberately deferred), live play on LM Studio in part (T16) | **shipped** |
-| v0.26.0 | Engine correctness and tools (the owner's triage of an outside review, 2026-10-27): negation and third-party checks scoped to the clause, intent options ranked before the cap, the suite's runtime, counterfactual echoes, a replay inspector in Studio, a per-model compliance report | **next** |
-| v0.27.0 | The Wicked Garden overhaul | queued |
+| v0.26.0 | Engine correctness and tools (the owner's triage of an outside review, 2026-10-27): negation and third-party checks scoped to the clause, intent options ranked before the cap, the suite's runtime (39.5 min `full`, from 93.0), counterfactual echoes, the turn journal, checkpoints, branch and what-if, a replay inspector in Studio, a per-model compliance record and report, and the barter, no-session map and respawn fixes | **shipped** |
+| v0.27.0 | The Wicked Garden overhaul | **next** |
 | v0.28.0 | NEON CITY overhaul | queued |
 | v0.29.0 | THE LONG CON overhaul | queued |
 | v1.0.0 | Every story finished, each with its art and live play -- `hue-and-cry`'s being a thief mistaken for "the Magpie" in the candle-port of Tallowmere, eight endings, a ~55-plate Grok art pack -- tagged only once this lands. `dev-story` is the engine's test bench, not a story, and is not overhauled | queued |
@@ -359,13 +352,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   hidden path, known from the start) lifts the row on turn one, so it masks
   nothing; `check_spoilers` (`engine/games/validation.py`) refuses an
   unknown place but gives no warning for a known, non-secret one.
-- Every intent verb shows at most eight options (`intents._MAX_OPTIONS`).
-  `buy` cuts stock in id order and `sell` in inventory order, so a counter
-  with more than eight rows, or a pack with more than eight saleable
-  things, hides the rest. HUE & CRY's counters are held to eight by
-  `test_every_counter_offers_all_of_its_stock`; nothing guards other
-  stories, the validator gives no advisory, and a thief carrying bench
-  makings can crowd loot out of Marrow's `sell` list.
+- Every intent verb still shows the narrator at most eight options (`intents._MAX_OPTIONS`),
+  but since v0.26.0 T2 over the cap the BEST eight survive (`intents._capped`, ranked per verb:
+  `buy` the uncarried first, `sell` a fence's hot goods then the higher price, `eat` the most
+  filling, `work` the better wage, and so on), in their original order. The authored-order verbs
+  (a menu card's beats, a place's set-pieces) keep the first eight and the validator advises
+  (`validation.check_option_overflow`). The overlays are uncapped. HUE & CRY's counters are held
+  to eight by `test_every_counter_offers_all_of_its_stock`.
 - Some of the reveal's and the alibi's flags still wait for endings:
   `wrongly_accused_<suspect>` and `alibi_proven` are read by nothing but the
   desk, interrogation and (since v0.17 T6) confrontation decks' own gates. (Since v0.17 T5 Cleared and A
@@ -765,29 +758,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   v0.25.0 T11 (`GET /api/intents/overlay`, `overlay_action`); the others are the
   v0.28.0 (NEON CITY) and v0.27.0 (Garden) overhauls' work. The flagship's
   barter buys one thing a press (no multi-item bargain, a GOVERNANCE row).
-- At a trader the player has not met, the flagship's barter rows cannot be pressed
-  until the first turn played at that counter: `/api/trade` names an unmet vendor by
-  an opaque `v<index>` (`engine/scenes/default_api.py::trade_offer`) while
-  `/api/intents/overlay`'s `buy`/`sell` targets carry the real `npc_id/item_id`
-  (`overlay_offer`), so no row matches a listed pair (the overlay says they do not
-  know you yet). The overlay's rows also already carry that vendor's real id and
-  name, which `/api/trade` withholds. The fix is one opaque token shared by both
-  routes, which moves the local-mode golden (a named sanction): v0.26.0, beside the
-  no-session atlas row below (v0.25.0 T11; a GOVERNANCE row).
-- The no-session atlas route lists secret places: `/api/codex/places` with no session
-  calls `engine/scenes/default_api.py::codex_places(None)`, which does not filter
-  them, and `ui/src/core/screens/Map.jsx` asks it with no session before a run has
-  one, so a sessionless map names the flagship's `the_works` and `the_join` (and HUE
-  & CRY's secrets, which share the route). Not fixed in v0.25.0: the fix moves HUE &
-  CRY's recording. Candidate for v0.26.0 (v0.25.0 T5).
-- The narrator can raise `nf_naming_laid_it_out` before `spreading`
-  (`games/clockwork-dark/data/quests/convergence/naming_the_wound.yaml`, `lay_it_out`
-  keeps it in `narrative_flags`): the card, `the_naming`'s `G1`, waits for `spreading`
-  (v0.25.0 T9 fix round 1) because `say_it_aloud` needs it and fails four days after it
-  opens, so a narrated run can still lay the naming out early and lose The Named
-  Wound, The Price Asked and The Pin and the Join with it. The card path is the
-  designed one; T10's harness raises only flags no card writes, so it does not
-  measure around it. Candidate for v0.26.0.
 - A fire-once `when:` declared event inside one multi-day step:
   `engine/world/schedules.py::declared_events_due` evaluates a fire-once `when:` event
   against a multi-day step's end and appends it once per day crossed, `apply_events`
@@ -894,7 +864,18 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   (T9 ruling), no change.
   The day-180 save on full sessions (seed 7, romantic voice; `--day-save 180`): attentive 843,415,
   bachelor 809,272, devoted 304,829 bytes, all under the 1 MB budget, pinned per policy at x1.25
-  (`tests/test_social_save_size.py` `SAVE_SIZE_MEASURED`); no compaction lever was needed.
+  (`tests/test_social_save_size.py` `SAVE_SIZE_MEASURED`); no compaction lever was needed. At v0.26.0 T4's day-180 attentive
+  run measured 864,175 bytes, 20,760 over the 843,415 pin (still inside the bound, which is x1.25 and capped at the budget; the full run's xdist
+  capture does not print the size, so the pin is left as measured). Seed-7 romantic-voice attentive day-60 saves at v0.25.0, before T1, after T1
+  and at the release head are 651,332, 651,332, 651,333 and 651,332 bytes (a real-clock float's repr; archives identical), so the gap predates
+  v0.25.0: v0.24.0 T11's figures predate T14's `waking` fix (`engine/social/windows.py`). It is re-pinned at READ RECEIPTS' next balance pass.
+- READ RECEIPTS' `negations` (`games/read-receipts/data/social/relationships.yaml`) lacks "doesn't", "cannot",
+  "aren't", "couldn't", "wouldn't", "shouldn't" and the bare "doesnt", "arent", "couldnt", "wouldnt",
+  "shouldnt": since v0.26.0 T1 a negation reaches a claim anywhere in its own clause
+  (`engine/social/agreement.py::_negated`), but a long negation with one of these still fails agreement (the
+  scope corpus's C4, `known_miss`, asserted as today's result). The list is in `FULL_MEASURED_DATA`: deferred to
+  READ RECEIPTS' next balance pass (owner, 2026-10-27), which adds the words and re-pins
+  `FULL_MEASURED_DATA_SHA256` (a docs/GOVERNANCE.md row).
 - READ RECEIPTS' backlog after a long absence is opt-in since v0.23.0 (T3):
   a resume moves the clock by 0 by default (`social.away.mode: none`, spec
   R9), so no default player meets it. Under `mode: real` a 72-hour absence
@@ -933,12 +914,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   the worker shares. The lever left: a save that writes only the slices an
   action dirtied. (The voicing pass's own commit no longer pays it: T26's
   `voicer.ScopedTransaction`.)
-- READ RECEIPTS' agreement check re-normalises every contact's name forms on
-  every check (v0.22.0 T15, deferred): `engine/social/agreement.py::_another_person`
-  builds `name_forms` for each contact per reply, in the voicing pass and
-  again in its commit's re-check under the turn lock. Measured at the
-  release (same day-30 run, the busiest person, 80 contacts): 7.0 ms a
-  check. The lever: cache the forms per contacts revision.
 - READ RECEIPTS' phone block and catalogue are rebuilt per action (v0.22.0
   T15, deferred): `engine/social/payload.py::phone_block` (14 ms at day 30)
   and `engine/social/intents.py::legal_phone_intents` (10 ms) walk every
@@ -946,11 +921,17 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   Re-measured at day 60 in v0.23.0 T29a, untouched by it: `phone_block`
   25-31 ms (now the largest single part of a world turn's ~100 ms; its
   threads, contacts and deck sections, each spread over many small refusal
-  and name reads), `legal_phone_intents` 17-21 ms.
-- READ RECEIPTS' deck order is reshuffled on every top-card read (v0.22.0
-  T15, recorded): `engine/social/apps.py::order` shuffles the day's whole
-  pool (about 1,800 indices on Matchstick) for each `top_card`, 0.4 ms at
-  day 30. A cache would need a module-state row.
+  and name reads), `legal_phone_intents` 17-21 ms. v0.26.0 T4 cached what
+  the block reads (the population tables' labels, the phrase lists, name
+  forms, the player's key, the deck shuffle, each app's capabilities and
+  label) but not the block itself: B5 (one build shared within an action)
+  was measured and dropped. Over the save-size harness's first 5 days
+  (seed 7, attentive, 474 phone actions, 1,121 builds), the one in-action
+  pair (`turn._run_mechanics`' build, then the harness's `_rebuild` after
+  voicing) gave equal payloads in 354 of 474 actions and had no
+  `apply_effect` between in 166, so no pair is provably equal. A day-20 run
+  after T4: `phone_block` still 45% of the harness's time (59 of 132 s
+  profiled), `messaging._offered_asks` 19%.
 - READ RECEIPTS' texter latency is not measured live (v0.22.0 T14): the
   voicing pass was built and tested with scripted voices only, and no live
   model was called during the release, so the `llm.profiles.texter` call's
@@ -1010,7 +991,7 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
     drawings, the press, Sera's levy), Act III,
     any door walked by hand (the morning firing's `H1` was not reached), and the overlays'
     wear, take off, sell and recipe presses (T16 found no wearable or recipe, and the barter
-    screen offers no sale the engine would take, below; the road floor below came after the
+    screen offered no sale the engine would take, fixed in v0.26.0 T8 and not pressed live; the road floor came after the
     run, so no road it adds was pressed live), and an approach by digit key (the
     approaches take the digits only when every choice is one, `ui/src/core/screens/Play.jsx`
     `bindDigits`, and this model's talk choices always stood beside them);
@@ -1058,13 +1039,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
     two to three minutes a turn, each turn moved the clock four to six hours. An overlay buy
     offered at 20:00 ran at 23:00, Maris asleep, and was refused ("That is not on offer here and
     now"), the refusal reaching the prose. By design (R-03); measured, left.
-  - **The barter screen offers no sale the engine would take**: "Nothing you carry interests them"
-    (Maris, Odran) while `/api/intents/overlay` offers both the stale road bread for 1g, so the
-    flagship's `sell` overlay cannot be pressed. `default_api.trade_offer` builds its `buys` from the
-    vendor's stock-list `buys` alone, while `intents._sell_rows` asks `trade.deals_in`, which also
-    counts what a vendor SELLS and, with no `deals_in` filter, anything not `never_traded_tags`.
-    The fix moves the flagship's recorded `/api/trade` (measured in T16 fix round 1, reverted): its
-    own docs/GOVERNANCE.md row, for v0.26.0.
   - A reload showed the last narration twice in the log (the resumed frame's narration under the
     same paragraph). Cosmetic; not traced.
 - A READ RECEIPTS world turn with an injected model function still probes the
@@ -1088,6 +1062,15 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   would put a social hook in `Engine.move_to`, every story's walk; a
   docs/GOVERNANCE.md NOT WIRED row.
 - A READ RECEIPTS save from a test earlier in the same xdist worker reached `tests/test_simulate_thief.py::test_the_hue_run_keeps_no_save` in v0.24.0 T15's full run (a `SaveStore.save` on another thread, `popen-gw1/guards/.../saves/read-receipts`): a thread some READ RECEIPTS test leaves running (the dirty saver or the world thread). The test now counts only its own thread's saves, which closes it; the leaking test was NOT found, so a test's leftover thread can still write a save into a later test's window. A hunt would start from `tests/social_fixtures.py::_stop_dirty_saver` and `receipts_active`'s teardown.
+- `tests/test_admin_no_play_text.py`'s scripted phone run is timing-sensitive (found in v0.26.0 T7):
+  which due messages share one voiced burst depends on when the hosted voicing pass snapshots them, and
+  a few milliseconds at the pass's start (T7's first build read the compliance salt there) put the
+  person's voice note in a burst with a one-bubble reply, so `social_voiced` withdrew it and the fixture's
+  "both voice notes' transcripts" wait timed out. T7 fix round 1 writes the compliance `reply` record
+  after the pass lets go (`voicer._write_reply_records`), so nothing of T7's runs in that window; the
+  race itself (an ask and a voice note ordering that a few ms can flip, `engine/social/voicer.py`
+  `snapshot`, `_e_voiced`'s withdrawal) is not fixed, so a slow runner can still meet it. Not a T7
+  regression if seen again.
 - The quest predicates `event_seen`, `days_since_event` and `visited` read through
   `engine/game/quests.py::_meta`, which get-or-creates `state.quests["_meta"]`: a read
   writes an empty bookkeeping block outside `apply_effect` (rule 3). Pre-existing (every
@@ -1124,11 +1107,21 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   quests. And `scripts/simulate.py` without `--game` builds no state schema, so the levy clock's
   `value` effects are logged as unknown and ignored there (no number moves; `--game clockwork-dark`
   measures the same).
-- An open card is not closed when the player leaves its place (pre-existing, every story): a dealt hand
-  lives in `state.scene` (`engine/content/director.py`), and `director.end` runs only when the hand
-  finishes, a card's beat kills the player or a card plays an ending, never on a move or a survival
-  respawn. Seen in v0.25.0 T14's follow-up: after a starve-respawn the levy table's `L1` still owned the
-  turn in `edgewood_square`. A docs/GOVERNANCE.md NOT WIRED row; the fix moves recorded turns.
+- A dealt hand open across a move that is not a respawn (pre-existing, every story): a hand
+  lives in `state.scene` (`engine/content/director.py`). Since v0.26.0 T9 a survival respawn closes it
+  (`director.abandon`, called by `encounter._check_death_inner`: a hand with no card answered is un-spent so
+  its deck is dealt again by its own rule, one with an answered card ends spent; a card's own death keeps its
+  path, `check_death(keep_hand=True)`). A hand left by a plain move (`Engine.move_to`, social `world.py`) is
+  still open where the player stands, and an `arrest` effect on a card's beat carries the hand to the gaol by
+  design. A docs/GOVERNANCE.md NOT WIRED row; the fix moves recorded turns.
+- Counterfactual echoes (v0.26.0 T6, the flagship only) often keep nothing at a door: a fork deals no card,
+  and locking an ending against a beat that locks nothing moves no signal over seven days (measured over the
+  doors harness's seeds 0-39: `W1_the_list`, `J1_the_pin` and `Q1_tell_her_or_dont` scored 0 every time,
+  `H1_the_question` in 50 of 80; 103 of 259 door candidates kept a line, every one of the 46 structural ones
+  did). So the ending screen of a run closed at such a door shows only lines kept at earlier standing moves,
+  or none. The levers: a signal that reads the lock itself (the taken fork locked X, the other did not), or a
+  fork that deals the cards due. The weights are the spec's first values, kept (root CHANGELOG). Phone
+  stories, stories with legacy event slots and HUE & CRY cannot opt in (docs/GOVERNANCE.md rows).
 - The NOT WIRED tables: [docs/GOVERNANCE.md](docs/GOVERNANCE.md),
   [docs/STATE.md](docs/STATE.md), [docs/AGENTS.md](docs/AGENTS.md).
 

@@ -13,6 +13,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-11-30
+
+The story's manifest `version` does not move in this release: its content change is one narrator-offered flag withdrawn (`naming_the_wound.yaml`; no path or save changes meaning) and counterfactual templates read only by the opt-in epilogue block, and a bump would move the launcher fixtures for no player-visible content.
+
+### Changed
+
+- The no-session map no longer names `the_works` and `the_join` (v0.26.0 T9, S26): a player who has found neither never sees them, nor the road to either, before a run has a session.
+- `nf_naming_laid_it_out` is the card's, never the narrator's: `naming_the_wound`'s `lay_it_out` stage lost its `narrative_flags`, so a narrated run cannot lay the naming out before `spreading` and lose The Named Wound, The Price Asked and The Pin and the Join with it (the_naming's `G1` writes it).
+- A respawn closes an open hand: the levy table's `L1`, dealt and unanswered when the player is carried out, is un-spent and dealt again by its own rule.
+
+### Added
+
+- **The barter screen** (v0.26.0 T8): Odran's and Maris's counters list the stale road bread and any other thing you carry that they would take (the `sell` verb's rows, at the price charged); the prices on a counter are the ones the trade skill charges; and a trader you have not met can be pressed from the overlay at once, listed by the same opaque token on both routes and named as "the caravan master".
+- **Counterfactual echoes** (v0.26.0 T6, spec §5.6): `data/epilogues/epilogue_index.yaml` opts the
+  story in with a `counterfactuals:` block (`horizon_days: 7`, `max_alternatives: 2`, `max_shown: 2`, and
+  one template per signal: an ending nearer or further, the count's phase, a standing, a `moved` line, a
+  bargain, a thing begun, the hour, the watch; each quotes the road not taken, `Had you chosen
+  “{not_taken}” instead, ...`, since T6 fix round 1) and places the lines with `counterfactuals` in
+  `render_order`, after `echoes`. The flagship is the only story that opts in (its three events are day
+  rolls and its doors are cards); no beat or quest stage is marked `pivotal` yet, so its candidates are
+  doors and structural moves. The engine is the root CHANGELOG's.
+
 ## [0.25.0] — 2026-11-11
 
 ### Added

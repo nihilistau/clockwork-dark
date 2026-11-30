@@ -1037,15 +1037,20 @@ class Author:
         response_format = {"type": "json_schema", "json_schema": envelope}
         attempt_messages = list(messages)
         last_error: Optional[Exception] = None
+        from engine.telemetry import compliance
+
         for attempt in range(1 + _JSON_RETRIES):
-            response = self.backend.chat(
-                attempt_messages,
-                profile=profile,
-                response_format=response_format,
-                temperature=self.temperature,
-                max_tokens=max_tokens,
-                label=f"author:{task}",
-            )
+            # Studio drafting's calls are the `draft` role's in the compliance
+            # record (v0.26.0 item 6, spec §7.1): metadata only.
+            with compliance.compliance_context("draft", story=self.slug, turn=0, session=""):
+                response = self.backend.chat(
+                    attempt_messages,
+                    profile=profile,
+                    response_format=response_format,
+                    temperature=self.temperature,
+                    max_tokens=max_tokens,
+                    label=f"author:{task}",
+                )
             content = str(getattr(response, "content", "") or "")
             try:
                 return json.loads(_extract_json(content))

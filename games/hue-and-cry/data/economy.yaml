@@ -12,8 +12,9 @@
 # Every id must exist in data/items/.
 #
 # EIGHT ROWS A COUNTER AT MOST. The `buy` verb offers at most eight choices at
-# a location (engine/game/intents.py `_MAX_OPTIONS`) and cuts the rest in id
-# order, so a ninth row is stock nobody can choose. Both fences sit at eight
+# a location (engine/game/intents.py `_MAX_OPTIONS`) and keeps the best eight
+# (what the player does not carry first; `intents._capped`), dropping the rest,
+# so a ninth row is stock nobody may be offered. Both fences sit at eight
 # since v0.15; tests/test_hue_and_cry.py fails when any row is cut.
 #
 # Version: v0.1.4 [2026-09-29]

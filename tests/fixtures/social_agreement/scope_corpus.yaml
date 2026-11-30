@@ -1,0 +1,88 @@
+# The scope corpus (spec Appendix A, v0.26.0 item 1): how far back a negation reaches, and whose a
+# claim is. Research numbering kept (S4 and S11 unused). `expect` is fail | pass | known_miss.
+people: &people
+  person: {name: Maya, sex: female, age: 31, job: nurse, neighbourhood: old_town}
+  player: {name: Sam, age: 29, neighbourhood: harbourside, attributes: {job: accountant}}
+  contacts: [Jordan, Priya]
+bases:
+  promise_claimed: {stage: talking, promise_windows: [], decision: {situation: reply}}
+  plan_claimed: {stage: numbers, now: 18.0, decision: {situation: reply}}
+  commitment_claimed: {stage: talking, willing: [], decision: {situation: reply}}
+  media_claimed: {stage: talking, decision: {situation: reply}}
+  arrival_claimed:
+    stage: meeting
+    now: 19.0
+    decision: {situation: reply}
+    plans: [{id: pl1, status: open, when: now, kind: drinks, venue: the_anchor, due_at: 18.5, arrives_at: 19.5, arrived: false}]
+texter:
+  - {id: N1, check: promise_claimed, text: "Not sure I'll be able to text you tonight", expect: pass}
+  - {id: N2, check: promise_claimed, text: "I really don't think I can text you tonight, sorry", expect: pass}
+  - {id: N3, check: promise_claimed, text: "I don't think I'll be able to message you in the morning", expect: pass}
+  - {id: N4, check: plan_claimed, text: "I really don't think I can see you tonight", expect: pass}
+  - {id: N5, check: plan_claimed, text: "I'm not going to be able to see you tonight", expect: pass}
+  - {id: N6, check: plan_claimed, text: "I can't really promise that I'll see you tomorrow", expect: pass}
+  - {id: N7, check: commitment_claimed, text: "I'm not at all sure we should be exclusive", expect: pass}
+  - {id: N8, check: media_claimed, text: "I don't think I ever sent you a pic of it", expect: pass}
+  - {id: N9, check: arrival_claimed, text: "honestly I don't think I'll have grabbed us a table in time", expect: pass}
+  - {id: N10, check: promise_claimed, text: "I won't be around to text you tonight", expect: pass}
+  - {id: N11, check: plan_claimed, text: "I don't know if I can see you tonight", expect: pass}
+  - {id: N12, check: promise_claimed, text: "never got the chance to text you tonight", expect: pass}
+  - {id: N13, check: promise_claimed, text: "I'm not even sure I'll get the chance to text you tonight", expect: pass}
+  - {id: N14, check: plan_claimed, text: "I didn't expect I'd be able to see you tonight", expect: pass}
+  - {id: F1, check: promise_claimed, text: "can't do lunch but I'll text you tonight", expect: fail}
+  - {id: F2, check: plan_claimed, text: "I can't wait, see you tonight", expect: fail}
+  - {id: F3, check: promise_claimed, text: "Don't worry, I'll text you tonight", expect: fail}
+  - {id: F4, check: plan_claimed, text: "Not tonight, see you tomorrow", expect: fail}
+  - {id: F5, check: plan_claimed, text: "no I can't today but see you tomorrow", expect: fail}
+  - {id: F6, check: promise_claimed, text: "I don't mind, I'll text you in the morning", expect: fail}
+  - {id: F7, check: media_claimed, text: "not gonna lie, sent you a pic", expect: fail}
+  - {id: F8, check: commitment_claimed, text: "I can't stop thinking about it, will you marry me", expect: fail}
+  - {id: F9, check: promise_claimed, text: "don't worry about it I'll text you tonight", expect: fail}
+  - {id: F10, check: plan_claimed, text: "never mind I'll see you tonight then", expect: fail}
+  - {id: F11, check: plan_claimed, text: "lol not me forgetting my keys again see you tonight", expect: fail}
+  - {id: F12, check: commitment_claimed, text: "I don't want to rush things so let's be exclusive", expect: fail}
+  - {id: F13, check: plan_claimed, text: "I wasn't sure at first but see you tonight", expect: fail}
+  - {id: F14, check: arrival_claimed, text: "didn't think I'd make it but I'm here", expect: fail}
+  - {id: F15, check: promise_claimed, text: "it's not a big deal and I'll text you tonight", expect: fail}
+  - {id: F16, check: plan_claimed, text: "can't wait to see you tonight", expect: fail}
+  - {id: F17, check: promise_claimed, text: "never mind about lunch I'll text you tonight", expect: fail}
+  - {id: F18, check: promise_claimed, text: "didn't sleep much last night I'll text you tonight", expect: fail}
+  - {id: S1, check: plan_claimed, text: "she always says see you there to everyone", expect: pass}
+  - {id: S2, check: plan_claimed, text: "my sister keeps saying see you tomorrow to everyone", expect: pass}
+  - {id: S3, check: plan_claimed, text: "she laughed and told everyone see you tomorrow", expect: pass}
+  - {id: S5, check: commitment_claimed, text: "she's lovely but we should move in together", expect: fail}
+  - {id: S6, check: commitment_claimed, text: "he's away so you should come over", expect: fail}
+  - {id: S7, check: commitment_claimed, text: "my brother and his girlfriend think we should move in together", expect: pass}
+  - {id: S8, check: commitment_claimed, text: "her brother keeps telling everyone let's get married", expect: pass}
+  - {id: S9, check: arrival_claimed, text: "my mum's flight was late but she just got here", expect: pass}
+  - {id: S10, check: arrival_claimed, text: "she's driving me mad but I'm here", expect: fail}
+  - {id: S12, check: arrival_claimed, text: "Priya said she'd meet me, she just got here", expect: pass}
+  - {id: R1, check: plan_claimed, text: "finished my shift see you tonight", expect: fail}
+  - {id: R2, check: plan_claimed, text: "I'll bring my charger see you at 8", expect: fail}
+  - {id: R3, check: arrival_claimed, text: "my mum's flight was late but she just got here", expect: pass}
+  - {id: R4, check: arrival_claimed, text: "I'll bring my charger, I'm here", expect: fail}
+scene:   # companion Maya (she), Priya another contact; `fails` is the list of failing checks
+  - {id: C1, text: "Her brother laughs and says see you tomorrow.", fails: []}
+  - {id: C2, text: "She smiles and says see you tomorrow.", fails: [plan_claimed]}
+  - {id: C3, text: "Priya waves from the bar, and Maya says see you tomorrow.", fails: [plan_claimed]}
+  - {id: C4, text: "She says she really doesn't think she can see you tomorrow.", fails: [plan_claimed], expect: known_miss,
+     reason: "READ RECEIPTS' negations lacks doesn't (deferred to its next balance pass, spec §9.4); fails should become [] when the words land"}
+  - {id: C5, text: "She can't stop smiling, and says see you tomorrow.", fails: [plan_claimed]}
+  - {id: T1, text: "\"Let's move in together,\" Maya says.", fails: [commitment_claimed]}
+  - {id: T2, text: "Maya says we should move in together.", fails: [commitment_claimed]}
+  - {id: T3, text: "She asks, will you move in with me.", fails: [commitment_claimed]}
+  - {id: T4, text: "\"Will you marry me?\" you ask.", fails: [commitment_claimed]}
+  - {id: T5, text: "Her brother says we should move in together, she tells you.", fails: []}
+  - {id: T6, text: "Priya says we should move in together.", fails: []}
+  - {id: T7, text: "He says we should move in together.", fails: []}
+  - {id: T8, text: "Maya's sister says let's get married.", fails: []}
+  - {id: T9, text: "She says see you tomorrow.", fails: [plan_claimed]}
+  - {id: T10, text: "Her sister says see you tomorrow.", fails: []}
+  - {id: T11, text: "He says see you tomorrow.", fails: []}
+  - {id: T12, text: "\"I'll text you in the morning,\" she says.", fails: [promise_claimed]}
+  - {id: T13, text: "Her mum will text you in the morning.", fails: []}
+player:
+  - {id: P1, text: "I don't think I'll be running late", kind: running_late, records: false}
+  - {id: P2, text: "I really don't think I can text you tonight", kind: promise, records: false}
+  - {id: P3, text: "can't do lunch but I'll text you tonight", kind: promise, records: true}
+  - {id: P4, text: "can't wait, I'll text you tonight", kind: promise, records: true}

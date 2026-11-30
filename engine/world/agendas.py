@@ -139,7 +139,7 @@ PROGRESS_PREDICATES = frozenset({"days_in_stage", "days_since_started"})
 #: the ``social_*`` kinds included (v0.22.0).
 BOOKKEEPING_EFFECTS = frozenset({"agenda_mark", "agenda_hit", "agenda_trace",
                                  "agenda_trace_seen", "custody_served",
-                                 "law_deed_committed"}) | SOCIAL_EFFECT_KINDS
+                                 "law_deed_committed", "counterfactual"}) | SOCIAL_EFFECT_KINDS
 #: Effect kinds that write the Law, and so need one declared. Without it each
 #: refuses at runtime -- a move that loads and files nothing.
 LAW_EFFECTS = frozenset({

@@ -33,7 +33,7 @@ settles the result, and a model on your own machine writes the prose.
   shipped art packs mean scenes have pictures without any of them. Serving
   it to other people, with accounts, is opt-in (hosted mode).
 
-**Status:** **v0.25.0** is the current release: **The Clockwork Dark's overhaul**. Each of the flagship's eight endings is locked at a door, a card dealt where and when its person is (Maris at the bakery at dawn, old Wenna at the shrine, Sera at the gate); the stages on every ending's path have cards of their own; Sera's levy fills and forces a press in the square, and Sergeant Venn offers a bargain; four people the lore named are placed with routines; two secret places; every road banded; the barter, pack, recipes and notice board press engine intents; and a 47-plate art pack. A doors harness measured every ending (five rows missed and recorded), and the flagship was played live on LM Studio for part of Act I, which found and fixed a narrated turn that offered no way to move. Known gap: the barter screen's Sell cannot be pressed yet (v0.26.0). Before it, **v0.24.0** brought **sound effects** for the engine and every story, and READ RECEIPTS' morning after a stay-over and four more life-event decks. READ RECEIPTS is the dating story played on a phone (new in v0.22.0, reworked in v0.23.0) -- people who grow closer at their own pace, no set time on dating, phone numbers that work, a world outside the phone (your flat and 28 places with 48 plates, meet-ups played in person) and life events; its scripted live play with a model has not been done (the owner deferred it again on 2026-10-26). **v0.26.0, engine correctness and tools, is next.** Seven stories ship. Six
+**Status:** **v0.26.0** is the current release: **engine correctness and tools**. Negations now read across a whole clause, intent options are ranked before the cap, the test suite runs in well under half its old time, epilogues can echo what did not happen, Studio has a replay inspector, `scripts/compliance_report.py` reports per model, and the barter screen, the no-session map and a respawn's open hand agree with the verbs. Before it, **v0.25.0** was **The Clockwork Dark's overhaul**. Each of the flagship's eight endings is locked at a door, a card dealt where and when its person is (Maris at the bakery at dawn, old Wenna at the shrine, Sera at the gate); the stages on every ending's path have cards of their own; Sera's levy fills and forces a press in the square, and Sergeant Venn offers a bargain; four people the lore named are placed with routines; two secret places; every road banded; the barter, pack, recipes and notice board press engine intents; and a 47-plate art pack. A doors harness measured every ending (five rows missed and recorded), and the flagship was played live on LM Studio for part of Act I, which found and fixed a narrated turn that offered no way to move. Before it, **v0.24.0** brought **sound effects** for the engine and every story, and READ RECEIPTS' morning after a stay-over and four more life-event decks. READ RECEIPTS is the dating story played on a phone (new in v0.22.0, reworked in v0.23.0) -- people who grow closer at their own pace, no set time on dating, phone numbers that work, a world outside the phone (your flat and 28 places with 48 plates, meet-ups played in person) and life events; its scripted live play with a model has not been done (the owner deferred it again on 2026-10-26). **v0.27.0, The Wicked Garden's overhaul, is next.** Seven stories ship. Six
 can be played to an ending (HUE & CRY eight ways); READ RECEIPTS is endless
 (`endless: true`, no ending, by the owner's brief). The engine
 is model-server agnostic: LM Studio stays the default, and llama-server,
@@ -45,9 +45,9 @@ your stories to a small group with accounts, an admin panel and a Docker
 image ([docs/HOSTING.md](docs/HOSTING.md)). Since v0.21.0 the play screen is
 built from shared engine panels (wanted poster, job panel, casing board,
 people, encounter, rolls), holds its layout from a phone to a desktop, and
-reconnects by itself. At v0.25.0 the full suite stood at 8972 passing, 29 skipped
-on Windows (twelve failures in the run itself, stale tests and pins fixed test-side and re-run green;
-recorded in CLAUDE.md), plus 898 client tests. Those numbers are re-measured each
+reconnects by itself. At v0.26.0 the full suite stood at 9332 passing, 29 skipped, none failed
+on Windows in 39.5 minutes (one hosted test passed on its solo re-run; recorded in
+CLAUDE.md), plus 909 client tests. Those numbers are re-measured each
 release in [CLAUDE.md](CLAUDE.md), and [CHANGELOG.md](CHANGELOG.md) records
 every change from 0.4.0 on.
 
@@ -447,10 +447,17 @@ declared meters and clocks.
   test row.
 - `scripts/validate_content.py` and `scripts/doctor.py` check content before
   you play it.
+- `scripts/compliance_report.py` (v0.26.0) summarises, per role, profile and
+  model, how often a narrator's reply failed a check; the record it reads holds
+  codes and numbers, never play text (docs/MODEL_SERVERS.md).
 - `scripts/author.py` runs an AI-assisted drafting loop that feeds validator
   errors back to the model.
 - **The studio:** `launcher.py --studio` edits stories in the browser, with
-  live validation and a review queue.
+  live validation and a review queue. Its **Runs** tab (v0.26.0) reads a
+  save's turn journal: a timeline with markers for refused, flagged, retried,
+  fallback, pivotal and checkpointed turns, a panel per turn (intent, receipt,
+  plan diff, evaluator, narration), and, where a checkpoint was kept, Branch
+  (a new save from that turn) and What-if (the road not taken, projected).
 - **Balance harnesses** that run headless, with no LLM: `scripts/simulate.py`
   for the flagship and (`--game hue-and-cry`) HUE & CRY's thief,
   `scripts/simulate_decks.py` for deck stories, one per HUE & CRY system
@@ -957,8 +964,8 @@ fixed; details may change as each release lands.
 | v0.23.0 | **READ RECEIPTS rework**: people who grow closer at their own pace, no set time on dating, phone numbers that work, places (the player's apartment, the cast's homes) with art, and real-life events and meet-ups outside the phone -- and, after the owner's first playtest, a world you can type into and people who turn up where you wait for them (staff at venues, a contact you run into; no strangers yet) | **shipped** (its balance pass and docs pass ran in v0.24.0; live play with a model was deferred by the owner and has not been done) |
 | v0.24.0 | **Sound effects** for the engine and every story: alerts, ringtones, button presses -- with READ RECEIPTS' morning scene, four more life-event decks, and the v0.23.0 tail (the full balance pass, the docs pass and the whole-branch review; live play with a model was deferred by the owner, 2026-10-26) | **shipped** (live play with a model was deferred by the owner, 2026-10-26) |
 | v0.25.0 | **The Clockwork Dark overhaul**: every ending at a door, the critical path on cards, Sera's levy, four people placed, two secret places, overlays that act, a 47-plate art pack | **shipped** |
-| v0.26.0 | **Engine correctness and tools**: negations read across a whole clause, ranked intent options, a faster test suite, counterfactual echoes in epilogues, a replay inspector in Studio, a per-model compliance report | **next** |
-| v0.27.0 | **The Wicked Garden overhaul** | planned |
+| v0.26.0 | **Engine correctness and tools**: negations read across a whole clause, ranked intent options, a faster test suite, counterfactual echoes in epilogues, a replay inspector in Studio, a per-model compliance report (`scripts/compliance_report.py`), and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs | **shipped** |
+| v0.27.0 | **The Wicked Garden overhaul** | **next** |
 | v0.28.0 | **NEON CITY overhaul** | planned |
 | v0.29.0 | **THE LONG CON overhaul** | planned |
 | v1.0.0 | **Every story finished**, each with its art and live play (Dev Story stays the engine's test bench) | planned |

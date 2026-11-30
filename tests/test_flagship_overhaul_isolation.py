@@ -37,36 +37,88 @@ def test_the_recorder_refuses_a_dirty_tree() -> None:
     rec.refuse_a_dirty_tree(lambda: "")
 
 
+#: Entries that v0.26.0 moves on purpose, each with its reason (spec §4.4: only an entry whose
+#: `counts` show a verb over eight may appear here, with its before and after eight). Empty at T0.
+_ITEM_2 = ("item 2: neon-city's `buy` keeps its best eight under the cap (the stock the player does not carry "
+           "first) where v0.25.0 kept the first eight in id order: `rain_shell` falls out of the eight, "
+           "`sump_coffee` comes in; every count and every other verb is unchanged")
+SANCTIONED_ENTRIES: dict[str, str] = {
+    "opening/neon-city/1234": _ITEM_2,
+    **{f"run/neon-city/{i}": _ITEM_2 for i in range(20)},
+}
+
+
+def test_the_v0250_recording_exists_or_is_made_now() -> None:
+    if RECORD:
+        rec.refuse_a_dirty_tree()
+        rec.FIXTURE_V0250.parent.mkdir(parents=True, exist_ok=True)
+        rec.FIXTURE_V0250.write_text(json.dumps(rec.record_all_v0250(), indent=1, sort_keys=True) + "\n",
+                                     encoding="utf-8")
+    assert rec.FIXTURE_V0250.is_file(), "plan T0 records this from b4542f8"
+
+
 @pytest.fixture(scope="module")
 def recorded() -> dict:
-    return json.loads(rec.FIXTURE.read_text(encoding="utf-8"))
+    return json.loads(rec.FIXTURE_V0250.read_text(encoding="utf-8"))
+
+
+def _same(key: str, now: dict, then: dict) -> None:
+    """A catalogue entry equals its recording, or is sanctioned -- and only an over-cap one may be."""
+    if key in SANCTIONED_ENTRIES:
+        assert then["over"], f"{key} is sanctioned but was not over the cap at v0.25.0"
+        # Only the over-cap verb's eight moves: the counts, the verbs and each list's length stand.
+        assert now["counts"] == then["counts"], key
+        assert set(now["over"]) == set(then["over"]), key
+        for verb, lists in now["over"].items():
+            assert [len(x) for x in lists] == [len(x) for x in then["over"][verb]] == [8] * len(lists), (key, verb)
+            # The diff is pinned, per entry: exactly one id out and one in, and no other (measured on
+            # all 21 recorded entries; the recording holds only v0.25.0's eight, not its uncapped rows).
+            assert verb == "buy" and len(lists) == 1, (key, verb)
+            assert set(then["over"][verb][0]) - set(lists[0]) == {"mira_vex/rain_shell"}, key
+            assert set(lists[0]) - set(then["over"][verb][0]) == {"mira_vex/sump_coffee"}, key
+        return
+    assert now == then, key
 
 
 @pytest.mark.parametrize("slug", rec.SEVEN)
-def test_every_storys_opening_catalogue_is_v0240s(recorded: dict, slug: str) -> None:
-    assert rec.openings(slug, (rec.OPENING_SEED,)) == recorded["openings"][slug]
+def test_every_storys_opening_catalogue_is_v0250s(recorded: dict, slug: str) -> None:
+    now = rec.openings_v0250(slug, (rec.OPENING_SEED,))
+    for seed, entry in recorded["openings"][slug].items():
+        _same(f"opening/{slug}/{seed}", now[seed], entry)
 
 
-def test_the_flagship_catalogue_at_the_golden_seeds_is_v0240s(recorded: dict) -> None:
-    assert rec.openings(rec.FLAGSHIP, rec.FLAGSHIP_GOLDEN_SEEDS) == recorded["flagship_golden"]
+def test_the_flagship_catalogue_at_the_golden_seeds_is_v0250s(recorded: dict) -> None:
+    now = rec.openings_v0250(rec.FLAGSHIP, rec.FLAGSHIP_GOLDEN_SEEDS)
+    for seed, entry in recorded["flagship_golden"].items():
+        _same(f"golden/{seed}", now[seed], entry)
 
 
 @pytest.mark.parametrize("slug", rec.OTHER_SIX)
-def test_every_shipped_decks_bound_beats_are_v0240s(recorded: dict, slug: str) -> None:
+def test_every_shipped_decks_bound_beats_are_v0250s(recorded: dict, slug: str) -> None:
     assert rec.bound_beats(slug) == recorded["beats"][slug]
 
 
 @pytest.mark.parametrize("slug", [s for s in rec.RUN_STORIES if s != rec.FLAGSHIP])
-def test_a_20_turn_stub_run_is_v0240s(recorded: dict, slug: str) -> None:
-    assert rec.stub_run(slug) == recorded["runs"][slug]
+def test_a_20_turn_stub_run_is_v0250s(recorded: dict, slug: str) -> None:
+    now, then = rec.stub_run_v0250(slug), recorded["runs"][slug]
+    for index, (a, b) in enumerate(zip(now["catalogues"], then["catalogues"], strict=True)):
+        _same(f"run/{slug}/{index}", a, b)
+    moved = {f"run/{slug}/{i}" for i, (a, b) in enumerate(zip(now["catalogues"], then["catalogues"])) if a != b}
+    if not moved:
+        assert now["prompts"] == then["prompts"] and now["save"] == then["save"], slug
 
 
 @pytest.mark.parametrize("slug", rec.LEGACY_SLOT_STORIES)
-def test_the_legacy_slots_roll_as_in_v0240(recorded: dict, slug: str) -> None:
-    """Forced and unforced, and the three `schedule.*` counters after the run (`on_tick` untouched, §6.1)."""
+def test_the_legacy_slots_roll_as_in_v0250(recorded: dict, slug: str) -> None:
     assert rec.legacy_rolls(slug) == recorded["legacy"][slug]
 
 
-def test_hue_and_crys_endings_block_is_v0240s(recorded: dict) -> None:
+def test_hue_and_crys_endings_block_is_v0250s(recorded: dict) -> None:
     assert rec.hue_endings() == recorded["hue_endings"]
 
+
+def test_a_sanctioned_entry_names_a_recorded_key(recorded: dict) -> None:
+    keys = {f"opening/{s}/{seed}" for s, rows in recorded["openings"].items() for seed in rows}
+    keys |= {f"golden/{seed}" for seed in recorded["flagship_golden"]}
+    keys |= {f"run/{s}/{i}" for s, run in recorded["runs"].items() for i in range(len(run["catalogues"]))}
+    assert set(SANCTIONED_ENTRIES) <= keys

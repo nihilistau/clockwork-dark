@@ -102,6 +102,38 @@ def end(state: GameState) -> None:
     state.scene = {}
 
 
+def abandon(state: GameState) -> str:
+    """
+    End a hand the player was carried away from (v0.26.0, spec §16.5): a respawn. A hand with no
+    card answered is UN-SPENT -- the flags its deal wrote are cleared through ``apply_effect`` -- so
+    its deck comes due again by its own rule and no card is lost; a hand with an answered card ends
+    spent, as a card's own death already ends it. Returns ``""`` (no hand), ``"unspent"`` or
+    ``"ended"``. Called by ``encounter._check_death_inner`` only.
+    """
+    scene = state.scene or {}
+    if not active(state):
+        return ""
+    deck_id = str(scene.get("deck_id") or "")
+    unanswered = int(scene.get("cursor", 0)) == 0
+    end(state)
+    if not unanswered or not deck_id:
+        return "ended"
+    from engine.game import effects as effects_module
+
+    spent = [_played_flag(deck_id)]
+    if scene.get("source") == "forced":
+        # ONLY the flag this deal could have written (plan review I5): `begin` writes exactly one,
+        # `scene_played_<forced_card or deck_id>`, and a forced card is dealt FIRST. Every other
+        # `scene_played_<card>` of this deck was written by an earlier forced deal the player
+        # ANSWERED; clearing it would make `forced_scenes()` re-force an answered card.
+        first = str((scene.get("card_ids") or [""])[0])
+        spent += [f"{clocks_module.SCENE_PLAYED_FLAG_PREFIX}{i}" for i in (first, deck_id) if i]
+    for flag in spent:
+        if state.flags.get(flag):
+            effects_module.apply_effect(state, {"type": "flag", "flag": flag, "value": False})
+    return "unspent"
+
+
 def current_card(state: GameState) -> Optional[deck_module.Card]:
     """
     The card the player is being asked to answer, or None.
@@ -737,7 +769,7 @@ def resolve(
     if int(state.stats.hp) < hp_before:
         from engine.game import encounter
 
-        death = encounter.check_death(state, ledger=ledger)
+        death = encounter.check_death(state, ledger=ledger, keep_hand=True)
         if death is not None:
             end(state)
 

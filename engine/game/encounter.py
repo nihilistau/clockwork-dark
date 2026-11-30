@@ -1101,7 +1101,7 @@ def _terminal_ending_death(
 
 
 def check_death(
-    state: GameState, *, ledger: Optional[Any] = None
+    state: GameState, *, ledger: Optional[Any] = None, keep_hand: bool = False
 ) -> Optional[dict[str, Any]]:
     """
     Apply the death rules if the player has dropped to the threshold.
@@ -1118,6 +1118,8 @@ def check_death(
     Args:
         state: Mutable game state.
         ledger: Optional StoryLedger for the death fact.
+        keep_hand: True only from ``director.resolve``, a card's OWN death: the
+            hand is closed there, after the respawn, so ``abandon`` must not run.
 
     Returns:
         Death record dict, or None if the player is still standing.
@@ -1127,15 +1129,19 @@ def check_death(
         return None
     _death_guard.active = True
     try:
-        return _check_death_inner(state, ledger=ledger)
+        return _check_death_inner(state, ledger=ledger, keep_hand=keep_hand)
     finally:
         _death_guard.active = False
 
 
 def _check_death_inner(
-    state: GameState, *, ledger: Optional[Any] = None
+    state: GameState, *, ledger: Optional[Any] = None, keep_hand: bool = False
 ) -> Optional[dict[str, Any]]:
-    """Actual death handling. Always call check_death, never this."""
+    """Actual death handling. Always call check_death, never this.
+
+    ``keep_hand`` exists because a card's own death is closed by ``director.resolve``
+    (v0.26.0 plan decision 8), not here.
+    """
 
     # A finished run stops dying. A terminal death leaves hp at the threshold,
     # and every later hour (`advance_time` checks death) re-ran it: another
@@ -1205,6 +1211,13 @@ def _check_death_inner(
     # `jobs.tick`, which can bring the watch and open the arrest scene; ending
     # the dying scene afterwards closed that scene in the same breath it
     # opened (the job/death seam, v0.13.0).
+    # A dealt hand cannot survive the player being carried out of it either (v0.26.0, spec §16.5);
+    # an unanswered one is un-spent so its card is dealt again. Not on a card's OWN death: there
+    # `director.resolve` passes keep_hand and closes the hand itself after the respawn, as before.
+    if not keep_hand:
+        from engine.content import director
+
+        director.abandon(state)
     end(state)
     hours = float(respawn.get("hours", 0) or 0)
     if hours > 0:

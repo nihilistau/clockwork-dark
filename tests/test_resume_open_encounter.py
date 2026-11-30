@@ -548,3 +548,81 @@ def test_resume_with_no_scene_open_is_unchanged() -> None:
     assert choices[-1]["id"] == "resume_wait"
     assert _intent_targets(choices, "travel")
     assert not _intent_targets(choices, "encounter")
+
+
+def _encounter():
+    from engine.game import encounter
+    from engine.game.procgen import new_game_state
+
+    registry.activate("clockwork-dark")
+    state = new_game_state(seed=3)
+    encounter.begin(state, "the_dog_that_follows")
+    return state
+
+
+def _card():
+    from engine.content import director
+    from engine.game.procgen import new_game_state
+
+    registry.activate("wicked-garden")
+    state = new_game_state(seed=1021)
+    director.end(state)
+    director.begin(state, "day_00_prologue")
+    return state
+
+
+def _job():
+    from engine.game.clock import set_clock
+    from engine.game.procgen import new_game_state
+    from engine.world import jobs, premises
+
+    registry.activate("hue-and-cry")
+    state = new_game_state(seed=3)
+    set_clock(state, day=1, hour=23)
+    state.location_id = "wickmarket"
+    jobs.begin(state, next(p for p in premises.at(state, "wickmarket") if p["tier"] == 1)["id"])
+    return state
+
+
+def _cell():
+    from engine.game.effects import apply_effect
+    from engine.game.procgen import new_game_state
+
+    registry.activate("hue-and-cry")
+    state = new_game_state(seed=1021)
+    state.encounter = {}
+    state.location_id = "wickmarket"
+    apply_effect(state, {"type": "arrest"})
+    return state
+
+
+SCENE_KINDS = {"encounter": _encounter, "card": _card, "job": _job, "cell": _cell}
+
+
+@pytest.mark.parametrize("kind", list(SCENE_KINDS))
+def test_the_road_floor_never_fires_inside_a_scene_card_job_or_cell(kind, monkeypatch) -> None:
+    """
+    What keeps the roads out is TWO things, and this pins both, per kind (plan review I4):
+    (1) `legal_intents`' scene and custody gating: with a scene, card or job open, or the player held,
+        it offers no `travel` at all (asserted directly);
+    (2) `_floor_rows`' early returns: the scene branch's `return ("scene", rows) if rows else None`
+        and the cell branch's `return ("cell", rows) if rows else None` never fall through to the
+        roads branch. (1) alone would hide a break in (2), so (2) is tested with `legal_intents`
+        patched to OFFER a road while the scene still owns the turn: only the early return then
+        stands between the narrator's row and a `road_` row.
+    """
+    from engine.game import intents
+    from engine.world import law
+    from engine.scenes import default_state
+
+    talk = [{"id": "a", "text": "Listen"}]
+    a_road = (intents.IntentVerb("travel", (("edgewood_square", "Edgewood Square"),)),)
+    state = SCENE_KINDS[kind]()
+    assert intents.scene_owns_turn(state) or law.in_custody(state), kind
+    assert intents.find_verb(intents.legal_intents(state), "travel") is None, kind      # (1)
+    rows = default_state._with_scene_choices(state, talk)
+    assert not any(str(c.get("id", "")).startswith("road_") for c in rows), kind
+    assert not any((c.get("intent") or {}).get("action") == "travel" for c in rows), kind
+    monkeypatch.setattr(default_state, "_scene_resume_choices", lambda s: [])
+    monkeypatch.setattr(intents, "legal_intents", lambda s: a_road)                      # (2)
+    assert default_state._with_scene_choices(state, talk) == talk, kind

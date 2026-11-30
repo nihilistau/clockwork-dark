@@ -147,8 +147,14 @@ def _gather(
     def _one(spec: Any) -> tuple[str, AgentPlan]:
         return spec.id, plan_for(spec, state, player_action, policy=policy, llm_fn=llm_fn)
 
+    # Every plan's model call is recorded as the `planner`'s (v0.26.0 item 6,
+    # spec §7.1, I9), under the turn's story, number and session: carried
+    # into a pool thread the way the held lane is, since it copies no
+    # ContextVar. Metadata only; the plan itself is untouched.
+    from engine.telemetry import compliance
+
     if len(specs) == 1:
-        return dict([_one(specs[0])])
+        return dict([compliance.carrying(_one)(specs[0])])
 
     # A hosted turn holds its narration ticket from admission on (spec §5.3),
     # and a pool thread copies no ContextVar: carried, a planner on the
@@ -157,7 +163,7 @@ def _gather(
     from engine.llm.gate import carrying_held_lane
 
     with ThreadPoolExecutor(max_workers=len(specs)) as pool:
-        return dict(pool.map(carrying_held_lane(_one), specs))
+        return dict(pool.map(carrying_held_lane(compliance.carrying(_one)), specs))
 
 
 def _govern_commit(

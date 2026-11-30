@@ -18,18 +18,48 @@ pid)`` is ``check(reply, decision, view_from_state(state, pid))``.
 
 Precision first (A2's rule: a check that fires on good prose is worse than
 none). So a phrase is matched only in a STATEMENT (a clause not ending in
-``?``) for the claim checks, a claim is skipped when one of the story's
-negations stands in the three words before it, an age is read only where it
-ends the clause (or is followed by years/yo/and/but), and a name is matched
-by `engine/agents/cast.py`'s precision rules (a whole word, never a title
-or trade) plus the story's `ordinary_names`, two letters at least.
+``?``) for the claim checks, a claim is skipped when a negation in the
+claim's own clause cancels it (a comma, a dash or a coordinator ends a
+clause; `CLAUSE_BREAK_WORDS`), an age is read only where it ends the clause
+(or is followed by years/yo/and/but), and a name is matched by
+`engine/agents/cast.py`'s precision rules (a whole word, never a title or
+trade) plus the story's `ordinary_names`, two letters at least.
+
+The clause scanner (v0.26.0 item 1, spec §3): five sites read the words
+before a claim phrase, each in its clause -- A `_negated` (the last
+negation that is not an idiom, unless an I/we/you word after it with no
+complement word between opens a new clause), and the nearest person-word
+for B `_someone_else`, C `_promise_hits`' who, D `_third_party` (`my
+<relation>` counts, `RELATION_WORDS`) and E `_someone_elses_arrival`. They
+replaced a three-word window. Measured at T1 (the root CHANGELOG has the
+whole account):
+
+- the scope corpus (`tests/fixtures/social_agreement/scope_corpus.yaml`),
+  rows meeting their expectation, v0.25.0's window -> the scanner: long
+  negations N 0/14 -> 14/14, earlier-clause negations F 10/18 -> 18/18,
+  third parties S 5/10 -> 10/10, `my <word>` R 3/4 -> 4/4, scene prose C/T
+  16/18 -> 17/18 (C4 is the known miss: READ RECEIPTS' `negations` lacks
+  "doesn't"), the player's words P 2/4 -> 4/4 (P3/P4 under the test's
+  phrase overlay);
+- the per-check fixtures: 85/85 bad and 109/109 good before and after;
+- `scripts/simulate_social.py --voice corpus` (6 sessions, 2 seeds,
+  attentive, 15 s), per 1,000 replies: agreement failures 527.8 -> 440.4,
+  correction retries 387.6 -> 328.0, dropped bubbles 0 -> 0, fallbacks
+  140.2 -> 112.4;
+- the default voice's report: byte-identical (0 agreement failures).
+
+A known limit of the nearest-person-word rule (review, fix round 1): an
+object possessive reads as the subject, so "She smiles at her sister and
+says see you tomorrow" is skipped as the sister's claim.
 """
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, Optional, Sequence
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, Mapping, Optional, Sequence
 
 from engine import social
 from engine.social.kinds import STAGE_RANKS, Decision, decision_from_row, stage_rank
@@ -107,8 +137,50 @@ MEET_WHENS: tuple[str, ...] = ("any",)
 PHRASE_LISTS: tuple[str, ...] = ("media_claims", "media_denials", "agree_phrases", "negations", "ordinary_names",
                                  "meet_denials")
 
-#: How many words before a claim a negation still cancels it.
-NEGATION_WINDOW = 3
+#: Words that open a new clause inside a sentence for the negation scan (spec §3.1).
+CLAUSE_BREAK_WORDS: frozenset[str] = frozenset({"and", "but", "so", "or", "because", "cos", "cause", "coz",
+                                                "although", "though", "anyway", "plus"})
+#: Words that open a new clause for the subject scan: a subject carries over "and"/"or" ("she laughs and says").
+SUBJECT_BREAK_WORDS: frozenset[str] = CLAUSE_BREAK_WORDS - {"and", "or"}
+#: Words a negation governs a following clause through ("don't think I can", "not sure I'll", "not going to").
+COMPLEMENT_WORDS: frozenset[str] = frozenset({
+    "think", "sure", "know", "believe", "reckon", "expect", "guess", "suppose", "imagine", "promise", "able",
+    "going", "gonna", "want", "wanna", "mean", "plan", "planning", "say", "said", "saying", "certain", "feel",
+    "remember", "if", "whether", "that", "thought", "knew", "expected", "told", "tell"})
+#: First- and second-person subject words: the speaker or the one spoken to.
+FIRST_SECOND: frozenset[str] = frozenset({
+    "i", "i'm", "im", "i'll", "i'd", "i've", "ive", "we", "we're", "were", "we'll", "we'd", "we've", "let's",
+    "lets", "you", "you're", "youre", "you'll", "youll", "you'd", "you've", "u"})
+#: A negation followed by one of these negates nothing after it ("can't wait", "don't worry", "never mind",
+#: "not me <doing>", "not only"); the pair "gonna lie" is checked in `_idiom`.
+NEGATION_IDIOMS: frozenset[str] = frozenset({"wait", "stop", "worry", "mind", "help", "only", "me"})
+#: "my <word>" is someone else only for these (spec §3.1, I7): a closed list, so "my shift" is not a person.
+RELATION_WORDS: frozenset[str] = frozenset({
+    "mum", "mom", "mam", "mother", "dad", "father", "parents", "sister", "brother", "sis", "bro", "son",
+    "daughter", "kid", "kids", "friend", "friends", "mate", "mates", "flatmate", "roommate", "housemate", "boss",
+    "ex", "cousin", "aunt", "uncle", "gran", "grandma", "grandad", "nan", "partner", "husband", "wife",
+    "boyfriend", "girlfriend", "neighbour", "neighbor", "colleague", "coworker"})
+
+#: A clause boundary inside a sentence, in the raw text (before `_norm` turns marks into spaces): a comma, a
+#: semicolon, a colon that is not inside a clock time ("7:30"), a spaced dash, an en or em dash.
+_PART = re.compile(r"[,;]|(?<!\d):(?!\d)|\s[-–—]+\s|[–—]")
+
+
+class _Clause(str):
+    """A normalised clause (equal to `_norm(raw)` as a string) that remembers the word indices at which
+    its comma-like parts start: `_norm` turns those marks into spaces, so they are read first."""
+
+    breaks: tuple[int, ...] = ()
+
+    def __new__(cls, raw: str) -> "_Clause":
+        parts = [p for p in (_norm(x) for x in _PART.split(raw)) if p]
+        obj = super().__new__(cls, " ".join(parts))
+        breaks, n = [], 0
+        for part in parts[:-1]:
+            n += len(part.split())
+            breaks.append(n)
+        obj.breaks = tuple(breaks)
+        return obj
 
 #: The ages a number may be read as.
 AGE_RANGE: tuple[int, int] = (16, 99)
@@ -408,8 +480,24 @@ def _data() -> dict[str, Any]:
     return social.data("relationships")
 
 
+def _phrases_of(value: Any) -> tuple[str, ...]:
+    return tuple(p for p in (_norm(str(x)) for x in (value or ())) if p)
+
+
+@functools.lru_cache(maxsize=1)
+def _phrases_table() -> Mapping[str, tuple[str, ...]]:
+    """
+    Every list of relationships.yaml, normalised once per story load (v0.26.0 T4, B2; `_phrases` rebuilt its
+    tuple on every call). Read-only (a `MappingProxyType` of tuples), warmed (`caches._warm_social_tables`)
+    and an LRU_CACHES row, so an activation rebuilds it from the new story's data.
+    """
+    return MappingProxyType({str(key): _phrases_of(value) for key, value in _data().items()
+                             if value is None or isinstance(value, (list, tuple))})
+
+
 def _phrases(name: str) -> tuple[str, ...]:
-    return tuple(p for p in (_norm(str(x)) for x in (_data().get(name) or ())) if p)
+    found = _phrases_table().get(name)
+    return found if found is not None else _phrases_of(_data().get(name))
 
 
 def _table_labels(name: str) -> dict[str, str]:
@@ -458,7 +546,7 @@ def _clauses(text: str, *, statements_only: bool) -> Iterator[str]:
         raw = match.group(0)
         if statements_only and "?" in raw[len(raw.rstrip(".!?\n")):]:
             continue
-        clause = _norm(raw)
+        clause = _Clause(raw)
         if clause:
             yield clause
 
@@ -467,9 +555,46 @@ def _hits(phrase: str, clause: str) -> Iterator[re.Match[str]]:
     return re.finditer(rf"(?<![\w']){re.escape(phrase)}(?![\w'])", clause)
 
 
-def _negated(clause: str, start: int, negations: tuple[str, ...]) -> bool:
+def _scope(clause: str, start: int, stops: frozenset[str]) -> list[str]:
+    """The words before ``start`` back to the nearest clause boundary: a comma-like mark
+    (`_Clause.breaks`) or one of ``stops``."""
     words = clause[:start].split()
-    return any(word in negations for word in words[max(0, len(words) - NEGATION_WINDOW):])
+    cut = max((b for b in getattr(clause, "breaks", ()) if b <= len(words)), default=0)
+    for i in range(len(words) - 1, cut - 1, -1):
+        if words[i] in stops:
+            return words[i + 1:]
+    return words[cut:]
+
+
+def _subject_scope(clause: str, start: int) -> list[str]:
+    """The words a hit's subject is looked for in: back to a mark or a `SUBJECT_BREAK_WORDS` word."""
+    return _scope(clause, start, SUBJECT_BREAK_WORDS)
+
+
+def _idiom(words: list[str], i: int) -> bool:
+    """The negation at ``words[i]`` negates nothing after it ("can't wait", "never mind", "not gonna lie")."""
+    after = words[i + 1:i + 3]
+    return bool(after) and (after[0] in NEGATION_IDIOMS or after == ["gonna", "lie"])
+
+
+def _negated(clause: str, start: int, negations: tuple[str, ...]) -> bool:
+    """Site A (spec §3.2): the LAST negation in the claim's clause that is not an idiom cancels it,
+    unless an I/we/you word after it, with no complement word between, has started a new clause."""
+    scope = _scope(clause, start, CLAUSE_BREAK_WORDS)
+    last = max((i for i, w in enumerate(scope) if w in negations and not _idiom(scope, i)), default=-1)
+    if last < 0:
+        return False
+    between = scope[last + 1:]
+    subject = next((i for i, w in enumerate(between) if w in FIRST_SECOND), None)
+    return subject is None or any(w in COMPLEMENT_WORDS for w in between[:subject])
+
+
+def _relation_after(words: list[str], i: int) -> bool:
+    """`words[i]` is "my" and the next word is a relation, its possessive stem included ("mum's")."""
+    if words[i] != "my" or i + 1 >= len(words):
+        return False
+    nxt = words[i + 1]
+    return nxt in RELATION_WORDS or (nxt.endswith("'s") and nxt[:-2] in RELATION_WORDS)
 
 
 def _claim(text: str, phrases: Iterable[str], *, negatable: bool = True,
@@ -712,21 +837,22 @@ def _others(view: AgreementView) -> set[str]:
 
 
 def _someone_else(clause: str, start: int, view: AgreementView) -> bool:
-    """Scene prose: the words before a hit (`NEGATION_WINDOW` of them) make someone other than the companion
-    its subject -- a pronoun not theirs, another contact's name, or a possessive before more words ("her
-    brother says", "Maya's sister says"). The companion's name or pronoun, "you" (the player), or nothing,
-    leaves the claim theirs, or the player's, and it counts."""
-    words = clause[:start].split()[-NEGATION_WINDOW:]
+    """Site B (spec §3.2), scene prose: the person-word NEAREST before a hit in its subject scope
+    (`_subject_scope`: a subject carries over "and"/"or") makes someone other than the companion its
+    subject -- a pronoun not theirs, another contact's name, or a possessive before more words ("her
+    brother says", "Maya's sister says"). The companion's name or pronoun, an I/we/you word or "your", or
+    no person-word at all, leaves the claim theirs, or the player's, and it counts."""
     others = _others(view)
-    for i, word in enumerate(words):
-        more = i < len(words) - 1
+    words = _subject_scope(clause, start)
+    for i in range(len(words) - 1, -1, -1):
+        word, more = words[i], i < len(words) - 1
         if word in POSSESSIVES and more:
             return True
-        if word in view.companion:
-            continue
-        if word in NARRATION_THIRD or word in others:
-            return True
         if word.endswith("'s") and (word[:-2] in others or (word[:-2] in view.companion and more)):
+            return True
+        if word in view.companion or word in FIRST_SECOND or word == "your":
+            return False
+        if word in NARRATION_THIRD or word in others:
             return True
     return False
 
@@ -756,8 +882,9 @@ _YOU_WORDS: frozenset[str] = frozenset({"you", "you'll", "you'd", "your"})
 
 def _promise_hits(text: str, phrases: tuple[str, ...], view: AgreementView) -> list[tuple[str, str]]:
     """Scene prose: every promise phrase stated in ``text``, with who promised it -- a quote by its speaker
-    (`_speaker`); the narration by the words before the hit ("she'll" the companion, "you'll" the player,
-    none unknown, someone else's skipped). Negated hits are skipped."""
+    (`_speaker`); the narration by the nearest of a `_YOU_WORDS` word or a companion word before the hit in
+    its subject scope (site C: "she'll" the companion, "you'll" the player, none unknown, someone else's
+    skipped). Negated hits are skipped."""
     negations = _phrases("negations")
     quotes, rest = _quoted(text)
     who_quoted = _speaker(rest, view)
@@ -772,9 +899,9 @@ def _promise_hits(text: str, phrases: tuple[str, ...], view: AgreementView) -> l
             for m in _hits(phrase, clause):
                 if _negated(clause, m.start(), negations) or _someone_else(clause, m.start(), view):
                     continue
-                words = clause[:m.start()].split()[-NEGATION_WINDOW:]
-                who = ("player" if any(w in _YOU_WORDS for w in words)
-                       else "companion" if any(w in view.companion for w in words) else "")
+                who = next(("player" if w in _YOU_WORDS else "companion"
+                            for w in reversed(_subject_scope(clause, m.start()))
+                            if w in _YOU_WORDS or w in view.companion), "")
                 out.append((phrase, who))
     return out
 
@@ -838,17 +965,22 @@ def _name_words(name: str) -> set[str]:
     return {w.strip(".,'") for w in _norm(name).split() if len(w.strip(".,'")) >= MIN_NAME_TOKEN}
 
 
-def name_forms(name: str) -> set[str]:
+@functools.lru_cache(maxsize=4096)
+def name_forms(name: str) -> frozenset[str]:
     """The words of a display name read as that name: each token of MIN_NAME_TOKEN letters or more,
     case-folded, never a title or trade (`cast.COMMON_WORDS`) or one of the story's `ordinary_names`;
-    a role worn as a name ("The Archivist") gives none."""
+    a role worn as a name ("The Archivist") gives none.
+
+    Memoised per name (v0.26.0 T4, B2: every check re-normalised every contact's name). It reads the story's
+    `ordinary_names`, so it is an LRU_CACHES row and an activation clears it; a `frozenset`, so no caller can
+    change what the next one is given."""
     from engine.agents.cast import COMMON_WORDS
 
     words = [w.strip(".,'") for w in _norm(name).split()]
     if not words or words[0] == "the":
-        return set()
+        return frozenset()
     ordinary = set(_phrases("ordinary_names"))
-    return {w for w in words if len(w) >= MIN_NAME_TOKEN and w not in COMMON_WORDS and w not in ordinary}
+    return frozenset(w for w in words if len(w) >= MIN_NAME_TOKEN and w not in COMMON_WORDS and w not in ordinary)
 
 
 @check_fn("another_person")
@@ -1004,27 +1136,36 @@ def _promise_claimed(reply: dict[str, Any], decision: Decision, view: AgreementV
     return out
 
 
-#: Words that, among the few before a step's phrase, make someone else its subject ("my brother wants to
+#: Words that, as the person-word nearest before a claim phrase, make someone else its subject ("my brother wants to
 #: move in with me", "she said we should get married"): the hit is skipped (T7 fix round 1, review I3).
 THIRD_PARTY_WORDS = frozenset({"he", "she", "they", "him", "them", "he'd", "she'd", "they'd", "he's", "she's",
                                "they're", "his", "her", "their"})
 
 
 def _third_party(clause: str, start: int, view: Optional[AgreementView] = None) -> bool:
-    """Someone else is the subject of a hit: a third-person word among the few before it; over scene prose
-    (`view.companion`, T15) the companion's own name and pronouns are not someone else (`_someone_else`)."""
+    """Site D (spec §3.2): someone else is the subject of a hit when the person-word nearest before it in
+    its subject scope is a third-person word or "my <relation>" (`RELATION_WORDS`; "my shift" is no person
+    and the scan goes on back); an I/we/you word makes it the speaker's. Over scene prose (`view.companion`,
+    T15) the companion's own name and pronouns are not someone else (`_someone_else`)."""
     if view is not None and view.companion:
         return _someone_else(clause, start, view)
-    words = clause[:start].split()
-    return any(word in THIRD_PARTY_WORDS for word in words[max(0, len(words) - NEGATION_WINDOW):])
+    words = _subject_scope(clause, start)
+    for i in range(len(words) - 1, -1, -1):
+        word = words[i]
+        if word in THIRD_PARTY_WORDS or _relation_after(words, i):
+            return True
+        if word in FIRST_SECOND:
+            return False
+    return False
 
 
 def _step_claim(text: str, phrases: tuple[str, ...], view: Optional[AgreementView] = None) -> Optional[str]:
     """The first of ``phrases`` said in ``text`` -- asked counts -- neither negated nor with a third-person
     subject in the words before it."""
     negations = _phrases("negations")
-    # A comma or semicolon ends the lookback: "honestly my love, will you marry me" is asked of them.
-    parts = [_norm(p) for c in _CLAUSE.findall(str(text).translate(_APOSTROPHES)) for p in re.split(r"[,;]", c)]
+    # Every clause is asked (a question counts here) and breaks where the scanner's do (`_Clause`: a comma, a
+    # semicolon, a colon, a dash): "honestly my love, will you marry me" is asked of them.
+    parts = [_Clause(c) for c in _CLAUSE.findall(str(text).translate(_APOSTROPHES))]
     for clause in (p for p in parts if p):
         for phrase in phrases:
             if any(not _negated(clause, m.start(), negations) and not _third_party(clause, m.start(), view)
@@ -1071,17 +1212,23 @@ def _arrived(view: AgreementView) -> bool:
 
 
 def _someone_elses_arrival(clause: str, start: int, view: AgreementView) -> bool:
-    """A hit whose subject is someone else (fix round 1, I2b): a third-person word (`_third_party`), "my <relation>"
-    ("my mum just got here"), or a contact's name ("Priya just got here") among the few words before it."""
-    if _third_party(clause, start, view):
+    """Site E (spec §3.2): a hit whose subject is someone else (fix round 1, I2b). Over scene prose, site B's
+    rule (`_someone_else`); otherwise the person-word nearest before it in its subject scope: a third-person
+    word, "my <relation>" ("my mum just got here"; never "my charger") or a contact's name ("Priya just got
+    here") is someone else, an I/we/you word the speaker."""
+    if view.companion and _someone_else(clause, start, view):
         return True
-    words = clause[:start].split()[-NEGATION_WINDOW:]
-    if "my" in words:
-        return True
-    names: set[str] = set()
-    for name in view.contacts:
-        names |= _name_words(name)
-    return bool(names & {w.strip(".,'") for w in words})
+    if view.companion:
+        return False
+    names = {n for name in view.contacts for n in _name_words(name)}
+    words = [w.strip(".,") for w in _subject_scope(clause, start)]
+    for i in range(len(words) - 1, -1, -1):
+        word = words[i]
+        if word in THIRD_PARTY_WORDS or word.strip("'") in names or _relation_after(words, i):
+            return True
+        if word in FIRST_SECOND:
+            return False
+    return False
 
 
 def _arrival_claim(text: str, phrases: tuple[str, ...], view: AgreementView) -> Optional[str]:

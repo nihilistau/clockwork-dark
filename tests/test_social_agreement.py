@@ -47,7 +47,8 @@ def test_every_check_is_registered_and_fixtured(receipts_active) -> None:
     assert list(agreement.CHECKS) == CHECKS
     assert agreement.STATE_CHECKS == frozenset({"stage_claimed", "another_person", "plan_claimed",
                                                 "commitment_claimed", "arrival_claimed"})
-    assert {p.stem for p in FIXTURES.glob("*.yaml")} == set(CHECKS)
+    # scope_corpus.yaml is item 1's scope corpus (v0.26.0 T1, tests/test_social_agreement_scope.py), not a check's.
+    assert {p.stem for p in FIXTURES.glob("*.yaml")} - {"scope_corpus"} == set(CHECKS)
 
 
 def test_a_failing_shared_fact_is_reported_where_it_is(receipts_active) -> None:

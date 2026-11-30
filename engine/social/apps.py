@@ -28,8 +28,10 @@ Every write is the engine-only `social_app` effect (rule 3).
 
 from __future__ import annotations
 
+import functools
 import math
-from typing import Any, Optional
+from types import MappingProxyType
+from typing import Any, Mapping, Optional
 
 from engine import social
 from engine.game.effects import EffectContext, apply_effect, effect_kind
@@ -74,11 +76,16 @@ def dating_apps() -> list[str]:
     return [name for name, row in _all().items() if isinstance(row, dict) and row.get("kind") == "dating"]
 
 
+@functools.lru_cache(maxsize=None)
 def capabilities(name: str) -> tuple[str, ...]:
+    """What a thread on `name` can carry. Memoised per app (v0.26.0 T4, B6: the catalogue asks it for every
+    media kind of every thread on every action); a tuple, warmed and an LRU_CACHES row."""
     return tuple(str(c) for c in app(name).get("capabilities") or ())
 
 
+@functools.lru_cache(maxsize=None)
 def label(name: str) -> str:
+    """`name`'s display label. Memoised per app (v0.26.0 T4, B6); warmed and an LRU_CACHES row."""
     return str(app(name).get("label") or name)
 
 
@@ -137,11 +144,39 @@ def likes_you(state: GameState, name: str) -> list[dict[str, Any]]:
 # -- the deck --------------------------------------------------------------------
 
 
+def _story() -> str:
+    """The active story's social directory (`paths.social`): the deck memo's story key."""
+    from engine.config import get_config
+
+    return str(get_config().get("paths.social", "") or "")
+
+
+@functools.lru_cache(maxsize=64, typed=True)
+def _order_indices(story: str, seed: Any, app: str, day: Any, size: int) -> tuple[int, ...]:
+    """
+    The day's shuffle as POSITIONS into pool + overlap band (v0.26.0 T4, B4): a pure function of the key.
+    `random.shuffle` swaps by position with draws that depend only on the length, so shuffling
+    `range(size)` on the deck's stable key gives exactly the permutation the pool itself would get.
+    A tuple, so no caller can change the memo; an LRU_CACHES row, so an activation starts it cold.
+    `typed`, so a day of 3 and of 3.0 (whose keys read differently) never share a row.
+    """
+    positions = list(range(int(size)))
+    stable_rng(seed, f"{SOCIAL_MATCH}:deck:{app}:{day}").shuffle(positions)
+    return tuple(positions)
+
+
+def _deck(state: GameState, name: str, day: int) -> tuple[tuple[int, ...], range, range]:
+    """(the day's positions, the pool, the overlap band): a position p is pool[p], or band[p - len(pool)]."""
+    pool, band = population.pool(name), population.overlap(name)
+    return _order_indices(_story(), state.rng_seed, name, day, len(pool) + len(band)), pool, band
+
+
 def order(state: GameState, name: str, day: int) -> list[int]:
-    """The day's deck order: pool + overlap band, shuffled on a stable key (no new stream)."""
-    indices = list(population.pool(name)) + list(population.overlap(name))
-    stable_rng(state.rng_seed, f"{SOCIAL_MATCH}:deck:{name}:{day}").shuffle(indices)
-    return indices
+    """The day's deck order: pool + overlap band, shuffled on a stable key (no new stream). A fresh list
+    (matching's "Likes you" pick shuffles it); the shuffle itself is memoised (`_order_indices`)."""
+    positions, pool, band = _deck(state, name, day)
+    base = list(pool) + list(band)
+    return [base[p] for p in positions]
 
 
 def on_app(state: GameState, pid: str, name: str) -> dict[str, Any]:
@@ -205,7 +240,12 @@ def _scan(state: GameState, name: str) -> Optional[tuple[int, str]]:
     if deck_kind(name) not in DECKS:
         return None
     current = app_state(state, name)
-    ordered = order(state, name, int(current["day"]))
+    if order is not _ORDER:      # a test's stand-in for the day's order: read it whole, as before
+        ordered: Any = order(state, name, int(current["day"]))
+    else:                        # the memoised positions, each mapped to its index only when reached
+        positions, pool, band = _deck(state, name, int(current["day"]))
+        split = len(pool)
+        ordered = _Mapped(positions, pool, band, split)
     for position in range(int(current.get("deck_pos", 0)), len(ordered)):
         pid = population.pid_for(ordered[position])
         if touched(state, pid, name):
@@ -213,6 +253,26 @@ def _scan(state: GameState, name: str) -> Optional[tuple[int, str]]:
         if shows(state, population.profile(state, pid)):
             return position, pid
     return None
+
+
+class _Mapped:
+    """The day's order read lazily: position k is the index the memoised permutation puts there."""
+
+    __slots__ = ("_positions", "_pool", "_band", "_split")
+
+    def __init__(self, positions: tuple[int, ...], pool: range, band: range, split: int) -> None:
+        self._positions, self._pool, self._band, self._split = positions, pool, band, split
+
+    def __len__(self) -> int:
+        return len(self._positions)
+
+    def __getitem__(self, k: int) -> int:
+        p = self._positions[k]
+        return self._pool[p] if p < self._split else self._band[p - self._split]
+
+
+#: `order` as defined here: `_scan` reads the memo lazily unless a test has put its own `order` in place.
+_ORDER = order
 
 
 def top_card(state: GameState, name: str) -> Optional[str]:
@@ -296,11 +356,39 @@ if _reset_likes not in events.daily_hooks:
 # -- the payload ---------------------------------------------------------------------
 
 
-def _label_of(table: str, ident: str) -> str:
+@functools.lru_cache(maxsize=None)
+def _labels(table: str) -> Mapping[Any, Optional[str]]:
+    """
+    `{id: label}` of a population table, built once per story load (v0.26.0 T4, B1; it was a linear scan per
+    label). The FIRST row of an id wins, as the scan's did; a row with no `label:` maps to None (its label is the id asked for).
+    Read-only (a `MappingProxyType`), warmed (`caches._warm_social_tables`) and an LRU_CACHES row.
+    """
+    out: dict[Any, Optional[str]] = {}
     for row in population.table(table):
-        if isinstance(row, dict) and row.get("id") == ident:
-            return str(row.get("label", ident))
-    return ident
+        if not isinstance(row, dict):
+            continue
+        ident = row.get("id")
+        try:
+            if ident in out:
+                continue
+        except TypeError:   # an unhashable id: equal to no hashable ident, so the scan never matched it
+            continue
+        out[ident] = str(row["label"]) if "label" in row else None
+    return MappingProxyType(out)
+
+
+def _label_of(table: str, ident: str) -> str:
+    try:
+        labels = _labels(table)
+        if ident not in labels:
+            return ident
+    except TypeError:       # an unhashable ident: the scan, as it always read
+        for row in population.table(table):
+            if isinstance(row, dict) and row.get("id") == ident:
+                return str(row.get("label", ident))
+        return ident
+    found = labels[ident]
+    return str(ident) if found is None else found
 
 
 def card(state: GameState, name: str, pid: str) -> dict[str, Any]:

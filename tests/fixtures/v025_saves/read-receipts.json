@@ -1,0 +1,170 @@
+{
+ "active_arc": "quiet_life",
+ "active_effects": [],
+ "agendas": {},
+ "archetype": "",
+ "arcs_unlocked": [
+  "quiet_life"
+ ],
+ "assistant_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "awareness": 0.0,
+ "challenge": {},
+ "clocks": {},
+ "doom_resistance": 0.0,
+ "encounter": {},
+ "ended": false,
+ "evil_phase": "dormant",
+ "evil_progress": 0.0,
+ "flags": {},
+ "hunger": 0.0,
+ "inventory": [],
+ "jobs": {},
+ "last_cutscene_phase": "",
+ "last_sim_tick_at": 0.0,
+ "law": {},
+ "location_id": "apt_lounge",
+ "media_cache": {},
+ "media_cutscenes_shown": [],
+ "meters": {},
+ "moved": [],
+ "player_name": "Ash",
+ "plot_involvement": 0.0,
+ "premise_intel": {},
+ "procgen": {
+  "bakery_job_day": 3,
+  "buildings": [],
+  "festival": {},
+  "forest": {
+   "barrow_dungeon": {},
+   "forage_nodes": [],
+   "hidden_paths": []
+  },
+  "npcs": [],
+  "premises": [],
+  "seed": 7,
+  "shrine_mural": ""
+ },
+ "provenance": {},
+ "quests": {},
+ "reputations": {},
+ "rng_counters": {},
+ "rng_seed": 7,
+ "rumors": [],
+ "save_version": 2,
+ "scene": {},
+ "session_id": "read-receipts",
+ "social": {
+  "apps": {},
+  "at_work": false,
+  "counters": {
+   "episode": 0,
+   "game": 0,
+   "media": 0,
+   "message": 0,
+   "plan": 0,
+   "promise": 0,
+   "request": 0
+  },
+  "dirty_reason": "",
+  "games": {},
+  "household": "",
+  "last_active_wall": 0.0,
+  "media": {},
+  "notifications": [],
+  "open_thread": "",
+  "people": {},
+  "phone_up": true,
+  "plans": {},
+  "player": {
+   "age": 29,
+   "attributes": {
+    "build": "slim",
+    "drinks": "never",
+    "hair": "blonde_long",
+    "height": "tall",
+    "job": "lecturer",
+    "kids": "want",
+    "smokes": "sometimes",
+    "style": "artsy"
+   },
+   "discovery": {
+    "age_max": 38,
+    "age_min": 25,
+    "distance": "city"
+   },
+   "hobbies": [
+    "languages",
+    "surfing"
+   ],
+   "looking_for": "unsure",
+   "name": "Ash",
+   "neighbourhood": "castle_hill",
+   "personality": {
+    "adventurous": 3,
+    "homebody": 3,
+    "outgoing": 3,
+    "playful": 3,
+    "romantic": 3
+   },
+   "photos": [
+    "climbing_wall"
+   ],
+   "sex": "female"
+  },
+  "promises": {},
+  "queue": [
+   {
+    "at": 28.0,
+    "kind": "daily",
+    "pid": "",
+    "seq": 1
+   }
+  ],
+  "requests": {},
+  "scene": {},
+  "schema": 2,
+  "seq": 1,
+  "settings": {
+   "receipts": true,
+   "wake_for_messages": false
+  },
+  "threads": {}
+ },
+ "stats": {
+  "agility": 10,
+  "craft": 10,
+  "focus": 10,
+  "gold": 5,
+  "grit": 10,
+  "hp": 20,
+  "max_focus": 10,
+  "max_hp": 20,
+  "max_stamina": 100,
+  "presence": 10,
+  "stamina": 100,
+  "wits": 10
+ },
+ "story_pressure": 0.0,
+ "story_pressure_prev": 0.0,
+ "storyteller_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "threads": [],
+ "tracks": {},
+ "turn_number": 0,
+ "world_clock_hours": 19.0,
+ "world_events": [],
+ "wounds": []
+}

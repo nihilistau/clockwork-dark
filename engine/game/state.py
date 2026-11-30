@@ -386,6 +386,11 @@ class GameState:
     # story with no agendas, and absent from an old save, which loads as
     # "nothing has moved". No payload key: the journal is the player's surface.
     agendas: dict[str, Any] = field(default_factory=dict)
+    # Counterfactual echoes (v0.26.0 item 4, engine/game/counterfactuals.py): the two highest-scoring
+    # receipts of the run (`kept`) and the day and class of the last computed one (`day`, `class`).
+    # Written only by the engine-only `counterfactual` effect. Empty for a story with no
+    # `counterfactuals:` block, and then absent from the save; no payload key (the epilogue words it).
+    counterfactuals: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         """
@@ -496,6 +501,9 @@ class GameState:
         data["evil_phase"] = self.evil_phase.value
         # A story without `paths.social` writes no `social` key (v0.22.0, spec
         # §2.1): its saves stay byte-identical, and an absent key loads empty.
+        # Counterfactuals (v0.26.0 item 4) likewise: a story that opted out never writes the key.
+        if not data.get("counterfactuals"):
+            data.pop("counterfactuals", None)
         if not data.get("social"):
             data.pop("social", None)
         else:

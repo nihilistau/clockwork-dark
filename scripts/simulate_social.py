@@ -544,8 +544,47 @@ class StubVoice:
         return json.dumps(out)
 
 
+#: The claimful voice (v0.26.0 item 1, spec §3.5): not in ``VOICES`` (so never in ``--voice all``, never a
+#: default, never a band's), named on its own.
+CORPUS_VOICE = "corpus"
+#: Its bubbles: the scope corpus's texter rows (item 1's regression fixtures).
+SCOPE_CORPUS = (Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "social_agreement"
+                / "scope_corpus.yaml")
+#: Its stream: the harness's own, so a corpus run's draws never shift a story system's.
+CORPUS_STREAM = "harness.corpus_voice"
+
+
+class CorpusVoice(StubVoice):
+    """
+    A claimful stub voice (``--voice corpus``, spec §3.5): the neutral stub's reply, but its one bubble a
+    texter row of the scope corpus, drawn on the harness's own stream (``CORPUS_STREAM``) of the run's
+    state (``Phone`` hands it over). So the agreement checks meet negations and third parties as a model
+    writes them, and the report's retries, dropped bubbles and fallbacks measure the scanner. Never the
+    default: ``FULL_MEASURED`` and every pin are measured under ``StubVoice``.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("neutral")
+        import yaml
+
+        corpus = yaml.safe_load(SCOPE_CORPUS.read_text(encoding="utf-8"))
+        self.texts: tuple[str, ...] = tuple(str(row["text"]) for row in corpus["texter"])
+        self.state: Any = None
+
+    def __call__(self, messages: list[dict[str, Any]], fmt: dict[str, Any]) -> str:
+        from engine.game.rng import world_rng
+
+        out = json.loads(super().__call__(messages, fmt))
+        if self.state is not None:
+            out["bubbles"] = [{"text": world_rng(self.state, CORPUS_STREAM).choice(self.texts)}]
+        return json.dumps(out)
+
+
 def llm_for(voice_policy: str) -> Optional[StubVoice]:
-    """The ``llm_fn`` for a voice policy: a ``VOICES`` name or a stub policy name; None is no model."""
+    """The ``llm_fn`` for a voice policy: a ``VOICES`` name, ``CORPUS_VOICE`` or a stub policy name; None is
+    no model."""
+    if voice_policy == CORPUS_VOICE:
+        return CorpusVoice()
     if voice_policy in VOICES:
         stub = VOICES[voice_policy]
         return None if stub is None else StubVoice(stub)
@@ -654,10 +693,13 @@ def _quiet_summaries() -> Iterator[None]:
     For the run: the thread summary's deterministic fallback (never a model),
     the pass deadline pinned past reach (``PASS_DEADLINE_SECONDS``), and no
     model server (profiles resolve offline; no backend is built); all
-    restored after.
+    restored after. And the run's own config layer for the compliance record
+    (v0.26.0 T7, spec §7.2, I13): switched off, so a run and its `slow` pins
+    write no record per stub reply (`engine/telemetry/compliance.py`).
     """
     from engine.llm import backend, profiles
     from engine.social import voicer
+    from engine.telemetry import compliance
 
     before = voicer._summary_fn
     deadline = voicer._deadline_seconds
@@ -671,7 +713,8 @@ def _quiet_summaries() -> Iterator[None]:
     backend.get_backend = _no_backend                          # type: ignore[assignment]
     profiles._cache.clear()
     try:
-        yield
+        with compliance.switched_off():
+            yield
     finally:
         profiles._cache.clear()
         profiles._bind, backend.get_backend = bind, get_backend  # type: ignore[assignment]
@@ -737,6 +780,8 @@ class Phone:
             self.session.saves = saves
             self.session.save_id = saves.save(self.state, memory=self.session.ledger.to_dict())
         self.llm = llm_for(voice_policy)
+        if isinstance(self.llm, CorpusVoice):
+            self.llm.state = self.state
         self.actions = 0
         self.refused = 0
         #: Refusals by "<action>: <reason>", the person's name read as <name>.
@@ -3207,8 +3252,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--seeds", type=int, default=10)
     parser.add_argument("--first-seed", type=int, default=0)
     parser.add_argument("--policy", choices=(*POLICIES, "all"), default="attentive")
-    parser.add_argument("--voice", choices=(*VOICES, "all"), default=DEFAULT_VOICE,
-                        help=f"the stub model's regard, or no_model (the fallback); default {DEFAULT_VOICE}")
+    parser.add_argument("--voice", choices=(*VOICES, CORPUS_VOICE, "all"), default=DEFAULT_VOICE,
+                        help=f"the stub model's regard, or no_model (the fallback), or {CORPUS_VOICE} (claimful "
+                             f"bubbles from the agreement scope corpus; never in all); default {DEFAULT_VOICE}")
     parser.add_argument("--model-seconds", type=float, default=DEFAULT_MODEL_SECONDS,
                         help="real seconds the model takes per reply (spec §3.4: 6, 15 or 30)")
     parser.add_argument("--no-companion", action="store_true",

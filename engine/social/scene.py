@@ -1653,6 +1653,8 @@ class ProseCheck:
     on_fallback: Any = None
     context: str = ""          # the scene's lines as the turn began (review I1): the prompt's when a closer ended it
     at_home: bool = False      # the household partner at home, no scene open as the turn began (T18 fix I3)
+    #: Each draft's failed check names, in order (v0.26.0 T7: the compliance record's ``scene`` row; names only).
+    drafts: list[list[str]] = dataclasses.field(default_factory=list)
 
     def moment(self) -> dict[str, Any]:
         """This turn's moment as the checks read it: the closer, and the promise or plan a closer made."""
@@ -1667,8 +1669,28 @@ class ProseCheck:
 
     def check(self, narration: str) -> list[Any]:
         checks = agreement.HOME_PROSE_CHECKS if self.at_home else agreement.SCENE_PROSE_CHECKS
-        return agreement.check_scene_prose(narration, agreement.scene_view(self.state, self.pid), self.moment(),
-                                           checks=checks)
+        found = agreement.check_scene_prose(narration, agreement.scene_view(self.state, self.pid), self.moment(),
+                                            checks=checks)
+        self.drafts.append(sorted({str(f.check) for f in found}))
+        return found
+
+    def record(self, ctx: dict[str, Any], *, fell_back: bool) -> None:
+        """
+        The compliance record's ``scene`` row (spec §7.2) for this turn, under ``ctx`` (the turn's
+        ``compliance_context``): how many drafts were checked, the check names that failed, and the outcome
+        (``first_pass``, ``corrected``, ``fallback``, or ``no_model`` when no draft was checked). Never raises.
+        """
+        from engine.telemetry import compliance
+
+        attempts = len(self.drafts)
+        failures = [name for draft in self.drafts for name in draft]
+        if not attempts:
+            outcome = "no_model"
+        elif fell_back:
+            outcome = "fallback"
+        else:
+            outcome = "first_pass" if not failures else "corrected"
+        compliance.record_in(ctx, "scene", attempts=attempts, failures=failures, outcome=outcome)
 
     def correction(self, found: Sequence[Any]) -> str:
         """One line: each failed check's correction, in the narrator's frame (`SCENE_CORRECTIONS`, review M1)."""

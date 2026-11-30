@@ -61,6 +61,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from engine.config import get_config
+from engine.game import forkstate
 from engine.locks import renew_after_fork
 from engine.media.comfy import storage
 from engine.media.comfy.client import ComfyClient, ComfyError
@@ -232,6 +233,7 @@ class MediaJobWorker:
         stored under its own file name: an older run's job is never handed to,
         nor written over, a newer run's different medium.
         """
+        forkstate.guard("MediaJobWorker.submit")
         try:
             _check_spec(spec)
         except ValueError as exc:

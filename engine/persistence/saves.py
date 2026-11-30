@@ -56,6 +56,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from engine.config import get_config
+from engine.game import forkstate
 from engine.game.state import CURRENT_SAVE_VERSION, GameState
 
 # ONE home for the engine's version: engine/games/__init__.py is authoritative
@@ -421,6 +422,15 @@ def index_lock_for(root: Path) -> Any:
         return lock
 
 
+def _branched_from(directory: Path) -> Optional[dict[str, Any]]:
+    """A branch's origin from its folder's ``branched_from.json`` (v0.26.0 item 5), or None."""
+    if not (directory / "branched_from.json").is_file():
+        return None
+    from engine.persistence.replay import read_branched_from
+
+    return read_branched_from(directory)
+
+
 class SaveStore:
     """
     File-backed save storage for ONE story.
@@ -643,6 +653,9 @@ class SaveStore:
                 rebuilt[save_id]["created_at"] = float(
                     envelope.get("created_at") or row["updated_at"]
                 )
+                origin = _branched_from(directory)
+                if origin is not None:
+                    rebuilt[save_id]["branched_from"] = origin
             self._write_index(rebuilt, limit=limit, keep_backup=True)
             total = len(self._load_index())
         logger.info(
@@ -718,6 +731,7 @@ class SaveStore:
             SaveRoomFull: ``max_rows`` given, and no room for a new row
                 (nothing is written).
         """
+        forkstate.guard("SaveStore.save")
         chosen = bool(save_id)
         save_id = save_id or uuid.uuid4().hex[:12]
         directory = self._dir(save_id)
@@ -765,6 +779,8 @@ class SaveStore:
             values=summary_values(state),
         ).to_dict()
         limit = self._index_limit()
+        # Read before the index lock (a leaf): a stat, and a small read only for a branch.
+        origin_on_disk = _branched_from(directory)
 
         def write_files() -> None:
             # Compact only for a phone story (a state carrying its `social` slice, v0.22.0 T26: spec
@@ -785,9 +801,18 @@ class SaveStore:
                 if save_id not in index and len(index) >= int(max_rows):
                     raise SaveRoomFull(int(max_rows))
                 write_files()
-            created = index.get(save_id, {}).get("created_at", now)
+            previous = index.get(save_id, {})
+            created = previous.get("created_at", now)
             index[save_id] = summary
             index[save_id]["created_at"] = created
+            if "branched_from" in previous:
+                # A branch's origin (v0.26.0 item 5, ``mark_branched``) outlives its autosaves.
+                index[save_id]["branched_from"] = previous["branched_from"]
+            elif not previous:
+                # A new row -- or one the index bound pruned: a branch's origin comes back from its
+                # folder's `branched_from.json`.
+                if origin_on_disk is not None:
+                    index[save_id]["branched_from"] = origin_on_disk
             self._write_index(index, limit=limit)
 
         logger.info(
@@ -798,6 +823,31 @@ class SaveStore:
             state.turn_number,
         )
         return save_id
+
+    def mark_branched(self, save_id: str, origin: dict[str, Any]) -> None:
+        """
+        Write ``branched_from: {save_id, turn}`` into a save's index row (v0.26.0 item 5,
+        ``engine/persistence/replay.py::branch``), through the one index writer under the folder's
+        lock. Kept by every later ``save`` of that id; ``reindex`` rebuilds rows from ``save.json``
+        and restores it from the folder's ``branched_from.json`` (``_branched_from``, which
+        ``replay.branch`` writes beside the save).
+        """
+        forkstate.guard("SaveStore.mark_branched")
+        self._dir(save_id)
+        limit = self._index_limit()
+        with self._lock:
+            index = self._load_index()
+            if save_id not in index:
+                raise FileNotFoundError(missing_save_message(save_id))
+            index[save_id]["branched_from"] = {"save_id": str(origin.get("save_id") or ""),
+                                               "turn": int(origin.get("turn") or 0)}
+            self._write_index(index, limit=limit)
+
+    def append_turn(self, save_id: str, row: dict[str, Any]) -> bool:
+        """One turn journal row beside the save (v0.26.0 item 5; ``replay.append_turn``)."""
+        from engine.persistence import replay
+
+        return replay.append_turn(self._dir(save_id), row)
 
     def append_transcript(self, save_id: str, record: dict[str, Any]) -> None:
         """Append one turn to the run's narration log."""

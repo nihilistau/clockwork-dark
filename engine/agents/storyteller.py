@@ -174,6 +174,13 @@ class StorytellerTurnResult:
     # Rule breaches found by the governance POST chain (R001-R005). Empty on a
     # clean turn, which is the overwhelmingly common case.
     governance: list[dict[str, Any]] = field(default_factory=list)
+    # Why each retry ran, as codes (v0.26.0 T7, the compliance record):
+    # ``cut_short``, ``evaluator``, ``prose_check``. Never in ``to_dict``, so
+    # no payload carries it.
+    retry_reasons: list[str] = field(default_factory=list)
+    # True when a scene's receipt lines shipped in place of the prose (a
+    # second prose-check failure, or no model). Not in ``to_dict`` either.
+    prose_fallback: bool = False
     # False when the accepted narration came from a generation that was cut
     # short (max_tokens, a broken stream, an unterminated JSON envelope) and
     # had its unfinished tail trimmed away. Carried so the client and the
@@ -936,6 +943,7 @@ class StorytellerAgent:
         """
         retries = 0
         retry_notes: list[str] = []
+        retry_reasons: list[str] = []
         # Per-TURN, not per-agent. This used to be set once in __init__ and
         # raised on the first backend failure, and the agent is session-scoped:
         # one transient LM Studio hiccup pinned "The Storyteller is unreachable"
@@ -1185,7 +1193,15 @@ class StorytellerAgent:
                 retry_notes = evaluation.notes or [CUT_OFF_NOTE]
             rejected_draft = raw
             retries += 1
+            # The compliance record's codes for this retry (never the notes).
+            if incomplete:
+                retry_reasons.append("cut_short")
+            if not evaluation.passed:
+                retry_reasons.append("evaluator")
+            if prose_failed:
+                retry_reasons.append("prose_check")
 
+        prose_fallback = bool(prose_check is not None and (prose_failed or no_model))
         if prose_check is not None and (prose_failed or no_model):
             # The engine's receipt lines in place of the prose: after a second
             # failure of the facts, or when no model narrated (§21). The
@@ -1245,6 +1261,8 @@ class StorytellerAgent:
             processed_tags=processed_tags,
             media=media_result.to_dict(),
             retries=retries,
+            retry_reasons=retry_reasons,
+            prose_fallback=prose_fallback,
             raw_llm=raw,
             llm_unavailable=self._llm_failed,
             governance=governance_ctx.violations,

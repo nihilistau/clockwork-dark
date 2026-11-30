@@ -455,6 +455,8 @@ _REAL_PREFIXES: tuple[str, ...] = tuple(
         _REAL_DATA_ROOT / "users",
         _REAL_DATA_ROOT / "hosting",
         _REAL_DATA_ROOT / "media",
+        # v0.26.0 T7 fix round 1 (review M2): the compliance record writes here on every turn and call.
+        _REAL_DATA_ROOT / "telemetry",
     )
 )
 
@@ -1096,8 +1098,9 @@ def snapshot_changes(before: Snapshot, after: Snapshot) -> list[str]:
 def _real_storage_roots() -> list[SnapshotRoot]:
     """
     The owner's real run-time folders: under the real storage root (and one
-    the owner's shell exported) ``saves/``, ``users/``, ``hosting/`` and
-    ``media/`` (whose ``tts/`` is the audio); the real local save base; every ``mcp.json*``
+    the owner's shell exported) ``saves/``, ``users/``, ``hosting/``,
+    ``media/`` (whose ``tts/`` is the audio) and ``telemetry/`` (the
+    compliance record, v0.26.0); the real local save base; every ``mcp.json*``
     beside the owner's LM Studio ``mcp.json`` (the file, and its backups),
     under the home directory as it is NOW and the owner's declared
     ``llm.mcp.mcp_json``; and ``config/local.yaml`` (and its ``.tmp``).
@@ -1105,7 +1108,7 @@ def _real_storage_roots() -> list[SnapshotRoot]:
     roots: list[SnapshotRoot] = [(_REAL_SAVES_DIR, None)]
     data_roots = [_REAL_DATA_ROOT] + ([_EXPORTED_DATA_ROOT] if _EXPORTED_DATA_ROOT else [])
     for data_root in data_roots:
-        roots += [(data_root / name, None) for name in ("saves", "users", "hosting", "media")]
+        roots += [(data_root / name, None) for name in ("saves", "users", "hosting", "media", "telemetry")]
     home = Path.home()
     lm_studio = {home / ".cache" / "lm-studio", home / ".lmstudio"}
     if _REAL_MCP_JSON_DIR is not None:

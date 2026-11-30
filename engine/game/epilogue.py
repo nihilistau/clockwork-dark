@@ -86,9 +86,12 @@ class Epilogue:
     ng_plus_seed: str = ""
     #: Keys, in the order a renderer should lay them out.
     order: list[str] = field(default_factory=lambda: list(DEFAULT_ORDER))
+    #: The run's counterfactual lines (v0.26.0 item 4, engine/game/counterfactuals.py): authored
+    #: templates, engine labels, receipt facts. Empty for a story with no `counterfactuals:` block.
+    counterfactuals: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out = {
             "ending_id": self.ending_id,
             "title": self.title,
             "card_m": self.card_m,
@@ -99,6 +102,10 @@ class Epilogue:
             "ng_plus_seed": self.ng_plus_seed,
             "order": list(self.order),
         }
+        if self.counterfactuals:
+            # Only when something was kept, so every other epilogue is the dict it always was.
+            out["counterfactuals"] = list(self.counterfactuals)
+        return out
 
 
 # ---------------------------------------------------------------------------
@@ -286,6 +293,14 @@ def render(state: GameState, ending_id: str) -> Optional[Epilogue]:
             card_m = f"{card_m}\n\n{clause}"
 
     order = [str(k) for k in (index.get("render_order") or DEFAULT_ORDER)]
+    lines: list[str] = []
+    if index.get("counterfactuals"):
+        from engine.game import counterfactuals
+
+        try:
+            lines = counterfactuals.render_lines(state, counterfactuals.spec())
+        except Exception as exc:  # noqa: BLE001 -- an echo must never cost the epilogue
+            logger.error("[epilogue] Counterfactual lines not rendered (ending=%s): %s", ending_id, exc)
     return Epilogue(
         ending_id=str(ending_id),
         title=str(row.get("title") or ending_id),
@@ -296,6 +311,7 @@ def render(state: GameState, ending_id: str) -> Optional[Epilogue]:
         gallery_key=str(row.get("gallery_key") or ""),
         ng_plus_seed=str(row.get("ng_plus_seed") or ""),
         order=order,
+        counterfactuals=lines,
     )
 
 
