@@ -276,10 +276,11 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 - The Garden's bargains are sealed by its cards since v0.27.0 T3 (the authored
   `thread` effect: the gift auto-thread, the `costly_gift`, `service_named` and
   `refuse` renegotiations, `briar_witness` and `three_nights_or_truths`
-  declared, three discharge cards). Renegotiating or cutting a LIVE thread
-  from the contracts overlay (`intel_only`, the knife, `law`) is NOT WIRED
-  until v0.27.0 T4, and `sovereign_word` never cuts (it reads an undeclared
-  `rank` track; docs/GOVERNANCE.md).
+  declared, three discharge cards). A LIVE thread is renegotiated or cut by
+  the overlay's `renegotiate` and `cut` verbs since v0.27.0 T4 (`overlay_verbs:
+  true`; `intel_only`, the knife and `law` are reachable), though the client
+  does not press them until the Garden's UI task; `sovereign_word` never cuts
+  (it reads an undeclared `rank` track; docs/GOVERNANCE.md).
 - `mortal_threshold`, the Garden's entry location, has no plate on purpose (it
   hosts the ten-card prologue), so a new player sees no scene art until the
   prologue ends.

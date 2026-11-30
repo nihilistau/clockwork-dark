@@ -496,6 +496,7 @@ def test_without_the_opt_in_no_thread_verb_lists_a_row(garden_state, monkeypatch
     from engine.game import intents, threads
 
     _effect(garden_state, type="thread", op="seal", template="hospitality_dawn")
+    _effect(garden_state, type="flag", flag="deck_played_day_01_guest", value=True)
     assert intents.overlay_targets(garden_state)["discharge"]
     monkeypatch.setattr(threads, "overlay_verbs_open", lambda: False)
     rows = intents.overlay_targets(garden_state)
@@ -699,6 +700,7 @@ def test_a_bargain_and_a_discharge_press_run_their_skills(garden_engine) -> None
     out = execute_intent({"action": "bargain", "target": "hospitality_dawn"}, garden_engine, overlay=True)
     assert not out[0].get("refused"), out
     (thread,) = threads.active(state)
+    _effect(state, type="flag", flag="deck_played_day_01_guest", value=True)
     assert thread["id"] in {t for t, _ in intents.overlay_targets(state)["discharge"]}
     out = execute_intent({"action": "discharge", "target": thread["id"]}, garden_engine, overlay=True)
     assert not out[0].get("refused") and threads.get(state, thread["id"])["status"] == "discharged"
@@ -736,3 +738,80 @@ def test_the_validator_checks_swear_when_against_the_condition_grammar(tmp_path)
                               lambda doc: doc.__setitem__("swear_when", {"no_such_predicate": 1}))
     errors = [f"{i.ref_id}|{i.message}" for i in validation.errors_only(validation.validate_story(patched))]
     assert any(e.startswith("swear_when|") for e in errors), errors
+
+
+# -- T4 fix round 1 ---------------------------------------------------------------------------------
+
+
+def test_a_live_service_bargain_is_not_settleable_until_its_moment(garden_engine) -> None:
+    from engine.agents.tool_dispatcher import execute_intent
+    from engine.game import intents, threads
+
+    state = garden_engine.state
+    ashen = _effect(state, type="thread", op="seal", template="ashen_service_owed")["thread"]["id"]
+    assert ashen not in {t for t, _ in intents.overlay_targets(state)["discharge"]}
+    out = execute_intent({"action": "discharge", "target": ashen}, garden_engine, overlay=True)
+    assert out[0].get("refused") and threads.get(state, ashen)["status"] == "active", out
+    _effect(state, type="flag", flag="ashen_collection_due")
+    assert ashen in {t for t, _ in intents.overlay_targets(state)["discharge"]}
+
+
+@pytest.mark.parametrize("template,flag", [
+    ("hospitality_dawn", "deck_played_day_01_guest"),
+    ("three_nights_or_truths", "deck_played_day_03_heat"),
+    ("briar_witness", "deck_played_day_09_finale"),
+])
+def test_each_garden_bargain_waits_for_its_own_moment(garden_state, template: str, flag: str) -> None:
+    from engine.game import intents
+
+    thread = _effect(garden_state, type="thread", op="seal", template=template)["thread"]["id"]
+    assert thread not in {t for t, _ in intents.overlay_targets(garden_state)["discharge"]}
+    _effect(garden_state, type="flag", flag=flag, value=True)
+    assert thread in {t for t, _ in intents.overlay_targets(garden_state)["discharge"]}
+
+
+def test_a_renegotiated_service_keeps_the_requirement(garden_state) -> None:
+    from engine.game import intents
+
+    _effect(garden_state, type="thread", op="seal", template="obligation_gift")
+    _effect(garden_state, type="value", name="knowledge", set=30, why="test")
+    thread = next(t for t, _ in intents.overlay_targets(garden_state)["renegotiate"] if t.endswith("/service_named"))
+    from engine.game import threads
+    tid = thread.split("/")[0]
+    assert threads.transform(garden_state, tid, "service_named")["ok"]
+    (new,) = threads.active(garden_state)
+    assert garden_state.flags.get("service_named_owed")
+    assert new["id"] not in {t for t, _ in intents.overlay_targets(garden_state)["discharge"]}
+
+
+def test_an_already_sworn_ending_is_not_offered_and_says_so(garden_engine) -> None:
+    from engine.agents.tool_dispatcher import execute_intent
+    from engine.game import intents
+
+    state = garden_engine.state
+    _effect(state, type="flag", flag="market_true_debt")
+    _effect(state, type="flag", flag="mirror_shown")
+    execute_intent({"action": "swear", "target": "E6d"}, garden_engine, overlay=True)
+    assert "E6d" not in {t for t, _ in intents.overlay_targets(state)["swear"]}
+    assert "already" in intents.overlay_refusal(state, {"action": "swear", "target": "E6d"}).lower()
+
+
+def test_a_stale_renegotiation_gets_its_own_reason(garden_state) -> None:
+    from engine.game import intents
+
+    tid = _effect(garden_state, type="thread", op="seal", template="obligation_gift")["thread"]["id"]
+    why = intents.overlay_refusal(garden_state, {"action": "renegotiate", "target": f"{tid}/service_named"})
+    assert why != intents.OVERLAY_STALE and "table" in why
+    why = intents.overlay_refusal(garden_state, {"action": "renegotiate", "target": f"{tid}/refuse"})
+    assert "cut" in why
+
+
+def test_the_cut_press_reads_cut_with_the_law(garden_state) -> None:
+    from engine.game import intents
+
+    _effect(garden_state, type="thread", op="seal", template="hospitality_dawn")
+    _effect(garden_state, type="value", name="knowledge", set=60, why="test")
+    (row,) = [r for r in intents.overlay_targets(garden_state)["cut"] if r[0].endswith("/law")]
+    assert row[1].startswith("the law: ")
+    tid = row[0].split("/")[0]
+    assert intents.describe_overlay_intent(garden_state, {"action": "cut", "target": f"{tid}/law"}).startswith("Cut with the law: ")

@@ -16,6 +16,15 @@ version: 1
 # `discharge`, `renegotiate` and `cut` verbs list rows only where a story declares this.
 overlay_verbs: true
 
+# EVERY TEMPLATE BELOW DECLARES `discharge_requires:` (v0.27.0 T4 fix round 1): the overlay's
+# Settle row (and the narrator's `discharge`) appears only once the debt's own moment has come,
+# which is the moment the authored discharge card accepts it (D1_00, D3_00, D4_00) or, for the
+# Vale's errand, the moment its collection is due. A `deck_played_<day>` flag is written when
+# that day's hand is dealt, and a dealt hand owns the turn until it finishes, so the card has
+# already settled the debt by the time the player's own turn returns. A renegotiated variant
+# repeats its base's requirement: `threads.transform` rebuilds the offer from the thread, which
+# does not carry the requirement over.
+
 # The story's tag vocabulary. An offer naming a tag that is not here has it
 # dropped -- a bargain tagged `Sovereignty` in a story with no sovereignty is a
 # promise the fiction cannot keep.
@@ -89,6 +98,12 @@ templates:
         - { flag: deck_played_day_01_guest }
         - { none: [{ flag: gift_refused }] }
     can_cut_with: [mirror_glass_knife, sovereign_word]
+    # Settled only as the named service, by D4_00 (`service_named_owed` is written by that
+    # variant's seal): a gift's debt is named by the giver, not paid at the player's whim.
+    discharge_requires:
+      all:
+        - { flag: service_named_owed }
+        - { flag: deck_played_day_04_ashen }
     due_in_days: 10
     on_seal:
       # +14 since v0.27.0 (was +6): `accept_the_gift`'s own favour +14 moved
@@ -117,6 +132,11 @@ templates:
         terms: "You asked the price. She told you, and telling you cost her something too."
         tags: [Service, Knowledge]
         requires: { value: { name: autonomy, min: 50 } }
+        # The seal clears `service_named_owed`, so this is never settled by hand: due in 20 days.
+        discharge_requires:
+          all:
+            - { flag: service_named_owed }
+            - { flag: deck_played_day_04_ashen }
         due_in_days: 20
         on_seal:
           # Sealed by `extract_a_costly_gift`'s on_pass: the beat's favour +12
@@ -140,6 +160,10 @@ templates:
         terms: "One task, chosen by you, done without complaint. Then nothing."
         tags: [Service, Freedom]
         requires: { value: { name: knowledge, min: 25 } }
+        discharge_requires:
+          all:
+            - { flag: service_named_owed }
+            - { flag: deck_played_day_04_ashen }
         due_in_days: 6
         can_cut_with: [mirror_glass_knife, law, sovereign_word]
         on_seal:
@@ -174,6 +198,8 @@ templates:
     # verb may strike it only once his route is open.
     requires: { flag: ashen_route_open }
     can_cut_with: [law, death]
+    # The frost decides when the errand is collected (clocks.yaml sets this flag).
+    discharge_requires: { flag: ashen_collection_due }
     due_in_days: 15
     on_seal:
       - { type: value, name: knowledge, delta: 10 }
@@ -189,6 +215,7 @@ templates:
       # verb on a live `ashen_service_owed` (v0.27.0 T4).
       intel_only:
         label: "Information, not service"
+        discharge_requires: { flag: ashen_collection_due }
         terms: "You will listen. You will not carry."
         tags: [Knowledge]
         on_seal:
@@ -206,6 +233,8 @@ templates:
     terms: "A guest under the roof is unharmed until dawn. Both directions."
     # Sealed by P4's `enter_as_guest`, kept by D1_00 the next morning (v0.27.0).
     requires: { flag: entry_mode_guest }
+    # Kept by D1_00 the next morning, when day 1's hand is dealt.
+    discharge_requires: { flag: deck_played_day_01_guest }
     can_cut_with: [law, death]
     due_in_days: 1
     on_seal:
@@ -224,6 +253,8 @@ templates:
     tags: [Time, Knowledge]
     terms: "Three nights under her roof, or three true answers given when she asks: hers to choose which, yours to choose when."
     requires: { flag: entry_mode_bargain }
+    # Kept by D3_00 on the morning after the third night, when day 3's hand is dealt.
+    discharge_requires: { flag: deck_played_day_03_heat }
     can_cut_with: [law, sovereign_word]
     due_in_days: 3
     on_seal:
@@ -244,6 +275,8 @@ templates:
     tags: [Sovereignty, Silence]
     terms: "What you said you wanted, kept where she can quote it back to you."
     requires: { flag: ambition_declared }
+    # Kept where she can quote it back: only the finale's hand settles it.
+    discharge_requires: { flag: deck_played_day_09_finale }
     can_cut_with: [law, death]
     on_seal:
       - { type: value, name: knowledge, delta: 2 }

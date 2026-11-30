@@ -27,6 +27,12 @@ def _do(state: Any, **effect: Any) -> dict[str, Any]:
     return apply_effect(state, {"type": "thread", **effect})
 
 
+def _flag(state: Any, flag: str) -> None:
+    from engine.game.effects import apply_effect
+
+    apply_effect(state, {"type": "flag", "flag": flag, "value": True})
+
+
 def _set(state: Any, name: str, value: float) -> None:
     from engine.game.effects import apply_effect
 
@@ -87,6 +93,7 @@ def test_by_is_honoured_on_every_op(garden, monkeypatch, effect, first) -> None:
     if first:
         assert _do(garden, op="seal", template=first)["ok"]
         _set(garden, "knowledge", 40)      # `law` cuts from knowledge 35
+        _flag(garden, "deck_played_day_03_heat")      # the bargain's own moment (discharge_requires)
     seen: list[str] = []
     real = effects_module.apply_effects
     monkeypatch.setattr(effects_module, "apply_effects",
@@ -105,6 +112,9 @@ def test_the_service_flag_lets_d4_00_discharge_the_variant_and_only_it(garden) -
     sealed = _do(garden, op="seal", template="obligation_gift", variant="service_named")
     assert sealed["thread"]["template"] == "obligation_gift" and garden.flags.get("service_named_owed")
     assert evaluate_condition(garden, gate)
+    refused = _do(garden, op="discharge", template="obligation_gift")      # D4_00's day is not dealt yet
+    assert not refused["ok"]
+    _flag(garden, "deck_played_day_04_ashen")
     assert _do(garden, op="discharge", template="obligation_gift")["ok"]
     assert not evaluate_condition(garden, gate)
 
@@ -166,6 +176,7 @@ def test_the_validator_refuses_a_thread_effect_inside_a_thread_hook(tmp_path) ->
 
 def test_discharge_and_cut_take_the_live_thread_of_the_template(garden) -> None:
     _do(garden, op="seal", template="hospitality_dawn")
+    _flag(garden, "deck_played_day_01_guest")
     assert _do(garden, op="discharge", template="hospitality_dawn")["ok"]
     assert not _do(garden, op="discharge", template="hospitality_dawn")["ok"]
     _do(garden, op="seal", template="three_nights_or_truths")

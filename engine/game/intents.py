@@ -966,7 +966,7 @@ OVERLAY_DURING_CARD: frozenset[str] = frozenset({"swear"})
 OVERLAY_WORDS: dict[str, str] = {
     "buy": "Buy", "sell": "Sell", "eat": "Eat", "use": "Use", "equip": "Put on",
     "unequip": "Take off", "craft": "Make", "work": "Work",
-    "bargain": "Strike", "discharge": "Settle", "renegotiate": "Renegotiate", "cut": "Cut", "swear": "Swear",
+    "bargain": "Strike", "discharge": "Settle", "renegotiate": "Renegotiate", "cut": "Cut with", "swear": "Swear",
 }
 #: A press while a dealt card, an encounter, a set-piece or a job owns the turn.
 OVERLAY_SCENE_REFUSAL = "That will have to wait: what is in front of you comes first."
@@ -1059,7 +1059,7 @@ def _cut_rows(state: GameState) -> list[tuple[str, str]]:
             if using == "death" or not threads.can_cut(state, str(thread["id"]), str(using))[0]:
                 continue
             out.append((f"{thread['id']}/{using}",
-                        f"with the {str(using).replace('_', ' ')}: {thread.get('terms') or thread['id']}"))
+                        f"the {str(using).replace('_', ' ')}: {thread.get('terms') or thread['id']}"))
     return out
 
 
@@ -1072,8 +1072,9 @@ def _swear_rows(state: GameState) -> list[tuple[str, str]]:
         return []
     declared = endings.declared()
     fail = endings.fail_forward_id()
+    sworn = endings.intent(state)     # an ending already sworn is shown as sworn, not offered again
     return [(eid, str((declared.get(eid) or {}).get("label") or eid))
-            for eid in endings.eligible(state).eligible if eid != fail]
+            for eid in endings.eligible(state).eligible if eid not in (fail, sworn)]
 
 
 _OVERLAY_ROWS = {
@@ -1116,7 +1117,8 @@ def describe_overlay_intent(state: GameState, intent: Any, *, vendor_name: Any =
         return ""
     for candidate, label in overlay_targets(state, vendor_name=vendor_name).get(action, []):
         if candidate == target:
-            return f"{OVERLAY_WORDS[action]}: {label}"
+            # "Cut with the law: <terms>" reads as one phrase; every other verb takes a colon.
+            return f"{OVERLAY_WORDS[action]} {label}" if action == "cut" else f"{OVERLAY_WORDS[action]}: {label}"
     return ""
 
 
@@ -1143,6 +1145,30 @@ def overlay_refusal(state: GameState, intent: Any) -> str:
             reason = inventory.use_refusal(state, target)
             if reason:
                 return reason
+        if action == "discharge":
+            from engine.game import threads
+
+            thread = threads.get(state, target)
+            if thread is not None and thread.get("status") == threads.STATUS_ACTIVE                     and not threads.can_discharge(state, thread):
+                return "The terms of that bargain cannot be met yet."
+        if action == "renegotiate":
+            from engine.game import threads
+            from engine.game.quests import evaluate_condition
+
+            thread_id, _, variant_id = target.partition("/")
+            thread = threads.get(state, thread_id)
+            if thread is None or thread.get("status") != threads.STATUS_ACTIVE:
+                return "There is no live bargain there."
+            raw = threads.templates().get(str(thread.get("template"))) or {}
+            body = ((raw.get("renegotiations") or {}) if isinstance(raw, dict) else {}).get(variant_id)
+            if not isinstance(body, dict):
+                return "That bargain has no such terms."
+            if str(body.get("outcome") or "thread").strip().lower() == threads.OUTCOME_NONE:
+                return "Ending a sealed bargain is a cut, not a renegotiation."
+            if variant_id in (thread.get("negotiated") or []):
+                return "Those terms have been tried already."
+            if not evaluate_condition(state, body.get("requires")):
+                return "Those terms are not on the table yet."
         if action == "cut":
             from engine.game import threads
 
@@ -1155,6 +1181,8 @@ def overlay_refusal(state: GameState, intent: Any) -> str:
 
             if not endings.swear_open(state):
                 return "The water will not take an oath yet."
+            if target and target == endings.intent(state):
+                return "Already sworn."
             if target in endings.declared():
                 lock_reasons = endings.eligible(state).locked.get(target) or []
                 if lock_reasons:

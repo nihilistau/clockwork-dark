@@ -674,6 +674,8 @@ def test_threads_mirror_into_the_ledger_as_promises(garden: GameState) -> None:
     assert len(ledger.open_promises()) == 1
     assert "sophia" in ledger.relations
 
+    # The gift's debt is settled only as the named service (`discharge_requires`, v0.27.0 T4).
+    garden.flags.update({"service_named_owed": True, "deck_played_day_04_ashen": True})
     threads.discharge(garden, threads.active(garden)[0]["id"], ledger=ledger)
     assert ledger.promises[0].status == "kept"
 
@@ -1291,6 +1293,7 @@ def test_a_discharged_thread_leaves_the_payload(garden: GameState) -> None:
     """The scroll is the LIVE hand, not a history of everything ever signed."""
     threads.accept_gift(garden, "living_silk", from_id="sophia")
     thread_id = garden.to_client_dict()["threads"][0]["id"]
+    garden.flags.update({"service_named_owed": True, "deck_played_day_04_ashen": True})
     threads.discharge(garden, thread_id, why="paid")
     assert garden.to_client_dict()["threads"] == []
 
