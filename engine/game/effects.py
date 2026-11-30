@@ -2430,8 +2430,9 @@ def _e_thread(state: GameState, effect: dict[str, Any], ctx: EffectContext) -> d
     from striking first) and honours ``threads.struck`` and a variant's ``requires:``. A seal of
     an ``outcome: none`` variant applies its ``on_seal`` and seals nothing: ``ok: True,
     outcome: "none"``, a refusal well made. Every refusal is a receipt (``ok: False`` and the
-    words), never a raise, and reaches the prose like any refused effect (rule 1). ``ctx.by``
-    reaches every hook the op runs.
+    words), never a raise -- an unknown ``op`` included -- and reaches the narration input as a
+    REFUSED line (``prompts._refused_card_effects``, rule 1). ``ctx.by`` reaches every hook the
+    op runs.
     """
     from engine.game import threads as threads_module
 

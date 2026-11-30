@@ -854,10 +854,14 @@ variant is recorded only in its `negotiated` list), so `discharge` and `cut`
 name the base template; there is no variant selector -- to tell a variant's
 thread apart, have the variant's `on_seal` set a flag (the Garden's
 `service_named_owed`). A seal of an `outcome: none` variant applies its
-`on_seal` and seals nothing (`ok: true, outcome: none`). Every refusal -- an
+`on_seal` and seals nothing (`ok: true, outcome: none`) -- and strikes
+nothing, so a later card seal of the base template is still open (only the
+template's `requires:` keeps the verb off it). Every refusal -- an
 undeclared template, a variant whose `requires` fails, a template already
-struck, no live thread, a cut the cutter cannot make -- is a receipt with
-`ok: false` and the reason, and reaches the prose; a story with no
+struck, no live thread, a cut the cutter cannot make, an unknown `op` -- is a
+receipt with `ok: false` and the reason; the narration input carries it as a
+REFUSED line under the card's result (`engine/agents/prompts.py::_refused_card_effects`,
+which does this for ANY beat effect refused with a reason); a story with no
 `paths.threads` refuses it ("this story keeps no bargains"). The validator
 refuses a `thread` effect inside a template's or variant's own
 `on_seal`/`on_discharge`/`on_break` (`thread_effect_in_thread_hook`). The

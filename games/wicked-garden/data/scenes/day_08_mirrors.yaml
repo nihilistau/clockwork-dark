@@ -207,10 +207,13 @@ cards:
         # (v0.27.0, spec §5.3): this is the false self's scene, not a
         # contract's. The knife cuts a contract only from the contracts
         # overlay (v0.27.0 T4); `threads.cut_arbitrary`, the seeded cut this
-        # beat was first written for, keeps no production caller.
+        # beat was first written for, keeps no production caller. Its text
+        # says so (T3 fix round 1): it promises no cut, and the knife is kept.
         text: >-
-          The mirror-glass knife cuts a bargain when it cuts the glass, and the
-          player does not choose which one.
+          The mirror-glass knife goes into the glass and the better version of
+          you goes out of it, in pieces. It cuts a reflection, not a promise:
+          every bargain you carry is still yours, and the knife is still in
+          your hand.
         gate:
           when: { has_item: mirror_glass_knife }
           on_pass:

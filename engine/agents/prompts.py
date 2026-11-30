@@ -1916,7 +1916,34 @@ def summarise_receipt(receipt: dict[str, Any]) -> str:
     # A phone story's typed line (v0.23.0 addendum 4 §3): what the engine read it as, first. Set only by
     # `engine/social/typed.py::mark`, so no other receipt's sentence changes.
     typed_line = str(receipt.get("typed_line") or "").strip()
-    return " ".join(x for x in (typed_line, line, *closed, death_line) if x)
+    refused = _refused_card_effects(result) if skill == "resolve_scene_card" else []
+    return " ".join(x for x in (typed_line, line, *closed, *refused, death_line) if x)
+
+
+def _refused_card_effects(result: dict[str, Any]) -> list[str]:
+    """
+    One engine-authored REFUSED sentence per beat effect a card resolved with ``ok: False``
+    (v0.27.0 T3 fix round 1, rule 1). ``director.resolve`` reports ``ok: True`` with the beats'
+    receipts nested under ``beats[].effects``, so a refused effect (a bargain whose terms were not
+    met, say) stopped there and the narrator, shown the beat's promise, narrated it as done. Only a
+    refused effect carrying its reason (``text``) adds a line: a card with none reads as it always
+    did, so a story whose cards refuse nothing is byte-identical.
+    """
+    lines: list[str] = []
+    for beat in result.get("beats") or []:
+        if not isinstance(beat, dict):
+            continue
+        for effect in beat.get("effects") or []:
+            if not isinstance(effect, dict) or effect.get("ok") is not False:
+                continue
+            reason = " ".join(str(effect.get("text") or "").split()).rstrip(".")
+            if not reason:
+                continue
+            what = " ".join(x for x in (str(effect.get("type") or "effect"),
+                                        str(effect.get("op") or "")) if x)
+            lines.append(f"REFUSED: the {what} did NOT happen: {reason}. "
+                         "Do not write it as happening.")
+    return lines
 
 
 def _closed_sets(result: Any) -> list[str]:

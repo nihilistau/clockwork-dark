@@ -72,15 +72,21 @@ def test_gift_grants_the_item_and_seals_the_auto_thread(garden) -> None:
     assert not any(e.id == "thorn_ring" for e in garden.inventory)
 
 
-@pytest.mark.parametrize("effect", [
-    {"op": "seal", "template": "hospitality_dawn"},
-    {"op": "gift", "item_id": "collar_soft_thorns", "name": "Collar of Soft Thorns", "from": "sophia"},
+@pytest.mark.parametrize("effect,first", [
+    ({"op": "seal", "template": "hospitality_dawn"}, None),
+    ({"op": "seal", "template": "obligation_gift", "variant": "costly_gift"}, None),
+    ({"op": "gift", "item_id": "collar_soft_thorns", "name": "Collar of Soft Thorns", "from": "sophia"}, None),
+    ({"op": "discharge", "template": "three_nights_or_truths"}, "three_nights_or_truths"),
+    ({"op": "cut", "template": "three_nights_or_truths", "using": "law"}, "three_nights_or_truths"),
 ])
-def test_by_is_honoured_on_every_op(garden, monkeypatch, effect) -> None:
+def test_by_is_honoured_on_every_op(garden, monkeypatch, effect, first) -> None:
     """The writer id reaches the hooks' effects (spec §6.3, §12.3; plan review Minor 8/15)."""
     from engine.game import effects as effects_module
     from engine.game.effects import apply_effect
 
+    if first:
+        assert _do(garden, op="seal", template=first)["ok"]
+        _set(garden, "knowledge", 40)      # `law` cuts from knowledge 35
     seen: list[str] = []
     real = effects_module.apply_effects
     monkeypatch.setattr(effects_module, "apply_effects",
@@ -417,3 +423,32 @@ def test_d4_00_leaves_a_costly_gift_alone(garden) -> None:
     receipt = director.resolve(garden)
     assert receipt["beats"][0]["passed"] is False
     assert [t["status"] for t in garden.threads] == ["active"]
+
+
+# ---------------------------------------------------------------------------
+# Fix round 1 (review C1): a refused card effect reaches the narration input
+# ---------------------------------------------------------------------------
+
+
+def test_a_refused_card_effect_reaches_the_narration_input(garden) -> None:
+    """D1_05 `renegotiate` at knowledge 0: the seal is refused, and the narrator is told so."""
+    from engine.agents.prompts import receipts_block
+
+    receipt = _play(garden, "day_01_guest", "D1_05_gift_of_soft_thorns", "renegotiate", "day_00_prologue")
+    block = receipts_block([{"skill": "resolve_scene_card", "args": {"chosen": "renegotiate"},
+                             "result": receipt, "success": True}])
+    assert "- resolve scene card: chosen renegotiate." in block
+    assert ("REFUSED: the thread seal did NOT happen: those terms are not open to you now."
+            in block), block
+
+
+def test_a_card_with_no_refused_effect_reads_as_it_always_did(garden) -> None:
+    from engine.agents.prompts import receipts_block
+
+    _set(garden, "knowledge", 25)
+    receipt = _play(garden, "day_01_guest", "D1_05_gift_of_soft_thorns", "renegotiate", "day_00_prologue")
+    block = receipts_block([{"skill": "resolve_scene_card", "args": {"chosen": "renegotiate"},
+                             "result": receipt, "success": True}])
+    assert block.endswith("- resolve scene card: chosen renegotiate.") or \
+        "- resolve scene card: chosen renegotiate.\n" in block
+    assert "REFUSED" not in block
