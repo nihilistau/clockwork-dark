@@ -11,9 +11,9 @@ One story is walked:
 
     wicked-garden, the shipped deck story, is no longer walked here (v0.27.0
     T1): its chapters follow played flags and end with a night, which
-    ``deck.draw`` cannot pass, so ``scripts/simulate.py --game wicked-garden``
-    refuses with exit 2 and points at ``scripts/simulate_garden.py``, which
-    measures it from v0.27.0 T10.
+    ``deck.draw`` cannot pass. The walker refuses it (exit 2, pointing at
+    ``scripts/simulate_garden.py``), and ``scripts/simulate.py --game
+    wicked-garden`` runs that harness instead (v0.27.0 T10).
 
 THE LOADER-ROOT SEAM. The structural loaders (decks, clocks, threads, endings,
 epilogues) resolve their config paths against the REPO root via a module-level
@@ -197,26 +197,27 @@ def test_a_template_walk_on_a_different_seed_is_a_different_run(template_story):
 # ---------------------------------------------------------------------------
 
 
-def test_simulate_py_refuses_the_garden_and_points_at_its_harness(capsys):
+def test_the_deck_walker_refuses_the_garden_and_points_at_its_harness(capsys):
     """
-    v0.27.0 T1: the Garden's chapters follow played flags and end with a night,
-    which the walker's ``deck.draw`` cannot pass, so ``--game wicked-garden``
-    exits 2 with the pointer rather than walking day 0 and stopping. The one
-    test of the refusal (the plan's subprocess twin in
-    tests/test_simulate_thief.py is not added: this in-process one covers it);
-    T10 replaces it with the dispatch to scripts/simulate_garden.py.
+    v0.27.0 T10 (carried from T1): ``scripts/simulate_decks.py --game
+    wicked-garden`` walked the prologue and stopped, with no word of why: the
+    Garden's chapters follow played flags and end with a night, which the
+    walker's ``deck.draw`` cannot pass. It now exits 2 and points at the
+    Garden's own harness, and ``simulate_deck_story`` refuses the same story
+    when it is the one already active. (``scripts/simulate.py --game
+    wicked-garden`` dispatches to that harness: tests/test_simulate_thief.py.)
     """
-    simulate = _load_script("simulate")
     try:
-        code = simulate.main(
-            ["--game", "wicked-garden", "--runs", "2", "--seed", "5", "--json"]
-        )
+        code = simulate_decks.main(["--game", "wicked-garden", "--runs", "1", "--json"])
+        assert code == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "scripts/simulate_garden.py" in captured.err
+        registry.activate("wicked-garden")
+        with pytest.raises(ValueError, match="simulate_garden.py"):
+            simulate_decks.simulate_deck_story(runs=1)
     finally:
         registry.deactivate()
-    assert code == 2
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert "simulate_garden.py" in captured.err
 
 
 def test_simulate_py_refuses_a_graph_story_it_cannot_play(capsys):

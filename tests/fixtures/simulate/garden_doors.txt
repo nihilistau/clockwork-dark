@@ -1,0 +1,4 @@
+wicked-garden: seeds 5-6, cap 400 turns
+  drifter                      own 0%  other 100%  none 0%  turns 125.0  days 10.0  {'E2a': 1, 'E4e': 1}
+union: {'E2a': 1, 'E4e': 1}
+cards answered: 120 of 150; never: CB_feast_that_walks, CC_winter_mouth, CF_bloom_ambush, DX_ashen_at_the_pool, DX_ashen_follow_up_moth, DX_elias_at_the_end, DX_labyrinth_edge_chase, DX_lior_in_the_water, DX_lior_puddle, DX_mara_at_the_membrane, DX_mara_silhouette, DX_mara_speaks, DX_root_heartbeat, DX_rootlings, DX_serve_at_the_throne, DX_the_hundred_day_line, DX_the_lovers_ring, DX_thornwake_freezes_it, DX_thornwake_present, DX_use_the_mortalslip, DX_wine_from_a_minor_lord, K1_the_garden_keeps_you, M1_the_black_water, PX_the_mortal_window, S1_the_soft_hours, V1_the_ledger, V2_her_letter, V3_the_price_of_looking, V4_ask_the_way_home, W1_the_held_moths

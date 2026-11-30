@@ -62,6 +62,8 @@ HEAVY_UNITS: dict[str, int] = {
     "tests/test_social_save_size.py::test_a_day_180_save_stays_under_its_bound[devoted]": 12,
     "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[6.0]": 6,
     "tests/test_simulate_thief.py::measured_living": 6,
+    # v0.27.0 T10: the doors harness's 72 runs, played once for the module (329 s measured).
+    "tests/test_simulate_garden.py::three_seeds": 6,
     "tests/test_simulate_social.py::test_a_dead_model_server_progresses_slowly": 5,
     "tests/test_social_commit_scope.py::test_every_commit_rolled_back_after_its_writes_leaves_the_whole_state_unchanged": 5,
     "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[15.0]": 4,

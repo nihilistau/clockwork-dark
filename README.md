@@ -460,7 +460,9 @@ declared meters and clocks.
   (a new save from that turn) and What-if (the road not taken, projected).
 - **Balance harnesses** that run headless, with no LLM: `scripts/simulate.py`
   for the flagship and (`--game hue-and-cry`) HUE & CRY's thief,
-  `scripts/simulate_decks.py` for deck stories, one per HUE & CRY system
+  `scripts/simulate_decks.py` for deck stories, `scripts/simulate_doors.py`
+  and `scripts/simulate_garden.py` for the flagship's and The Wicked Garden's
+  doors (one policy per ending), one per HUE & CRY system
   (law, jobs, agendas, scrounging, labour, streets, the Hoard, the Acts, the
   endings), and `scripts/simulate_social.py` for READ RECEIPTS' phone.
 - `scripts/art_missing.py` and `scripts/generate_art.py` list missing plates

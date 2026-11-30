@@ -544,9 +544,9 @@ cards:
     tags: [sequence, toll, gm]
     title: "Eighty Days Gone"
     text: >-
-      INTENT: the bill, plus the clocks. Eight Garden days. Advance the two
-      loudest clocks by one -- the design's rule, and it is the mechanism by
-      which Day 8 arrives already under pressure rather than needing an excuse.
+      INTENT: the bill, plus the clock. Eight Garden days. Advance the winter
+      road by one -- the mechanism by which Day 8 arrives already under
+      pressure rather than needing an excuse.
       CONSTRAINT: at 5/5 any clock forces its setpiece, and `clocks.yaml` owns
       what that setpiece is. Do not narrate a clock filling without running what
       it declares.
@@ -558,11 +558,13 @@ cards:
               - { type: value, name: time_debt_mortal_days, delta: 10, why: "day 7 toll" }
 
       - id: the_clocks_advance
-        text: "The two loudest, by one. Read them; do not choose them."
+        text: "The winter road, by one. Read it; do not choose it."
         gate:
           on_pass:
             effects:
-              - { type: value, name: briar_hunger, delta: 1, why: "day 7 pressure" }
+              # Briar's hunger no longer winds here (v0.27.0 T10, lever 7, spec §10.3): the
+              # drifter filled it in 42.5% of 40 runs (band 10-40%), 22.5% without this wind;
+              # every ending's policy kept its own ending (E4b's and E5c's still fill it).
               - { type: value, name: ashen_pressure, delta: 1, why: "day 7 pressure" }
 
   # =====================================================================

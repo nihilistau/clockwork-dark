@@ -51,9 +51,11 @@ would walk it into location ids it does not have. neon-city, the-long-con and
 dev-story are refused that way; for the two stories the refusal names the
 roadmap overhaul (v0.28.0, v0.29.0) where each gets a harness (Dev Story, the
 engine's test bench, is not overhauled). The Wicked Garden, deck-shaped by
-its manifest, is refused with exit 2 since v0.27.0 T1: its chapters follow
-played flags and end with a night, which the walker's ``deck.draw`` cannot
-pass, so it is measured by ``scripts/simulate_garden.py`` (v0.27.0 T10). No
+its manifest, is not walked there: its chapters follow played flags and end
+with a night, which the walker's ``deck.draw`` cannot pass, so since v0.27.0
+T10 ``--game wicked-garden`` runs ``scripts/simulate_garden.py``, its doors
+harness (``--policy`` one of its 24 policies or ``all``, ``--seeds`` from
+``--seed``). No
 ``--game`` -- or ``--game clockwork-dark`` -- prints byte-for-byte what it
 printed before v0.18 (tests/test_simulate_thief.py holds golden copies).
 
@@ -1634,10 +1636,9 @@ def mean_rates(rows: dict[str, dict[str, Any]]) -> dict[str, float]:
 #: vendor names and skill picks are all Edgewood's; see the module docstring.
 FLAGSHIP_SLUG = "clockwork-dark"
 
-#: The deck-shaped story the deck walker no longer walks (v0.27.0 T1), and
-#: where its measurement lives instead.
+#: The deck-shaped story the deck walker no longer walks (v0.27.0 T1): its doors
+#: harness, scripts/simulate_garden.py, plays it (v0.27.0 T10).
 GARDEN_SLUG = "wicked-garden"
-GARDEN_POINTER = "the Garden is measured by scripts/simulate_garden.py (v0.27.0 T10)"
 
 
 def story_shape(manifest: Any) -> str:
@@ -1646,7 +1647,7 @@ def story_shape(manifest: Any) -> str:
 
     ``deck``: declares ``paths.decks`` and no quests or encounters -- the
     Garden shape, walked by ``scripts/simulate_decks.py`` (the Garden itself
-    is refused there since v0.27.0 T1, ``GARDEN_SLUG``). ``graph``: declares
+    is played by ``scripts/simulate_garden.py`` since v0.27.0 T10, ``GARDEN_SLUG``). ``graph``: declares
     quests or encounters -- the flagship shape, run by the policies here (and
     HUE & CRY's, run by its own harnesses; ``_dispatch_game`` routes by slug
     within the shape). Anything else is ``other`` and has no harness yet.
@@ -1672,6 +1673,27 @@ def _dispatch_game(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
     manifest = activate(args.game)
     shape = story_shape(manifest)
 
+    if manifest.slug == GARDEN_SLUG:
+        # The Garden's chapters follow played flags and end with a night (v0.27.0 T1), which the
+        # deck walker's `deck.draw` cannot pass: its doors harness plays it instead (v0.27.0 T10),
+        # `--policy` naming one of its policies (default all), `--seeds` from `--seed` (40 from 0).
+        if args.days is not None:
+            parser.error(
+                f"argument --days: hue-and-cry only; '{manifest.slug}' plays to a lock or "
+                f"its harness's cap"
+            )
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import simulate_garden
+
+        return simulate_garden.run_cli(
+            args.policy or "all",
+            seeds=40 if args.runs is None else args.runs,
+            seed=0 if args.seed is None else args.seed,
+            cap=simulate_garden.CAP,
+            as_json=args.json,
+            error=parser.error,
+        )
+
     if shape == "deck":
         # The deck walker has no policies and no --days (it walks --max-days):
         # refused rather than silently ignored (v0.18 T2).
@@ -1686,12 +1708,6 @@ def _dispatch_game(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
                 f"argument --days: hue-and-cry only; '{manifest.slug}' is deck-shaped "
                 f"-- use --max-days for its day budget"
             )
-        if manifest.slug == GARDEN_SLUG:
-            # The Garden's chapters follow played flags and end with a night
-            # (v0.27.0 T1), which `deck.draw` cannot pass: the walker would deal
-            # day 0 and stop. Refused, not walked short.
-            print(GARDEN_POINTER, file=sys.stderr)
-            return 2
         # The deck walker lives beside this script; imported by path so the
         # scripts directory needs no package machinery.
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -2009,8 +2025,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             "'thieves' (the five the agenda collisions are measured over), "
             "'living' (scripts/simulate_labour.py's thieves who pay their own "
             "way: the fencing burglar, the adaptive pickpocket), "
-            "any of scripts/simulate_endings.py's policies, or 'all'. Deck "
-            "stories: refused (the deck walker has no policies)."
+            "any of scripts/simulate_endings.py's policies, or 'all'. "
+            "wicked-garden: one of scripts/simulate_garden.py's policies, or 'all' "
+            "(the default). Other deck stories: refused (the deck walker has no policies)."
         ),
     )
     parser.add_argument(

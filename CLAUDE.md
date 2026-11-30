@@ -265,14 +265,28 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 
 - neon-city ships **zero** art plates against 75 subjects, its entry location
   included.
-- The Wicked Garden's endings are unmeasured on this branch: v0.27.0 T1 took
-  it off the deck walker (its chapters follow played flags, which `deck.draw`
-  cannot pass; `scripts/simulate.py --game wicked-garden` exits 2), and
-  `scripts/simulate_garden.py` measures it from T10. The walker's last
-  measurement (2026-09-26): 7 of 23 endings never reached in 1000 runs (E2b,
-  E2c, E3a, E3b, E3c, E4d, E5a), every card dealt. `scripts/simulate_decks.py
-  --game wicked-garden` run directly is not refused: it walks the prologue and
-  stops with no warning (`deck.draw` writes no played flag). Left to T10.
+- **The Wicked Garden's balance pass (v0.27.0 T10; `scripts/simulate_garden.py`, seeds 0-39, cap 400,
+  24 policies; the root CHANGELOG has every table and lever) left five rows missed, measured and
+  deferred by data, never widened.** Every ending's policy reaches its own ending in 40 of 40 runs and
+  no run reaches the cap; the one lever kept is clock winds (`D7_07`'s `the_clocks_advance` no longer
+  winds `briar_hunger`: the drifter's 42.5% to 22.5%, band 10-40%).
+  - The drifter ends at the fail-forward E4e in 65% of runs (band: no ending over 35%, E4e 25% or
+    less). It answers a door uniformly, and at a ground where nothing is open the door offers only
+    `let_it_have_you` and `not_yet`. Levers 1 (E3's favour and desire, E5's knowledge, `F2b`'s E2b
+    seed, each by 5) and 2 (`F2b`'s E2b favour 65 to 60, `F2`'s check `hard` to `standard`) moved no
+    drifter run; none of its runs is one clause short of those endings.
+  - `sophia_break` fills in 2.5% of drifter runs (band 10-40%); two winds +1 to +2 (`D7_06`
+    `terms_will_discuss_leave`, `D7_02` `crisis_delta_seat_challenge`) moved nothing.
+  - Turns to the lock: median 121-130 for every policy (band 130-240; only E4b's and E5c's 130 are
+    in it). The ten chapters hold about 120 cards and the walks are short; no §10.3 lever reaches it.
+  - No run cuts a thread with the mirror-glass knife (the law cut 18): only the drifter's uniform
+    morning press could, and it rarely holds the knife (`DX_lior_in_the_water`, a day-5 pool card)
+    with a knife-cuttable thread live.
+  - `K1_the_garden_keeps_you` (the backstop) is the one card of 150 never answered: every run takes a
+    door before day 12.
+  Measured and left: `e1_knowledge` and E3b's and E3c's `not_forsworn` were never the one clause
+  shutting their ending in 960 runs; E2's `e2_no_collar` was, in 11 drifter runs (the T9 ruling);
+  `hospitality_dawn` is settled by `D1_00` in every run that sealed it.
 - The Garden's bargains are sealed by its cards since v0.27.0 T3 (the authored
   `thread` effect: the gift auto-thread, the `costly_gift`, `service_named` and
   `refuse` renegotiations, `briar_witness` and `three_nights_or_truths`
@@ -284,7 +298,7 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 - The Wicked Garden's gate clauses that no card-only walk can leave alone unmet at their door
   (v0.27.0 T9; `tests/garden_doors.py` `UNWALKABLE`, held in `tests/test_finales.py`'s
   `UNFAILABLE`, each with its reason): E1a-E1d's `e1_knowledge` (the walk that skips every teaching
-  beat reached knowledge 55-76 over seeds 1-20; the lever is spec §10.3's knowledge rewards, T10),
+  beat reached knowledge 55-76 over seeds 1-20; never the binding clause in T10's 960 runs),
   and E3b's and E3c's `not_forsworn` (an oath to E1a cannot coexist with E3b's gate; after one
   sworn at autonomy 55 E3c's 25 is out of reach). Every one of the 23 endings is reached card-only.
 - `mortal_threshold`, the Garden's entry location, has no plate on purpose (it
