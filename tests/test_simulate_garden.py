@@ -24,8 +24,9 @@ pytestmark = pytest.mark.slow
 
 SEEDS = [0, 1, 2]
 
-#: policy -> own-ending runs on seeds 0-2 at the T10 measurement (cap 400). Every ending's policy
-#: reached its own ending in 40 of 40 runs (the CHANGELOG's T10 table), so each is 3 here.
+#: policy -> own-ending runs on seeds 0-2 at the T10 fix round 1 measurement (cap 400; policies that
+#: prefer their ending's §4.7 writers and answer everything else uniformly). Over 40 seeds every
+#: policy reached its own ending in 40 of 40 runs but E2a and E6a (35 of 40); on seeds 0-2 all 3.
 OWN_ON_THREE: dict[str, int] = {name: 3 for name in sg.POLICIES if name != sg.DRIFTER}
 
 
@@ -70,3 +71,14 @@ def test_a_drifter_run_replays_from_its_seed() -> None:
     finally:
         registry.deactivate()
     assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
+
+
+@pytest.mark.process
+def test_worker_processes_give_the_same_report() -> None:
+    """``--jobs`` only spreads the runs over processes: the report is byte-identical (review M3)."""
+    try:
+        one = sg.report([sg.DRIFTER], [5, 6], jobs=1)
+        two = sg.report([sg.DRIFTER], [5, 6], jobs=2)
+    finally:
+        registry.deactivate()
+    assert json.dumps(one, sort_keys=True) == json.dumps(two, sort_keys=True)

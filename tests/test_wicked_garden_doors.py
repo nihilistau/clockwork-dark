@@ -1115,11 +1115,9 @@ WALKER_IMPORTS = {
     "engine.game.state": {"GameState"}, "engine.game.locations": {"neighbours"},
     "engine.game.engine": {"GameEngine"}, "engine.agents.tool_dispatcher": {"execute_intent"},
     "engine.content": {"director"}, "engine.game": {"intents", "threads"},
-    # The tables the doors harness and these walks share (v0.27.0 T10, ruling M13): data, plus two
-    # pure helpers whose own source is held to this same guard below.
-    "scripts.simulate_garden": {"BACKSTOP", "BASES", "DOORS", "EQUAL", "FEAST", "GROUND_DECKS", "GROUNDS",
-                                "KEEP", "KEPT", "LEGION", "MORNINGS", "PATHS", "ROOTS", "ROOTS_BEATS",
-                                "SHOWN", "WINTER", "WINTER_KILL", "road", "with_beats"},
+    # The tables the doors harness and these walks share (v0.27.0 T10, ruling M13): data, plus one
+    # pure helper whose own source is held to this same guard below.
+    "scripts.simulate_garden": {"BACKSTOP", "DOORS", "GROUND_DECKS", "GROUNDS", "MORNINGS", "PATHS", "road"},
 }
 #: The engine module calls it may make: the turn's own entry points and two reads.
 WALKER_CALLS = {
@@ -1191,13 +1189,12 @@ def test_the_walker_writes_no_state_of_its_own() -> None:
     deletes or reflects: a walk is cards answered, roads walked and overlay presses (§4.7)."""
     source = (_ROOT / "tests" / "garden_doors.py").read_text(encoding="utf-8")
     assert walker_violations(source) == []
-    # The two helpers it takes from the harness are held to the same allowlist (v0.27.0 T10).
+    # The helper it takes from the harness is held to the same allowlist (v0.27.0 T10).
     import inspect
 
     from scripts import simulate_garden
 
-    for helper in (simulate_garden.road, simulate_garden.with_beats):
-        assert walker_violations(inspect.getsource(helper)) == [], helper.__name__
+    assert walker_violations(inspect.getsource(simulate_garden.road)) == []
 
 
 @pytest.mark.parametrize("back_door", [

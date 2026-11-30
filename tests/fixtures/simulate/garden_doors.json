@@ -71,6 +71,7 @@
       "door_arrivals": 0,
       "door_person_away": 0,
       "swore": 0,
+      "uniform_share": 0.613,
       "backstop": 0.0,
       "binding": {
         "E1a:e1a_her_word": 2,

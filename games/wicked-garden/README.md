@@ -81,10 +81,11 @@ The deck walker (`scripts/simulate_decks.py`) does not measure this story
 (it refuses it): each chapter waits for the one before it to be played, which
 its `deck.draw` cannot pass. Since v0.27.0 T10 `scripts/simulate_garden.py`
 (or `scripts/simulate.py --game wicked-garden`) plays it: one policy per
-ending and a uniform `drifter`, over 40 seeds, through the director, the
-nights, the mornings and the doors. Every ending's policy reaches its own
-ending in 40 of 40 runs; the drifter ends at the fail-forward in 65% of its
-runs. The root CHANGELOG has every table, and CLAUDE.md the rows that missed.
+ending (its ending's writers preferred, every other choice uniform) and a
+uniform `drifter`, over 40 seeds, through the director, the nights, the
+mornings and the doors. Every ending's policy reaches its own ending in 40 of
+40 runs but E2a's and E6a's (35); the drifter ends at the fail-forward in 65%
+of its runs. The root CHANGELOG has every table, and CLAUDE.md the rows that missed.
 
 `tests/test_wicked_garden_scenes.py` holds the decks and
 `tests/test_wicked_garden_doors.py` the doors, the calendar and the visits; the
@@ -99,11 +100,12 @@ From CLAUDE.md's "Deliberately deferred" list:
 
 - **The doors harness's missed rows (v0.27.0 T10, measured, not widened).**
   The drifter ends at the fail-forward in 65% of 40 runs (band 25% or less):
-  at a ground where nothing is open its door offers only "let it have you" and
-  "not yet". Her patience (`sophia_break`) fills in 2.5% of drifter runs (band
-  10-40%); a run takes 121-130 turns to its lock (band 130-240); nothing ever
-  cuts a thread with the mirror-glass knife; and no run reaches the backstop
-  (`K1`). CLAUDE.md has each row.
+  every door with nothing open offers "let it have you" beside "not yet", and
+  a uniform player takes it about half the time. Her patience (`sophia_break`)
+  fills in 2.5% of drifter runs (band 10-40%); a run takes 121-129 turns to its
+  lock (band 130-240); and nothing ever cuts a thread with the mirror-glass
+  knife. The story ships no `skills.yaml`, so its three `hard` checks play as
+  `standard`. CLAUDE.md has each row.
 - **`mortal_threshold`, the entry location, has no plate on purpose.** It
   hosts the ten-card prologue, so a new player sees no scene art until the
   prologue ends. Six of the fourteen places have no plate.

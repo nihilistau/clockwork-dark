@@ -1,5 +1,5 @@
 """
-The Wicked Garden's doors harness (v0.27.0 T10, spec Â§10.1; rule 10).
+The Wicked Garden's doors harness (v0.27.0 T10, spec §10.1; rule 10).
 
 Plays the real story the way a player plays it: every dealt card answered through
 ``director.resolve``, the chapters dealt by ``director.ensure_scene`` with the night's ``deal=False``
@@ -9,59 +9,68 @@ hand, the road to a ground and its door. A run stops at a lock or at the cap (40
 draw is on a named stream (rule 4): ``garden.policy.<name>`` for the policy's own choices.
 
 THE POLICIES. One per ending (23, named for the ending: ``e2c_bittersweet``), and ``drifter``.
-An ending's policy answers each card by its preference table -- the walk ``tests/garden_doors.py``
-proved for that ending (T9): the Â§4.7 writers of its clauses (``PATHS``) over the profile whose
-beats write its value clauses (``BASES``: autonomy 55, favour 70 and the rest are thresholds only a
-whole run's shape meets) -- and any card its table does not name uniformly on its own stream. The
-tables live HERE and the card-only walks import them (as ``simulate_doors.py``'s helpers are
-imported by ``tests/clockwork_walks.py``, ruling M13), so the harness and the walks cannot drift.
-A gated menu beat whose ``when:`` is false runs its ``on_fail`` (spec Â§1.7 item 10): that is the
-engine's own resolution, so a policy that picks it gets its other branch, as a player would.
-On a morning the policy walks one step toward the visit its ending needs (``MORNINGS``), or
-settles a debt the contracts overlay offers to settle (not for E1b and E6a, whose gates read a
-live thread), or does nothing. While ``D8_04``-``D8_07`` is dealt it swears its ending at the
-mirror when the overlay offers that oath (spec Â§4.4). After the finale it walks to its ground; a
-door whose ending is not open is answered ``not_yet`` and the policy waits there (out to a
-neighbour and back, so the door re-arms) until the door opens, the backstop takes it on day 12,
-or the cap. ``drifter`` answers every card uniformly, takes a uniform morning action (stay, any
-road, any contracts or mirror press), and after the finale walks to a uniform ground, answers its
-door uniformly, and on ``not_yet`` walks to another.
+An ending's policy prefers the writers of its target's clauses (spec §10.1, §4.7) and answers
+every other choice uniformly on its own stream:
+
+  * its flag and item clauses' writers, by name (``PATHS``; for E2a-E2c also the knife at the
+    water, ``EXTRA_WRITERS``, because only a cut takes the collar off);
+  * otherwise, on a card where some offered beat moves its gate its way, the beat that moves it
+    most: the ending's clauses (class and variant, requires and completable) are read from the
+    story as directions (``aims``: a value raised toward a ``min`` or lowered toward a ``max``, a
+    clock filled, a flag or item wanted or not under a ``none``), and each beat's own effects and
+    its gate's ``on_pass`` are scored against them (``help_score``);
+  * any other card, uniform. A gated menu beat whose ``when:`` is false runs its ``on_fail``
+    (spec §1.7 item 10): that is the engine's own resolution, so a policy that picks it gets its
+    other branch, as a player would.
+
+On a morning it walks one step toward the visit its ending needs (``MORNINGS``), or presses the
+overlay row that helps its ending most -- a cut (the ``on_break`` and any bound item lost), a
+renegotiation (the variant's ``on_seal``), a seal (the template's ``on_seal``, or any live thread
+for a gate that reads one) or a settlement (``on_discharge``; a debt is settled when that costs the
+ending nothing, but never the last live thread a gate reads) -- or does nothing. While
+``D8_04``-``D8_07`` is dealt it swears its ending at the mirror when the overlay offers that oath
+(spec §4.4). After the finale it walks to its ground; a door whose ending is not open is answered
+``not_yet``, the deal follows as in ``run_turn`` (the backstop, from day 12), and it waits out to a
+neighbour that is no ground and back, so the door re-arms. ``drifter`` answers every card
+uniformly, takes a uniform morning action (stay, any road, any contracts or mirror press), and
+after the finale walks to a uniform ground, answers its door uniformly, and on ``not_yet`` walks
+to another. The card-only walks of ``tests/garden_doors.py`` (T9) are tests, not policies.
 
 WHAT IT REPORTS, per policy: the share reaching its own ending, another, or none by the cap;
 turns and Garden days at the lock (median); each clock's share full and its median day; threads
 keyed ``<template>/<variant or ''>`` (a renegotiated thread keeps its base template id, spec
-Â§6.3) as sealed, discharged, broken unpaid, cut (by cutter), transformed, still live; forced
+§6.3) as sealed, discharged, broken unpaid, cut (by cutter), transformed, still live; forced
 hands of one card, forced cards retired by the guard, forced cards dealt outside their chapter;
-visits dealt, and arrivals at a visit's place in its window with its person away (spec Â§5.5);
+visits dealt, and arrivals at a visit's place in its window with its person away (spec §5.5);
 arrivals at the policy's own person-bound door on days 10-11 with the person away; oaths sworn;
 the clause that alone kept each ending shut at the finale's end (``binding``). Over all policies:
 card coverage and the union of endings reached. For ``drifter`` also the share of runs keeping a
-counterfactual receipt (spec Â§5.7): each card answered with another beat on offer is captured and
+counterfactual receipt (spec §5.7): each card answered with another beat on offer is captured and
 passed through ``counterfactuals.run_pass``, as ``run_turn`` does.
 
     python scripts/simulate_garden.py --policy all --seeds 40 --json
     python scripts/simulate_garden.py --policy e6d_true_debt --seeds 3
     python scripts/simulate.py --game wicked-garden --policy drifter --seeds 2 --seed 5 --json
 
-MEASURED (v0.27.0 T10, seeds 0-39, cap 400, after the one kept lever; spec §10.2's bands, the root
-CHANGELOG has every table, the levers and the before):
+MEASURED (v0.27.0 T10 fix round 1, seeds 0-39, cap 400, after the one kept lever; spec §10.2's
+bands, the root CHANGELOG has every table and lever):
 
-    own ending, each of 23 policies        100%            band 70%+ (E3a-E3c 50%+)     met
-    another ending, each policy            0%              band 15% or less             met
-    union, every ending in 5+ runs         all 23 (40-66)  band all 23                  met
-    drifter: E4e (top ending, fail-fwd)    65%             band 35% / 25% or less       MISSED
-    drifter: the backstop                  0%              band 5% or less              met
-    turns to the lock (median)             121-130         band 130-240                 MISSED (22 of 24)
-    drifter clocks full: briar, sophia,    22.5%, 2.5%,    band 10-40% each             sophia MISSED
-      ashen, mortal_collapse               22.5%, 100%     mortal 100%                  met
-    forced: alone, guard-retired, outside  0, 0, 0         band 0                       met
-    threads: 5 templates, 4 variants       all sealed      band each once               met
-    cuts: law, knife                       18, 0           band each once               knife MISSED
-    drifter broken unpaid (3 rows)         0%              band 10% or less             met
-    door person away (days 10-11)          0 of 240        band 5% or less              met
-    visit's place, person away             2               reported
-    card coverage                          149 of 150      band all (K1 never)          MISSED
-    drifter counterfactual receipts        100%            band 30%+                    met
+    own ending, each of 23 policies        100% (E2a, E6a 87.5%)  band 70%+ (E3 50%+)   met
+    another ending, each policy            0% (E2a, E6a 12.5%)    band 15% or less      met
+    union, every ending in 5+ runs         all 23 (35-76)         band all 23           met
+    drifter: E4e (top ending, fail-fwd)    65%                    band 35% / 25%        MISSED
+    drifter: the backstop                  0% (policies: E2a, E4e, E6a 12.5-17.5%)  band 5%  met
+    turns to the lock (median)             121-129                band 130-240          MISSED (all 24)
+    drifter clocks full: briar, sophia,    22.5%, 2.5%,           band 10-40% each      sophia MISSED
+      ashen, mortal_collapse               22.5%, 100%            mortal 100%           met
+    forced: alone, guard-retired, outside  0, 0, 0 (of 423 forced hands)  band 0        met
+    threads: 5 templates, 4 variants       all sealed             band each once        met
+    cuts: law, knife                       55, 0                  band each once        knife MISSED
+    drifter broken unpaid (3 rows)         0%                     band 10% or less      met
+    door person away (days 10-11)          0 of 325               band 5% or less       met
+    visit's place, person away             2                      reported
+    card coverage                          150 of 150             band all              met
+    drifter counterfactual receipts        100%                   band 30%+             met
 
 Version: v0.1.0 [2026-11-30]
 """
@@ -86,30 +95,30 @@ SLUG = "wicked-garden"
 CAP = 400
 #: The finale's deck: once it is played, the run walks to a ground.
 FINALE = "day_09_finale"
-#: The cards a policy may swear at the mirror during (spec Â§4.4, Â§10.1).
+#: The cards a policy may swear at the mirror during (spec §4.4, §10.1).
 SWEAR_CARDS = frozenset({"D8_04_false_self", "D8_05_war_table", "D8_06_briar_threshold",
                          "D8_06b_sophia_unmasked", "D8_06c_ashen_collects", "D8_07_night_before"})
-#: The visits (spec Â§5.5): deck -> its place.
+#: The visits (spec §5.5): deck -> its place.
 VISITS = {"the_night_market": "night_market", "the_aviary": "aviary_unsent",
           "lior_at_the_water": "mirror_pools", "the_gate_watch": "gate_of_briars"}
-#: The person-bound doors (spec Â§4.2): ending -> the person its beat needs there.
+#: The person-bound doors (spec §4.2): ending -> the person its beat needs there.
 DOOR_PEOPLE = {"E6c": "thornwake", "E6e": "mara_quill", "E4b": "mother_briar", "E5c": "mother_briar",
                "E6a": "ashen_vale", "E6b": "lior"}
-#: Policies whose gate reads a live thread (E1b's price, E6a's debt): they settle nothing.
+#: Endings whose gate reads a live thread (E1b's price, E6a's debt): a policy never settles or cuts the last one.
 KEEPS_ITS_DEBTS = frozenset({"E1b", "E6a"})
 #: The contracts and mirror verbs the drifter may press on a morning.
 DRIFTER_PRESSES = ("bargain", "discharge", "renegotiate", "cut", "swear")
-#: The clocks the bands read (spec Â§10.2).
+#: The clocks the bands read (spec §10.2).
 CLOCKS = ("briar_hunger", "sophia_break", "ashen_pressure", "mortal_collapse")
-#: The thread rows the bands read: the templates and renegotiations (spec Â§10.2).
+#: The thread rows the bands read: the templates and renegotiations (spec §10.2).
 TEMPLATES = ("obligation_gift", "hospitality_dawn", "three_nights_or_truths", "briar_witness",
              "ashen_service_owed")
 
 # ---------------------------------------------------------------------------
-# The grounds and the walks' answers (moved here from tests/garden_doors.py, T9)
+# The grounds (shared with tests/garden_doors.py's walks, ruling M13)
 # ---------------------------------------------------------------------------
 
-#: Where each ending's door stands (spec Â§4.2). E4e's ground row is the Gate's.
+#: Where each ending's door stands (spec §4.2). E4e's ground row is the Gate's.
 GROUNDS: dict[str, str] = {
     "E1a": "gate_of_briars", "E1b": "gate_of_briars", "E1c": "gate_of_briars",
     "E1d": "gate_of_briars", "E6c": "gate_of_briars", "E6e": "gate_of_briars",
@@ -132,170 +141,12 @@ GROUND_DECKS = {"gate_of_briars": "the_gate_at_dawn", "heart_grove": "the_throne
 
 
 # ---------------------------------------------------------------------------
-# How a walk answers the cards: five ways of living in the Garden
-# ---------------------------------------------------------------------------
-#
-# A card a profile does not name is answered with its first offered beat. Each
-# profile is a whole hand of answers for ten days, because the gates are
-# thresholds (autonomy 55, favour 70, knowledge 40, ...) that only a run's whole
-# shape meets; PATHS below names, per ending, the Â§4.7 writers inside it.
-
-
-def with_beats(base: dict[str, str], *more: dict[str, str], **beats: str) -> dict[str, str]:
-    out = dict(base)
-    for extra in more:
-        out.update(extra)
-    out.update(beats)
-    return out
-
-
-#: Keeps herself: refuses the gift cleanly, learns the law from Thornwake, earns
-#: Sophia's respect at the feast (`sophia_respected_spine_d3`), and on day 7
-#: hears her agree to talk about leaving. Autonomy and knowledge run to their caps.
-KEEP: dict[str, str] = {
-    "P1_threshold_slip": "turn_away_hard", "P3_sophia_appears": "ask_who_she_really_is",
-    "P4_question_of_entry": "bargain_at_the_threshold", "P6_first_law_time": "touch_the_moth",
-    "P7_guest_house_threshold": "thank_her_and_take_distance", "P8_night_zero": "night0_alone",
-    "D1_01_waking": "watch_the_mortal_window", "D1_02_bloomkin_valet": "interrogate_the_bloomkin",
-    "D1_03_wardrobe": "keep_mortal_clothes", "D1_04_court_audience": "approach_without_bowing",
-    "D1_05_gift_of_soft_thorns": "refuse_cleanly_aftermath", "D1_07_afternoon_fork": "wander_the_labyrinth_edge",
-    "D1_08_evening": "ask_for_a_lesson", "D1_09_night": "leave_it_in_the_bowl",
-    "DX_wine_from_a_minor_lord": "refuse_with_law_shaped_words", "DX_memory_bee": "swat_it",
-    "D2_02_sophia_releases_you": "leave_cold", "D2_03_choose_a_teacher": "seek_the_captain",
-    "D2_05_law_practice": "name_the_thread_aloud", "D2_07_sophia_debrief": "none_of_your_business",
-    "D2_08_night": "sleep_inside_the_circle", "DX_root_crypt_threshold": "stay_and_listen",
-    "DX_singing_thorn_gift": "invoke_hospitality",
-    "D3_01_morning_after": "write_the_laws_down", "D3_02_the_invitation": "negotiate_the_terms_of_the_seat",
-    "D3_03_preparation": "set_a_boundary_she_honours", "D3_04_the_feast": "course_three_toast_to_doors",
-    "D3_05_ashen_vale": "perform_neutrality", "D3_06_her_reaction": "she_respects_the_spine",
-    "D3_07_the_night": "the_impossible_horticulture", "DX_the_gold_fruit": "eat_nothing",
-    "D4_01_frost_on_roses": "touch_the_frost", "D4_02_sophia_morning": "tell_her_you_might_listen_again",
-    "D4_03_the_day_branch": "seek_the_captain", "D4_05_the_honest_cold": "outcome_counter_for_equality",
-    "D4_06_sophia_learns": "confess_and_ask_for_the_door", "D4_08_night": "chalk_sleep",
-    "DX_court_trial": "testify_using_the_law", "DX_serve_at_the_throne": "overhear_the_previous_lover",
-    "DX_labyrinth_edge_chase": "cut_out_with_chalk_or_law",
-    "D5_00_entry_bias": "enter_declaring_chalk_or_iron", "D5_03_heart_trial_variants": "rose_cut_a_path_for_yourself",
-    "D5_04_pressure_or_shortcut": "leave_the_seed", "D5_05_the_exit": "you_are_out",
-    "D5_06_night_aftermath": "she_receives_the_self", "DX_lior_in_the_water": "refuse_the_upgrade",
-    "DX_the_lovers_ring": "take_the_ring",
-    "D6_01_descent": "hesitate_at_the_top", "D6_02_sap_gallery": "examine_three_plaques",
-    "D6_03_elias": "how_do_i_leave", "D6_04_relic_choice": "take_the_pressed_letter",
-    "D6_05_mother_briar": "i_belong_to_myself", "D6_06_the_three_hungers": "feed_her_fear",
-    "D6_07_sophia_at_the_stairs": "i_will_not_become_elias", "D6_08_night": "refuse_honeyed_night",
-    "D7_01_waking_by_compass": "omen_refuse_honeyed", "D7_04_faction_triage": "seek_the_law",
-    "D7_05_resource_moment": "keep_everything_in_your_pocket", "D7_06_sophia_private": "terms_will_discuss_leave",
-    "D7_07_night": "seal_with_the_law", "DX_mara_speaks": "refuse_her", "DX_use_the_mortalslip": "keep_it_unspent",
-    "DX_night_market_ledger": "read_the_ledger_and_leave",
-    "D8_01_summons": "go_to_the_pools", "D8_02_payment": "pay_a_memory",
-    "D8_03_mirror_of_endings": "inspect_without_swearing", "D8_04_false_self": "walk_through_without_touching",
-    "D8_05_war_table": "rehearse_the_law", "D8_07_night_before": "the_mirror_dream",
-    "F0_dawn": "refuse_the_salt_sleep", "F1_approach_vector": "go_to_the_gate", "DX_look_back_at_the_gate": "keep_walking",
-}
-
-#: Stands level with her: a costly gift (a live bargain), the peer attempt in the
-#: labyrinth (`L3`), love and a door at the stairs, the equal path on day 7.
-EQUAL = with_beats(KEEP, {
-    "P3_sophia_appears": "hold_her_gaze_in_silence", "P4_question_of_entry": "enter_as_guest",
-    "P6_first_law_time": "price_her_correctly", "P7_guest_house_threshold": "ask_her_to_stay",
-    "D1_02_bloomkin_valet": "comply_gracefully", "D1_03_wardrobe": "wear_the_living_silk",
-    "D1_05_gift_of_soft_thorns": "extract_a_costly_gift", "D1_08_evening": "invite_intimacy",
-    "D2_02_sophia_releases_you": "affectionate_goodbye", "D2_07_sophia_debrief": "full_honesty", "D2_08_night": "she_arrives",
-    "D3_02_the_invitation": "accept_the_seat", "D3_03_preparation": "set_a_boundary_she_honours",
-    "D3_04_the_feast": "course_two_dance_with_her", "D3_05_ashen_vale": "side_with_her_publicly",
-    "D3_06_her_reaction": "loyal_claim", "D3_07_the_night": "the_soft_peak",
-    "D4_02_sophia_morning": "reassure_her", "D4_06_sophia_learns": "confess_and_still_choose_her", "D4_08_night": "repair_with_her",
-    "D5_03_heart_trial_variants": "rose_cut_a_path_for_yourself", "D5_06_night_aftermath": "she_receives_the_peer_attempt",
-    "D6_07_sophia_at_the_stairs": "i_want_you_and_a_door", "D6_08_night": "love_and_door_night",
-    "D7_01_waking_by_compass": "omen_love_and_door", "D7_04_faction_triage": "stand_with_her_in_court",
-    "D7_06_sophia_private": "terms_offers_equal_path", "D7_07_night": "seal_with_her",
-    "D8_03_mirror_of_endings": "she_is_at_the_edge_of_the_pool", "D8_05_war_table": "draft_terms_with_her",
-    "D8_07_night_before": "the_partnership_night",
-    "F1_approach_vector": "go_to_the_throne", "F2_climax_collision": "the_court_rules_on_dual_standing",
-})
-
-#: Kept: claimed at the threshold, the gift worn, every night spent with her,
-#: devotion at the stairs, the thrall talk on day 7 and the consent on day 8.
-KEPT = with_beats(EQUAL, {
-    "P1_threshold_slip": "follow_the_scent", "P4_question_of_entry": "enter_as_claimed",
-    "D1_04_court_audience": "kneel_unasked", "D1_05_gift_of_soft_thorns": "accept_the_gift",
-    "D1_07_afternoon_fork": "walk_with_her_privately", "D1_09_night": "eat_the_black_fruit",
-    "D3_03_preparation": "be_still_for_her_hands", "D3_07_the_night": "give_her_the_night_to_spend",
-    "D4_02_sophia_morning": "stay_where_she_can_see_you", "D5_03_heart_trial_variants": "rose_kneel_at_the_heart",
-    "D5_06_night_aftermath": "ask_to_be_kept_tonight", "D6_07_sophia_at_the_stairs": "more_than_before",
-    "D6_08_night": "devotion_night_ask_for_the_words", "D7_01_waking_by_compass": "omen_devotion",
-    "D7_04_faction_triage": "stand_with_her_in_court", "D7_06_sophia_private": "terms_demands_thrall_talk",
-    "D7_07_night": "seal_yourself_to_her", "D8_04_false_self": "kiss_the_false_self",
-    "D8_05_war_table": "the_almost_thrall_conversation", "D8_07_night_before": "the_surrender_night",
-    "F1_approach_vector": "go_to_the_soft_hours", "F2_climax_collision": "the_mortal_world_interrupts",
-})
-
-#: Kept in front of the court: condemnation at the stairs, the public leverage on
-#: day 8, the consent asked for on the last night.
-SHOWN = with_beats(KEPT, {
-    "D6_07_sophia_at_the_stairs": "you_made_a_museum_of_love", "D6_08_night": "condemn_night",
-    "D7_01_waking_by_compass": "omen_condemn", "D8_05_war_table": "plan_public_leverage",
-    "D8_07_night_before": "the_asking_night", "F1_approach_vector": "go_to_the_throne",
-})
-
-#: Listens to winter: the Vale heard out at the feast, his passport taken.
-WINTER = with_beats(KEEP, {
-    "D1_07_afternoon_fork": "the_edge_of_the_feast", "D2_08_night": "sleep_unwarded",
-    "D3_05_ashen_vale": "hear_him_out", "D3_06_her_reaction": "refuse_to_repeat_it",
-    "D4_03_the_day_branch": "remain_at_court", "D4_05_the_honest_cold": "outcome_take_the_passport",
-    "D7_04_faction_triage": "answer_the_vale", "D7_07_night": "seal_with_winter",
-    "D8_05_war_table": "collect_on_winter", "F1_approach_vector": "go_north_to_the_spindle",
-})
-
-#: Lets winter in without owing it: the pressure built, no passport, and the
-#: field given to the Vale on the last morning.
-WINTER_KILL = with_beats(WINTER, {
-    "D3_04_the_feast": "course_two_dance_with_a_stranger", "D4_05_the_honest_cold": "price_one_unnamed_service",
-    "D7_04_faction_triage": "seek_the_law", "F2b_declarations": "winter_takes_the_field",
-})
-
-#: Feeds the roots: the feast refused, the Seat wanted aloud, the deal struck
-#: with what is under her.
-ROOTS_BEATS: dict[str, str] = {
-    "D1_07_afternoon_fork": "wander_the_labyrinth_edge", "DX_root_crypt_threshold": "the_heartbeat_in_the_wall",
-    "D3_02_the_invitation": "refuse_the_feast", "DX_serve_at_the_throne": "overhear_the_politics",
-    "D6_01_descent": "descend_declaring_iron_or_chalk", "D6_05_mother_briar": "i_want_the_seat",
-    "D6_06_the_three_hungers": "feed_her_ambition", "D6_07_sophia_at_the_stairs": "i_made_a_deal_with_what_is_under_you",
-    "D6_08_night": "briar_touched_night", "D7_01_waking_by_compass": "omen_briar_touched",
-    "D7_02_court_emergency": "crisis_beta_root_bleed", "D7_04_faction_triage": "face_the_root_signs",
-    "D7_05_resource_moment": "draw_the_iron", "D8_05_war_table": "rehearse_the_law",
-    "F1_approach_vector": "go_down_to_the_deep", "F2_climax_collision": "the_roots_interrupt_the_court",
-}
-ROOTS = with_beats(KEEP, ROOTS_BEATS)
-
-#: Defies her in public, condemns her at the stairs, and sits at her table.
-FEAST = with_beats(KEEP, {
-    "D3_05_ashen_vale": "insult_her", "D6_07_sophia_at_the_stairs": "you_made_a_museum_of_love",
-    "D6_08_night": "condemn_night", "D7_01_waking_by_compass": "omen_condemn",
-    "D8_05_war_table": "plan_public_leverage", "F1_approach_vector": "go_to_the_glade",
-    "F2b_declarations": "the_table_is_set_for_you",
-})
-
-#: Learns at the water: Lior for a teacher, the better self kissed.
-LEGION = with_beats(KEEP, {
-    "D2_03_choose_a_teacher": "seek_the_mirrors", "D8_04_false_self": "kiss_the_false_self",
-    "F1_approach_vector": "go_to_the_pools",
-})
-
-
-# ---------------------------------------------------------------------------
-# Â§4.7 as data: each ending's walk
+# §4.7 as data: each ending's clause writers
 # ---------------------------------------------------------------------------
 
-#: ending id -> the profile its walk answers the rest of the hand with.
-BASES: dict[str, dict[str, str]] = {
-    "E1a": KEEP, "E1b": KEEP, "E1c": KEEP, "E1d": KEEP, "E6c": KEEP, "E6d": KEEP, "E6e": KEEP, "E4e": KEEP,
-    "E5a": KEEP, "E5b": KEEP, "E2a": EQUAL, "E2b": EQUAL, "E2c": EQUAL, "E4a": EQUAL,
-    "E3a": KEPT, "E3c": KEPT, "E3b": SHOWN, "E6a": WINTER, "E4c": WINTER_KILL,
-    "E4b": ROOTS, "E5c": ROOTS, "E4d": FEAST, "E6b": LEGION,
-}
-
-#: ending id -> its clauses' writers (Â§4.7), in the order the story deals them.
-#: A walk answers these over its BASES profile (most already are its profile's own).
+#: ending id -> its flag and item clauses' writers (§4.7), in the order the story deals them: a
+#: policy prefers these first (its value clauses' writers are found from the story, `_writers`), and
+#: tests/garden_doors.py's walks answer them over a profile of their own.
 PATHS: dict[str, list[tuple[str, str]]] = {
     "E1a": [("D3_06_her_reaction", "she_respects_the_spine"), ("D7_04_faction_triage", "seek_the_law"),
             ("D7_06_sophia_private", "terms_will_discuss_leave")],
@@ -338,7 +189,7 @@ MORNINGS: dict[str, dict[int, Any]] = {
     "E6e": {2: "aviary_unsent"},   # Mara at the Aviary from day 5 (the_aviary, V2)
 }
 
-#: ending id -> its door: (the ground's deck, its card, the ending's beat) (spec Â§4.2).
+#: ending id -> its door: (the ground's deck, its card, the ending's beat) (spec §4.2).
 DOORS: dict[str, tuple[str, str, str]] = {
     "E1a": ("the_gate_at_dawn", "G1_the_arch", "tender_release"),
     "E1b": ("the_gate_at_dawn", "G1_the_arch", "bargained_exit"),
@@ -366,7 +217,7 @@ DOORS: dict[str, tuple[str, str, str]] = {
     # legion unearned); its other door is the backstop (BACKSTOP).
     "E4e": ("the_pools", "M1_the_black_water", "let_it_have_you"),
 }
-#: The backstop's door (spec Â§4.5): a required sequence card, dealt from day 12.
+#: The backstop's door (spec §4.5): a required sequence card, dealt from day 12.
 BACKSTOP = ("the_garden_keeps_you", "K1_the_garden_keeps_you", "")
 
 #: Every door card (and the backstop's): a policy answers these by `_door`.
@@ -407,7 +258,7 @@ DRIFTER = "drifter"
 class Policy:
     name: str
     target: str                                   # an ending id, or "" for the drifter
-    prefer: dict[str, list[str]] = field(default_factory=dict)   # card id -> beat ids, best first
+    writers: dict[str, list[str]] = field(default_factory=dict)  # card id -> its §4.7 writer beats
     ground: str = ""                              # the place its door stands at
     mornings: dict[int, str] = field(default_factory=dict)       # first day -> a place to walk to
 
@@ -417,18 +268,159 @@ def policy_name(ending_id: str) -> str:
     return f"{ending_id.lower()}_{DOORS[ending_id][2]}"
 
 
+#: The writer beats a policy prefers beyond `PATHS` because its gate reads what they make possible:
+#: E2's `e2_no_collar` is met by a knife's cut (spec §5.3), and the knife is bought at the water.
+EXTRA_WRITERS: dict[str, list[tuple[str, str]]] = {
+    ending: [("DX_lior_in_the_water", "pay_for_the_knife")] for ending in ("E2a", "E2b", "E2c")
+}
+
+
 def _policies() -> dict[str, Policy]:
     out: dict[str, Policy] = {}
     for ending in sorted(DOORS):
-        answers = with_beats(BASES[ending], dict(PATHS[ending]))
+        writers: dict[str, list[str]] = {}
+        for card, beat in [*PATHS[ending], *EXTRA_WRITERS.get(ending, [])]:
+            writers.setdefault(card, []).append(beat)
         name = policy_name(ending)
-        out[name] = Policy(name, ending, {card: [beat] for card, beat in answers.items()},
-                           GROUNDS[ending], dict(MORNINGS.get(ending, {})))
+        out[name] = Policy(name, ending, writers, GROUNDS[ending], dict(MORNINGS.get(ending, {})))
     out[DRIFTER] = Policy(DRIFTER, "")
     return out
 
 
 POLICIES: dict[str, Policy] = _policies()
+
+
+# ---------------------------------------------------------------------------
+# What helps an ending: its clauses, read from the story (spec §10.1: "the writers of its target's
+# clauses, §4.7, preferred; any other beat uniform")
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Aims:
+    """One ending's clauses as directions: what a writer must raise, set or hand over, or must not."""
+
+    values: dict[str, float] = field(default_factory=dict)   # name -> +1/threshold (min) or -1/... (max)
+    flags: dict[str, float] = field(default_factory=dict)    # flag -> weight (+ wanted, - not)
+    items: dict[str, float] = field(default_factory=dict)    # item -> weight (+ wanted, - not)
+    live_thread: bool = False                                # the gate reads a live thread
+
+
+_AIMS: dict[str, Aims] = {}
+
+
+def _walk_clause(node: Any, sign: float, aims: Aims) -> None:
+    """Add a clause tree's directions to ``aims``. ``sign`` carries a ``none`` (negated) and an ``any``
+    (shared: one alternative of three counts a third, so an ending's single route outweighs one of
+    several), and a clause met from two places adds up."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_clause(item, sign, aims)
+        return
+    if not isinstance(node, dict):
+        return
+    if "all" in node:
+        _walk_clause(node["all"], sign, aims)
+    if "any" in node:
+        options = node["any"] if isinstance(node["any"], list) else [node["any"]]
+        for option in options:
+            _walk_clause(option, sign / max(len(options), 1), aims)
+    if "none" in node:
+        _walk_clause(node["none"], -sign, aims)
+    if "not" in node:
+        _walk_clause(node["not"], -sign, aims)
+    value = node.get("value")
+    if isinstance(value, dict) and value.get("name"):
+        name = str(value["name"])
+        if "min" in value:
+            aims.values[name] = aims.values.get(name, 0.0) + sign / max(abs(float(value["min"])), 1.0)
+        elif "max" in value:
+            aims.values[name] = aims.values.get(name, 0.0) - sign / max(100.0 - float(value["max"]), 10.0)
+    clock = node.get("clock")
+    if isinstance(clock, dict) and clock.get("name"):
+        aims.values[str(clock["name"])] = aims.values.get(str(clock["name"]), 0.0) + sign / 5.0
+    if node.get("flag"):
+        aims.flags[str(node["flag"])] = aims.flags.get(str(node["flag"]), 0.0) + sign
+    if node.get("has_item"):
+        aims.items[str(node["has_item"])] = aims.items.get(str(node["has_item"]), 0.0) + sign
+    if "thread" in node:
+        aims.live_thread = aims.live_thread or sign > 0
+
+
+_BEATS: dict[str, dict[str, dict[str, Any]]] = {}
+
+
+def _beats_by_card() -> dict[str, dict[str, dict[str, Any]]]:
+    """card id -> beat id -> beat, over every deck of the active story. Cached."""
+    from engine.content import deck as deck_module
+
+    if not _BEATS:
+        for deck_id in deck_module.deck_ids():
+            deck = deck_module.load_deck(deck_id)
+            for card in (deck.cards if deck is not None else []):
+                _BEATS[card.id] = {str(b.get("id") or ""): b for b in card.beats if isinstance(b, dict)}
+    return _BEATS
+
+
+def aims(ending_id: str) -> Aims:
+    """``ending_id``'s clauses (class and variant, requires and completable) as directions. Cached."""
+    from engine.game import endings
+
+    if ending_id not in _AIMS:
+        body = endings.declared().get(ending_id) or {}
+        found = Aims()
+        _walk_clause(body.get("requires"), 1, found)
+        _walk_clause(body.get("completable"), 1, found)
+        # A named writer writes only when its own gate holds, so that gate is the ending's too
+        # (E3b's `plan_public_leverage` needs the condemnation compass; E4c's field, winter at 4).
+        beats = _beats_by_card()
+        for card_id, beat_id in [*PATHS.get(ending_id, []), *EXTRA_WRITERS.get(ending_id, [])]:
+            beat = beats.get(card_id, {}).get(beat_id) or {}
+            gate = beat.get("gate") if isinstance(beat.get("gate"), dict) else {}
+            for when in (beat.get("when"), gate.get("when")):
+                if when is not None:
+                    _walk_clause(when, 1, found)
+        found.live_thread = found.live_thread or ending_id in KEEPS_ITS_DEBTS
+        _AIMS[ending_id] = found
+    return _AIMS[ending_id]
+
+
+def _effects_of(node: Any) -> list[dict[str, Any]]:
+    """A beat's (or an offer's) effects: its own and its gate's `on_pass`, not its `on_fail`."""
+    out: list[dict[str, Any]] = []
+    if isinstance(node, list):
+        for item in node:
+            out += _effects_of(item) if not (isinstance(item, dict) and "type" in item) else [item]
+        return out
+    if not isinstance(node, dict):
+        return out
+    out += [e for e in node.get("effects") or [] if isinstance(e, dict)]
+    gate = node.get("gate")
+    if isinstance(gate, dict):
+        out += _effects_of((gate.get("on_pass") or {}))
+    return out
+
+
+#: A flag or item clause outweighs any value move: it is met or not, where a value is a distance
+#: (one beat moves a meter by at most about a third of its threshold, so a value scores under 1).
+FLAG_WEIGHT = 10.0
+
+
+def help_score(effects: list[dict[str, Any]], want: Aims) -> float:
+    """How much a set of effects moves an ending's clauses its way (positive) or away (negative):
+    flags and items first (``FLAG_WEIGHT``), values as the tie-break between them."""
+    score = 0.0
+    for effect in effects:
+        kind = str(effect.get("type") or "")
+        if kind == "value" and str(effect.get("name")) in want.values:
+            score += float(effect.get("delta") or 0) * want.values[str(effect["name"])]
+        elif kind == "flag" and str(effect.get("flag")) in want.flags:
+            score += FLAG_WEIGHT * want.flags[str(effect["flag"])] * (1.0 if effect.get("value", True) else -1.0)
+        elif kind == "item" and str(effect.get("item_id")) in want.items:
+            score += FLAG_WEIGHT * want.items[str(effect["item_id"])]
+        elif kind == "remove_item" and str(effect.get("item_id")) in want.items:
+            score -= FLAG_WEIGHT * want.items[str(effect["item_id"])]
+    return score
 
 
 @dataclass
@@ -440,19 +432,20 @@ class RunReport:
     garden_days: int = 0
     clocks_full: dict[str, int] = field(default_factory=dict)          # clock -> first day full
     # keyed "<template>/<negotiated[-1] or ''>": a renegotiated thread keeps its base template id
-    # (spec Â§6.3, Â§10.1; plan review C2), so a variant is counted as itself
+    # (spec §6.3, §10.1; plan review C2), so a variant is counted as itself
     threads: dict[str, dict[str, int]] = field(default_factory=dict)
     forced_hands: int = 0
     forced_alone: int = 0
     forced_outside_chapter: int = 0
     guard_retired: int = 0
     visits_dealt: int = 0
-    visits_not_due_person_away: int = 0     # arrivals at a visit's place with its person away (spec Â§5.5)
+    visits_not_due_person_away: int = 0     # arrivals at a visit's place with its person away (spec §5.5)
     door_arrivals: int = 0                  # arrivals at the policy's own person-bound door, days 10-11
     door_person_away: int = 0
     swore: str = ""
     binding: dict[str, str] = field(default_factory=dict)   # ending -> the one clause shutting it
     echoes_kept: int = 0
+    uniform_answers: int = 0                # cards answered by the uniform draw, not a writer
     cards: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -551,12 +544,23 @@ class _Run:
 
     # -- a card --------------------------------------------------------------------------------
 
-    def _choose(self, card_id: str, offered: list[str]) -> str:
-        if card_id in DOOR_CARDS:
-            return self._door(card_id, offered)
-        for beat in self.policy.prefer.get(card_id, []):
+    def _choose(self, card: Any, offered: list[str]) -> str:
+        if card.id in DOOR_CARDS:
+            return self._door(card.id, offered)
+        for beat in self.policy.writers.get(card.id, []):
             if beat in offered:
                 return beat
+        if self.policy.target:
+            # A writer of one of its clauses, in its direction (spec §10.1): the best-scoring
+            # offered beat, if any moves the gate its way at all.
+            want = aims(self.policy.target)
+            beats = {str(b.get("id") or ""): b for b in card.beats}
+            scored = [(help_score(_effects_of(beats.get(b) or {}), want), -i, b) for i, b in enumerate(offered)]
+            best = max(scored)
+            if best[0] > 0:
+                return best[2]
+        if len(offered) > 1:
+            self.rep.uniform_answers += 1
         return offered[self._rng().randrange(len(offered))]
 
     def _door(self, card_id: str, offered: list[str]) -> str:
@@ -591,7 +595,7 @@ class _Run:
         assert card is not None
         self._maybe_swear(card.id)
         offered = [row["id"] for row in director.options(self.state)]
-        chosen = self._choose(card.id, offered)
+        chosen = self._choose(card, offered)
         intent = {"action": "card", "target": chosen}
         shim = pre = None
         if self.echoes and len(offered) > 1:
@@ -620,7 +624,7 @@ class _Run:
         self._arrived()
 
     def _arrived(self) -> None:
-        """Count a visit's place reached in its window with its person away, and a door's (Â§5.5, Â§5.6)."""
+        """Count a visit's place reached in its window with its person away, and a door's (§5.5, §5.6)."""
         from engine.content import deck as deck_module
         from engine.game.quests import evaluate_condition
 
@@ -671,11 +675,55 @@ class _Run:
         if due and self.state.location_id != due[-1]:
             self.toward(due[-1])
             return
-        if self.policy.target not in KEEPS_ITS_DEBTS:
-            settle = intents.overlay_targets(self.state).get("discharge", [])
-            if settle:
-                execute_intent({"action": "discharge", "target": settle[0][0]}, self._engine(), overlay=True)
+        press = self._best_press()
+        if press is not None:
+            execute_intent({"action": press[0], "target": press[1]}, self._engine(), overlay=True)
         self.turn()
+
+    def _press_score(self, action: str, target: str) -> float:
+        """How much an overlay press helps the policy's ending (spec §10.1: sealing, renegotiating,
+        cutting, settling): the offer's own effects scored against its clauses, a bound item lost
+        with a cut, and a live thread its gate reads kept or lost."""
+        from engine.game import threads
+
+        want = aims(self.policy.target)
+        live = threads.active(self.state)
+        thread_id, _, rest = target.partition("/")
+        thread = next((t for t in live if str(t.get("id")) == thread_id), None)
+        last_live = want.live_thread and len(live) == 1 and thread is not None
+        if action == "bargain":
+            body = threads.templates().get(target) or {}
+            return help_score(_effects_of(body.get("on_seal") or []), want) + (
+                FLAG_WEIGHT if want.live_thread and not live else 0.0)
+        if thread is None:
+            return 0.0
+        if action == "renegotiate":
+            if last_live:
+                return -FLAG_WEIGHT   # the variant may be the one a card settles (D4_00): not its last thread
+            raw = threads.templates().get(str(thread.get("template"))) or {}
+            body = ((raw.get("renegotiations") or {}) if isinstance(raw, dict) else {}).get(rest) or {}
+            return help_score(_effects_of(body.get("on_seal") or []), want)
+        if action == "cut":
+            lost = [{"type": "remove_item", "item_id": i} for i in thread.get("bound_items") or []]
+            return help_score([*_effects_of(thread.get("on_break") or []), *lost], want) - (FLAG_WEIGHT if last_live else 0.0)
+        if action == "discharge":
+            return help_score(_effects_of(thread.get("on_discharge") or []), want) - (FLAG_WEIGHT if last_live else 0.0)
+        return 0.0
+
+    def _best_press(self) -> Optional[tuple[str, str]]:
+        """The morning's overlay press: the best-scoring cut, renegotiation, seal or settlement that
+        helps (a debt is settled when it costs the ending nothing), or None."""
+        from engine.game import intents
+
+        rows = intents.overlay_targets(self.state)
+        best: Optional[tuple[float, str, str]] = None
+        for action in ("cut", "renegotiate", "bargain", "discharge"):
+            for target, _label in rows.get(action, []):
+                score = self._press_score(action, target)
+                wanted = score > 0 or (action == "discharge" and score >= 0)
+                if wanted and (best is None or score > best[0]):
+                    best = (score, action, target)
+        return None if best is None else (best[1], best[2])
 
     # -- the whole run -------------------------------------------------------------------------
 
@@ -720,20 +768,25 @@ class _Run:
             if director.active(self.state):
                 at_goal = self.state.location_id == self.goal
                 card = director.current_card(self.state)
-                receipt_card = card.id if card is not None else ""
-                self.answer()
+                card_id = card.id if card is not None else ""
+                receipt = self.answer()
                 if self.locked():
                     return
-                if at_goal and receipt_card in DOOR_CARDS and self.policy.name == DRIFTER:
+                if at_goal and card_id in DOOR_CARDS and self.policy.name == DRIFTER:
                     self.tried.add(self.goal)
                     self.goal = self._next_goal()
+                # As run_turn does after a card turn: the deal follows (the backstop, from day 12).
+                self.deal(allow=not receipt.get("night"))
                 continue
             here = self.state.location_id
             if here != self.goal:
                 self.toward(self.goal)
             else:
-                # Waiting for a door: out to a neighbour and back, so the door deck re-arms.
-                self.step(sorted(neighbours(here))[0])
+                # Waiting for a door: out to a neighbour and back, so the door deck re-arms; a
+                # neighbour that is no ground first, so its own door does not outrank the backstop.
+                around = sorted(neighbours(here))
+                plain = [n for n in around if n not in GROUND_DECKS]
+                self.step((plain or around)[0])
             self.deal(allow=True)
 
 
@@ -833,6 +886,8 @@ def _summary(policy: Policy, rows: list[RunReport]) -> dict[str, Any]:
         "door_arrivals": sum(r.door_arrivals for r in rows),
         "door_person_away": sum(r.door_person_away for r in rows),
         "swore": sum(1 for r in rows if r.swore),
+        # Of the cards answered with a choice on offer, the share left to the uniform draw.
+        "uniform_share": round(sum(r.uniform_answers for r in rows) / max(sum(len(r.cards) for r in rows), 1), 3),
         # Runs locked by the backstop (`K1`, from day 12) rather than at a door.
         "backstop": round(sum(1 for r in rows if BACKSTOP[1] in r.cards) / n, 3) if n else 0.0,
         "binding": dict(sorted(binding.items())),

@@ -564,7 +564,7 @@ cards:
             effects:
               # Briar's hunger no longer winds here (v0.27.0 T10, lever 7, spec §10.3): the
               # drifter filled it in 42.5% of 40 runs (band 10-40%), 22.5% without this wind;
-              # every ending's policy kept its own ending (E4b's and E5c's still fill it).
+              # no ending's policy changed a run (E4b's and E5c's still fill it; fix round 1).
               - { type: value, name: ashen_pressure, delta: 1, why: "day 7 pressure" }
 
   # =====================================================================

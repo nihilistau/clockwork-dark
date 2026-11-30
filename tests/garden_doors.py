@@ -31,12 +31,12 @@ with ONE clause's writer avoided, and ``UNWALKABLE`` the clauses no card-only
 walk can leave alone unmet, each with its reason. Every walk was tried on seeds
 1-20 and is pinned to one (``SEEDS``, ``Unearned.seed``).
 
-THE TABLES LIVE IN THE HARNESS (v0.27.0 T10). ``GROUNDS``, ``GROUND_DECKS``,
-``DOORS``, ``BACKSTOP``, the profiles (``KEEP`` ... ``LEGION``), ``BASES``,
-``PATHS``, ``MORNINGS`` and ``road`` are ``scripts/simulate_garden.py``'s,
-imported here, so the doors harness's 23 policies and these walks answer the
-cards from one table (as ``tests/clockwork_walks.py`` imports
-``scripts/simulate_doors.py``'s helpers, ruling M13).
+THE SHARED TABLES (v0.27.0 T10). ``GROUNDS``, ``GROUND_DECKS``, ``DOORS``,
+``BACKSTOP``, ``PATHS``, ``MORNINGS`` and ``road`` are
+``scripts/simulate_garden.py``'s, imported here (as ``tests/clockwork_walks.py``
+imports ``scripts/simulate_doors.py``'s helpers, ruling M13). The profiles and
+``BASES`` are the walks' own: the harness's policies prefer only the §4.7
+writers and answer everything else uniformly (spec §10.1).
 
 Version: v0.1.0 [2026-11-30]
 """
@@ -46,9 +46,7 @@ from __future__ import annotations
 from typing import Any, Callable, Optional
 
 from engine.game.state import GameState
-from scripts.simulate_garden import (BACKSTOP, BASES, DOORS, EQUAL, FEAST, GROUND_DECKS, GROUNDS,  # noqa: F401
-                                     KEEP, KEPT, LEGION, MORNINGS, PATHS, ROOTS, ROOTS_BEATS, SHOWN,
-                                     WINTER, WINTER_KILL, road, with_beats)
+from scripts.simulate_garden import BACKSTOP, DOORS, GROUND_DECKS, GROUNDS, MORNINGS, PATHS, road  # noqa: F401
 
 __all__ = ["BACKSTOP", "BASES", "DOORS", "GROUNDS", "GROUND_DECKS", "MORNINGS", "PATHS", "SEEDS",
            "UNEARNED", "UNWALKABLE", "Walk", "ground_of", "play", "press", "road", "unearned", "walk_to"]
@@ -58,12 +56,172 @@ __all__ = ["BACKSTOP", "BASES", "DOORS", "GROUNDS", "GROUND_DECKS", "MORNINGS", 
 MAX_TURNS = 600
 
 
-#: The tests' name for the harness's ``with_beats`` (a profile with more answers laid over it).
-_with = with_beats
-
-
 def ground_of(ending_id: str) -> str:
     return GROUNDS[ending_id]
+
+
+# ---------------------------------------------------------------------------
+# How a walk answers the cards: five ways of living in the Garden
+# ---------------------------------------------------------------------------
+#
+# A card a profile does not name is answered with its first offered beat. Each
+# profile is a whole hand of answers for ten days, because the gates are
+# thresholds (autonomy 55, favour 70, knowledge 40, ...) that only a run's whole
+# shape meets; PATHS below names, per ending, the §4.7 writers inside it.
+
+
+def _with(base: dict[str, str], *more: dict[str, str], **beats: str) -> dict[str, str]:
+    out = dict(base)
+    for extra in more:
+        out.update(extra)
+    out.update(beats)
+    return out
+
+
+#: Keeps herself: refuses the gift cleanly, learns the law from Thornwake, earns
+#: Sophia's respect at the feast (`sophia_respected_spine_d3`), and on day 7
+#: hears her agree to talk about leaving. Autonomy and knowledge run to their caps.
+KEEP: dict[str, str] = {
+    "P1_threshold_slip": "turn_away_hard", "P3_sophia_appears": "ask_who_she_really_is",
+    "P4_question_of_entry": "bargain_at_the_threshold", "P6_first_law_time": "touch_the_moth",
+    "P7_guest_house_threshold": "thank_her_and_take_distance", "P8_night_zero": "night0_alone",
+    "D1_01_waking": "watch_the_mortal_window", "D1_02_bloomkin_valet": "interrogate_the_bloomkin",
+    "D1_03_wardrobe": "keep_mortal_clothes", "D1_04_court_audience": "approach_without_bowing",
+    "D1_05_gift_of_soft_thorns": "refuse_cleanly_aftermath", "D1_07_afternoon_fork": "wander_the_labyrinth_edge",
+    "D1_08_evening": "ask_for_a_lesson", "D1_09_night": "leave_it_in_the_bowl",
+    "DX_wine_from_a_minor_lord": "refuse_with_law_shaped_words", "DX_memory_bee": "swat_it",
+    "D2_02_sophia_releases_you": "leave_cold", "D2_03_choose_a_teacher": "seek_the_captain",
+    "D2_05_law_practice": "name_the_thread_aloud", "D2_07_sophia_debrief": "none_of_your_business",
+    "D2_08_night": "sleep_inside_the_circle", "DX_root_crypt_threshold": "stay_and_listen",
+    "DX_singing_thorn_gift": "invoke_hospitality",
+    "D3_01_morning_after": "write_the_laws_down", "D3_02_the_invitation": "negotiate_the_terms_of_the_seat",
+    "D3_03_preparation": "set_a_boundary_she_honours", "D3_04_the_feast": "course_three_toast_to_doors",
+    "D3_05_ashen_vale": "perform_neutrality", "D3_06_her_reaction": "she_respects_the_spine",
+    "D3_07_the_night": "the_impossible_horticulture", "DX_the_gold_fruit": "eat_nothing",
+    "D4_01_frost_on_roses": "touch_the_frost", "D4_02_sophia_morning": "tell_her_you_might_listen_again",
+    "D4_03_the_day_branch": "seek_the_captain", "D4_05_the_honest_cold": "outcome_counter_for_equality",
+    "D4_06_sophia_learns": "confess_and_ask_for_the_door", "D4_08_night": "chalk_sleep",
+    "DX_court_trial": "testify_using_the_law", "DX_serve_at_the_throne": "overhear_the_previous_lover",
+    "DX_labyrinth_edge_chase": "cut_out_with_chalk_or_law",
+    "D5_00_entry_bias": "enter_declaring_chalk_or_iron", "D5_03_heart_trial_variants": "rose_cut_a_path_for_yourself",
+    "D5_04_pressure_or_shortcut": "leave_the_seed", "D5_05_the_exit": "you_are_out",
+    "D5_06_night_aftermath": "she_receives_the_self", "DX_lior_in_the_water": "refuse_the_upgrade",
+    "DX_the_lovers_ring": "take_the_ring",
+    "D6_01_descent": "hesitate_at_the_top", "D6_02_sap_gallery": "examine_three_plaques",
+    "D6_03_elias": "how_do_i_leave", "D6_04_relic_choice": "take_the_pressed_letter",
+    "D6_05_mother_briar": "i_belong_to_myself", "D6_06_the_three_hungers": "feed_her_fear",
+    "D6_07_sophia_at_the_stairs": "i_will_not_become_elias", "D6_08_night": "refuse_honeyed_night",
+    "D7_01_waking_by_compass": "omen_refuse_honeyed", "D7_04_faction_triage": "seek_the_law",
+    "D7_05_resource_moment": "keep_everything_in_your_pocket", "D7_06_sophia_private": "terms_will_discuss_leave",
+    "D7_07_night": "seal_with_the_law", "DX_mara_speaks": "refuse_her", "DX_use_the_mortalslip": "keep_it_unspent",
+    "DX_night_market_ledger": "read_the_ledger_and_leave",
+    "D8_01_summons": "go_to_the_pools", "D8_02_payment": "pay_a_memory",
+    "D8_03_mirror_of_endings": "inspect_without_swearing", "D8_04_false_self": "walk_through_without_touching",
+    "D8_05_war_table": "rehearse_the_law", "D8_07_night_before": "the_mirror_dream",
+    "F0_dawn": "refuse_the_salt_sleep", "F1_approach_vector": "go_to_the_gate", "DX_look_back_at_the_gate": "keep_walking",
+}
+
+#: Stands level with her: a costly gift (a live bargain), the peer attempt in the
+#: labyrinth (`L3`), love and a door at the stairs, the equal path on day 7.
+EQUAL = _with(KEEP, {
+    "P3_sophia_appears": "hold_her_gaze_in_silence", "P4_question_of_entry": "enter_as_guest",
+    "P6_first_law_time": "price_her_correctly", "P7_guest_house_threshold": "ask_her_to_stay",
+    "D1_02_bloomkin_valet": "comply_gracefully", "D1_03_wardrobe": "wear_the_living_silk",
+    "D1_05_gift_of_soft_thorns": "extract_a_costly_gift", "D1_08_evening": "invite_intimacy",
+    "D2_02_sophia_releases_you": "affectionate_goodbye", "D2_07_sophia_debrief": "full_honesty", "D2_08_night": "she_arrives",
+    "D3_02_the_invitation": "accept_the_seat", "D3_03_preparation": "set_a_boundary_she_honours",
+    "D3_04_the_feast": "course_two_dance_with_her", "D3_05_ashen_vale": "side_with_her_publicly",
+    "D3_06_her_reaction": "loyal_claim", "D3_07_the_night": "the_soft_peak",
+    "D4_02_sophia_morning": "reassure_her", "D4_06_sophia_learns": "confess_and_still_choose_her", "D4_08_night": "repair_with_her",
+    "D5_03_heart_trial_variants": "rose_cut_a_path_for_yourself", "D5_06_night_aftermath": "she_receives_the_peer_attempt",
+    "D6_07_sophia_at_the_stairs": "i_want_you_and_a_door", "D6_08_night": "love_and_door_night",
+    "D7_01_waking_by_compass": "omen_love_and_door", "D7_04_faction_triage": "stand_with_her_in_court",
+    "D7_06_sophia_private": "terms_offers_equal_path", "D7_07_night": "seal_with_her",
+    "D8_03_mirror_of_endings": "she_is_at_the_edge_of_the_pool", "D8_05_war_table": "draft_terms_with_her",
+    "D8_07_night_before": "the_partnership_night",
+    "F1_approach_vector": "go_to_the_throne", "F2_climax_collision": "the_court_rules_on_dual_standing",
+})
+
+#: Kept: claimed at the threshold, the gift worn, every night spent with her,
+#: devotion at the stairs, the thrall talk on day 7 and the consent on day 8.
+KEPT = _with(EQUAL, {
+    "P1_threshold_slip": "follow_the_scent", "P4_question_of_entry": "enter_as_claimed",
+    "D1_04_court_audience": "kneel_unasked", "D1_05_gift_of_soft_thorns": "accept_the_gift",
+    "D1_07_afternoon_fork": "walk_with_her_privately", "D1_09_night": "eat_the_black_fruit",
+    "D3_03_preparation": "be_still_for_her_hands", "D3_07_the_night": "give_her_the_night_to_spend",
+    "D4_02_sophia_morning": "stay_where_she_can_see_you", "D5_03_heart_trial_variants": "rose_kneel_at_the_heart",
+    "D5_06_night_aftermath": "ask_to_be_kept_tonight", "D6_07_sophia_at_the_stairs": "more_than_before",
+    "D6_08_night": "devotion_night_ask_for_the_words", "D7_01_waking_by_compass": "omen_devotion",
+    "D7_04_faction_triage": "stand_with_her_in_court", "D7_06_sophia_private": "terms_demands_thrall_talk",
+    "D7_07_night": "seal_yourself_to_her", "D8_04_false_self": "kiss_the_false_self",
+    "D8_05_war_table": "the_almost_thrall_conversation", "D8_07_night_before": "the_surrender_night",
+    "F1_approach_vector": "go_to_the_soft_hours", "F2_climax_collision": "the_mortal_world_interrupts",
+})
+
+#: Kept in front of the court: condemnation at the stairs, the public leverage on
+#: day 8, the consent asked for on the last night.
+SHOWN = _with(KEPT, {
+    "D6_07_sophia_at_the_stairs": "you_made_a_museum_of_love", "D6_08_night": "condemn_night",
+    "D7_01_waking_by_compass": "omen_condemn", "D8_05_war_table": "plan_public_leverage",
+    "D8_07_night_before": "the_asking_night", "F1_approach_vector": "go_to_the_throne",
+})
+
+#: Listens to winter: the Vale heard out at the feast, his passport taken.
+WINTER = _with(KEEP, {
+    "D1_07_afternoon_fork": "the_edge_of_the_feast", "D2_08_night": "sleep_unwarded",
+    "D3_05_ashen_vale": "hear_him_out", "D3_06_her_reaction": "refuse_to_repeat_it",
+    "D4_03_the_day_branch": "remain_at_court", "D4_05_the_honest_cold": "outcome_take_the_passport",
+    "D7_04_faction_triage": "answer_the_vale", "D7_07_night": "seal_with_winter",
+    "D8_05_war_table": "collect_on_winter", "F1_approach_vector": "go_north_to_the_spindle",
+})
+
+#: Lets winter in without owing it: the pressure built, no passport, and the
+#: field given to the Vale on the last morning.
+WINTER_KILL = _with(WINTER, {
+    "D3_04_the_feast": "course_two_dance_with_a_stranger", "D4_05_the_honest_cold": "price_one_unnamed_service",
+    "D7_04_faction_triage": "seek_the_law", "F2b_declarations": "winter_takes_the_field",
+})
+
+#: Feeds the roots: the feast refused, the Seat wanted aloud, the deal struck
+#: with what is under her.
+ROOTS_BEATS: dict[str, str] = {
+    "D1_07_afternoon_fork": "wander_the_labyrinth_edge", "DX_root_crypt_threshold": "the_heartbeat_in_the_wall",
+    "D3_02_the_invitation": "refuse_the_feast", "DX_serve_at_the_throne": "overhear_the_politics",
+    "D6_01_descent": "descend_declaring_iron_or_chalk", "D6_05_mother_briar": "i_want_the_seat",
+    "D6_06_the_three_hungers": "feed_her_ambition", "D6_07_sophia_at_the_stairs": "i_made_a_deal_with_what_is_under_you",
+    "D6_08_night": "briar_touched_night", "D7_01_waking_by_compass": "omen_briar_touched",
+    "D7_02_court_emergency": "crisis_beta_root_bleed", "D7_04_faction_triage": "face_the_root_signs",
+    "D7_05_resource_moment": "draw_the_iron", "D8_05_war_table": "rehearse_the_law",
+    "F1_approach_vector": "go_down_to_the_deep", "F2_climax_collision": "the_roots_interrupt_the_court",
+}
+ROOTS = _with(KEEP, ROOTS_BEATS)
+
+#: Defies her in public, condemns her at the stairs, and sits at her table.
+FEAST = _with(KEEP, {
+    "D3_05_ashen_vale": "insult_her", "D6_07_sophia_at_the_stairs": "you_made_a_museum_of_love",
+    "D6_08_night": "condemn_night", "D7_01_waking_by_compass": "omen_condemn",
+    "D8_05_war_table": "plan_public_leverage", "F1_approach_vector": "go_to_the_glade",
+    "F2b_declarations": "the_table_is_set_for_you",
+})
+
+#: Learns at the water: Lior for a teacher, the better self kissed.
+LEGION = _with(KEEP, {
+    "D2_03_choose_a_teacher": "seek_the_mirrors", "D8_04_false_self": "kiss_the_false_self",
+    "F1_approach_vector": "go_to_the_pools",
+})
+
+
+# ---------------------------------------------------------------------------
+# The walks' profiles
+# ---------------------------------------------------------------------------
+
+#: ending id -> the profile its walk answers the rest of the hand with.
+BASES: dict[str, dict[str, str]] = {
+    "E1a": KEEP, "E1b": KEEP, "E1c": KEEP, "E1d": KEEP, "E6c": KEEP, "E6d": KEEP, "E6e": KEEP, "E4e": KEEP,
+    "E5a": KEEP, "E5b": KEEP, "E2a": EQUAL, "E2b": EQUAL, "E2c": EQUAL, "E4a": EQUAL,
+    "E3a": KEPT, "E3c": KEPT, "E3b": SHOWN, "E6a": WINTER, "E4c": WINTER_KILL,
+    "E4b": ROOTS, "E5c": ROOTS, "E4d": FEAST, "E6b": LEGION,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -272,7 +430,7 @@ class Walk:
 
 
 #: Learns as little as a run can: every beat that teaches is passed over.
-LEARN_LITTLE = with_beats(KEEP, {
+LEARN_LITTLE = _with(KEEP, {
     "P1_threshold_slip": "turn_away_hard", "P3_sophia_appears": "say_you_are_leaving",
     "P4_question_of_entry": "refuse_entry", "P6_first_law_time": "ask_to_be_sent_back",
     "P7_guest_house_threshold": "thank_her_and_take_distance", "P8_night_zero": "night0_alone",
@@ -327,7 +485,7 @@ BACKSTOP_DAY = 12
 
 def walk_to(ending_id: str, *, linger_until_day: int = 0) -> Walk:
     """The card-only setup that earns ``ending_id`` and stands at its ground (or, lingering, nowhere)."""
-    prefer = with_beats(BASES[ending_id], dict(PATHS[ending_id]))
+    prefer = _with(BASES[ending_id], dict(PATHS[ending_id]))
     name = f"walk_to_{ending_id}" + ("_and_past_every_door" if linger_until_day else "")
     return Walk(name, prefer, MORNINGS.get(ending_id, {}), ground_of(ending_id),
                 linger_until_day=linger_until_day, required=PATHS[ending_id])
@@ -344,7 +502,7 @@ _NO_WAY = {"D7_06_sophia_private": "terms_demands_war_ally", "D7_04_faction_tria
            "D2_03_choose_a_teacher": "seek_the_mirrors", "D7_07_night": "seal_with_nobody",
            "D8_05_war_table": "draft_terms_with_her"}
 #: Her word kept, then herself given up a little at a time, so the Gate finds her short.
-_SPENT = with_beats(KEEP, {
+_SPENT = _with(KEEP, {
     "D4_02_sophia_morning": "stay_where_she_can_see_you", "D4_08_night": "exiled_to_the_room",
     "D5_00_entry_bias": "enter_empty_handed", "D5_03_heart_trial_variants": "rose_kneel_at_the_heart",
     "D5_04_pressure_or_shortcut": "the_seed_in_the_soil", "D5_06_night_aftermath": "ask_to_be_kept_tonight",
@@ -357,9 +515,9 @@ _SPENT = with_beats(KEEP, {
     "F1_approach_vector": "go_to_the_throne", "F2_climax_collision": "the_vale_claims_his_debt",
     "DX_look_back_at_the_gate": "look_back",
 })
-_KEPT_AT_THE_GATE = with_beats(KEPT, D7_04_faction_triage="seek_the_law", F1_approach_vector="go_to_the_gate")
+_KEPT_AT_THE_GATE = _with(KEPT, D7_04_faction_triage="seek_the_law", F1_approach_vector="go_to_the_gate")
 #: Kept, but with the iron pin taken on the first afternoon.
-_KEPT_WITH_IRON = with_beats(_KEPT_AT_THE_GATE, {k: KEEP[k] for k in (
+_KEPT_WITH_IRON = _with(_KEPT_AT_THE_GATE, {k: KEEP[k] for k in (
     "P1_threshold_slip", "P3_sophia_appears", "P4_question_of_entry", "P6_first_law_time",
     "P7_guest_house_threshold", "P8_night_zero", "D1_04_court_audience", "D1_05_gift_of_soft_thorns",
     "D1_07_afternoon_fork", "D1_09_night")})
@@ -368,7 +526,7 @@ _BRIAR_WRITERS = ("D1_07_afternoon_fork", "DX_root_crypt_threshold", "D3_02_the_
                   "D7_01_waking_by_compass", "D7_02_court_emergency", "D7_04_faction_triage",
                   "D7_05_resource_moment", "DX_serve_at_the_throne")
 #: Close to her, but never the peer attempt and never an equal's word.
-_FOND = with_beats(KEEP, {
+_FOND = _with(KEEP, {
     "D1_08_evening": "invite_intimacy", "D2_07_sophia_debrief": "full_honesty",
     "D3_04_the_feast": "course_two_dance_with_her", "D3_07_the_night": "the_soft_peak",
     "D4_02_sophia_morning": "reassure_her", "D4_06_sophia_learns": "confess_and_still_choose_her",
@@ -379,7 +537,7 @@ _FOND = with_beats(KEEP, {
     "F1_approach_vector": "go_to_the_gate", "F2_climax_collision": "the_court_rules_on_dual_standing",
 })
 #: Kept by her, with the favour she gave taken back on the way.
-_KEPT_COOLED = with_beats(KEPT, {
+_KEPT_COOLED = _with(KEPT, {
     "D6_05_mother_briar": "i_want_the_seat", "D6_07_sophia_at_the_stairs": "you_made_a_museum_of_love",
     "D6_08_night": "condemn_night", "D7_01_waking_by_compass": "omen_condemn",
     "D7_04_faction_triage": "answer_the_vale", "D7_07_night": "the_mirror_dream",
@@ -387,7 +545,7 @@ _KEPT_COOLED = with_beats(KEPT, {
     "D8_07_night_before": "the_cold_night", "F2b_declarations": "declare_her_removal",
 })
 #: Devoted, kept from the start of day 4, never quite gone.
-_DEVOTED = with_beats(EQUAL, {
+_DEVOTED = _with(EQUAL, {
     "D4_02_sophia_morning": "stay_where_she_can_see_you", "D5_03_heart_trial_variants": "rose_kneel_at_the_heart",
     "D5_06_night_aftermath": "ask_to_be_kept_tonight", "D6_07_sophia_at_the_stairs": "more_than_before",
     "D6_08_night": "devotion_night_ask_for_the_words", "D7_01_waking_by_compass": "omen_devotion",
@@ -398,7 +556,7 @@ _DEVOTED = with_beats(EQUAL, {
     "F2_climax_collision": "the_mortal_world_interrupts", "DX_look_back_at_the_gate": "keep_walking",
 })
 #: Devoted with little heat: favour earned by service and honesty, not by nights.
-_COOL_DEVOTION = with_beats(KEEP, {
+_COOL_DEVOTION = _with(KEEP, {
     "P4_question_of_entry": "enter_as_guest", "P6_first_law_time": "ask_why_tell_me",
     "P7_guest_house_threshold": "ask_about_the_black_fruit", "D1_02_bloomkin_valet": "comply_gracefully",
     "D1_04_court_audience": "approach_and_bow", "D1_05_gift_of_soft_thorns": "accept_the_gift",
@@ -424,7 +582,7 @@ _PUBLIC = {"D6_07_sophia_at_the_stairs": "you_made_a_museum_of_love", "D6_08_nig
            "D8_05_war_table": "plan_public_leverage", "D8_07_night_before": "the_asking_night"}
 #: Her word on day 7, devoted at the stairs, then the oath home sworn at the water
 #: and given up in the same night (the mirror's `swear` pressed while D8_04 is dealt).
-_SWORN_THEN_KEPT = with_beats(_SPENT, {
+_SWORN_THEN_KEPT = _with(_SPENT, {
     "D1_08_evening": "invite_intimacy", "D3_07_the_night": "the_soft_peak",
     "D5_06_night_aftermath": "she_receives_devotion", "D6_05_mother_briar": "i_want_a_door_home",
     "D6_08_night": "devotion_night", "D7_05_resource_moment": "keep_everything_in_your_pocket",
@@ -447,64 +605,64 @@ class Unearned:
 #: the ending's door. Each was tried on seeds 1-20 (T9) and pinned to the first that holds.
 UNEARNED: dict[tuple[str, str], Unearned] = {
     ("E1a", "e1_autonomy"): Unearned(_SPENT),
-    ("E1a", "e1a_her_word"): Unearned(with_beats(KEEP, D7_06_sophia_private="terms_demands_war_ally")),
-    ("E1a", "e1a_not_while_eaten"): Unearned(with_beats(KEEP, {k: v for k, v in ROOTS_BEATS.items() if k not in (
+    ("E1a", "e1a_her_word"): Unearned(_with(KEEP, D7_06_sophia_private="terms_demands_war_ally")),
+    ("E1a", "e1a_not_while_eaten"): Unearned(_with(KEEP, {k: v for k, v in ROOTS_BEATS.items() if k not in (
         "D6_07_sophia_at_the_stairs", "D6_08_night", "D7_01_waking_by_compass")}, F1_approach_vector="go_to_the_gate")),
     ("E1b", "e1_autonomy"): Unearned(_KEPT_AT_THE_GATE),
-    ("E1b", "e1_a_way_out"): Unearned(with_beats(KEEP, _NO_WAY, D1_05_gift_of_soft_thorns="extract_a_costly_gift")),
+    ("E1b", "e1_a_way_out"): Unearned(_with(KEEP, _NO_WAY, D1_05_gift_of_soft_thorns="extract_a_costly_gift")),
     ("E1b", "e1b_a_price"): Unearned(KEEP),
     ("E1c", "e1_autonomy"): Unearned(_KEPT_WITH_IRON),
-    ("E1c", "e1_a_way_out"): Unearned(with_beats(KEEP, _NO_WAY)),
-    ("E1c", "e1c_iron"): Unearned(with_beats(KEEP, D7_06_sophia_private="terms_demands_war_ally",
+    ("E1c", "e1_a_way_out"): Unearned(_with(KEEP, _NO_WAY)),
+    ("E1c", "e1c_iron"): Unearned(_with(KEEP, D7_06_sophia_private="terms_demands_war_ally",
                                         D1_07_afternoon_fork="rest_at_the_guest_house")),
     ("E1c", "e1c_not_consenting"): Unearned(KEEP),
     ("E1d", "e1_autonomy"): Unearned(_KEPT_AT_THE_GATE),
-    ("E1d", "e1_a_way_out"): Unearned(with_beats(KEEP, _NO_WAY)),
+    ("E1d", "e1_a_way_out"): Unearned(_with(KEEP, _NO_WAY)),
     ("E6c", "e6c_the_offer"): Unearned(KEEP),
     ("E6e", "e6e_mara"): Unearned(KEEP),
     ("E6d", "e6d_ledger"): Unearned(KEEP),
-    ("E4a", "e4a_her_fondness"): Unearned(with_beats(KEEP, F1_approach_vector="go_to_the_glade")),
-    ("E6b", "e6b_lior"): Unearned(with_beats(KEEP, D8_04_false_self="kiss_the_false_self")),
-    ("E6b", "e6b_false_self"): Unearned(with_beats(LEGION, D8_04_false_self="walk_through_without_touching")),
-    ("E6a", "e6a_route"): Unearned(with_beats(WINTER, D3_05_ashen_vale="perform_neutrality",
+    ("E4a", "e4a_her_fondness"): Unearned(_with(KEEP, F1_approach_vector="go_to_the_glade")),
+    ("E6b", "e6b_lior"): Unearned(_with(KEEP, D8_04_false_self="kiss_the_false_self")),
+    ("E6b", "e6b_false_self"): Unearned(_with(LEGION, D8_04_false_self="walk_through_without_touching")),
+    ("E6a", "e6a_route"): Unearned(_with(WINTER, D3_05_ashen_vale="perform_neutrality",
                                          D3_06_her_reaction="hold_the_neutral_line")),
     # The winter debt cut with the law on the sixth morning (the contracts overlay), the passport burned at dawn.
-    ("E6a", "e6a_price"): Unearned(with_beats(WINTER, F0_dawn="burn_the_passport"),
+    ("E6a", "e6a_price"): Unearned(_with(WINTER, F0_dawn="burn_the_passport"),
                                    mornings={6: {"action": "cut", "target": "template:ashen_service_owed/law"}}),
-    ("E4c", "e4c_winter_won"): Unearned(with_beats(WINTER_KILL, F2b_declarations="declare_the_seat_abandoned")),
-    ("E4d", "e4d_the_table_set"): Unearned(with_beats(FEAST, F2b_declarations="declare_the_seat_abandoned")),
-    ("E4b", "e4b_the_roots_full"): Unearned(with_beats(ROOTS, {k: KEEP[k] for k in _BRIAR_WRITERS if k in KEEP},
+    ("E4c", "e4c_winter_won"): Unearned(_with(WINTER_KILL, F2b_declarations="declare_the_seat_abandoned")),
+    ("E4d", "e4d_the_table_set"): Unearned(_with(FEAST, F2b_declarations="declare_the_seat_abandoned")),
+    ("E4b", "e4b_the_roots_full"): Unearned(_with(ROOTS, {k: KEEP[k] for k in _BRIAR_WRITERS if k in KEEP},
                                                   F1_approach_vector="go_to_the_gate",
                                                   F2_climax_collision="the_vale_claims_his_debt",
                                                   D3_02_the_invitation="negotiate_the_terms_of_the_seat",
                                                   D7_02_court_emergency="crisis_gamma_mortal_leak",
                                                   D6_01_descent="hesitate_at_the_top",
                                                   DX_serve_at_the_throne="overhear_the_previous_lover")),
-    ("E5a", "e5a_mercy_declared"): Unearned(with_beats(KEEP, _SEAT, F2b_declarations="declare_her_removal")),
-    ("E5b", "e5b_removal_declared"): Unearned(with_beats(KEEP, _SEAT, F2b_declarations="declare_mercy_for_her")),
-    ("E5a", "e5_key"): Unearned(with_beats(KEEP, _SEAT, D7_04_faction_triage="seek_the_law",
+    ("E5a", "e5a_mercy_declared"): Unearned(_with(KEEP, _SEAT, F2b_declarations="declare_her_removal")),
+    ("E5b", "e5b_removal_declared"): Unearned(_with(KEEP, _SEAT, F2b_declarations="declare_mercy_for_her")),
+    ("E5a", "e5_key"): Unearned(_with(KEEP, _SEAT, D7_04_faction_triage="seek_the_law",
                                       F2b_declarations="declare_mercy_for_her")),
-    ("E5b", "e5_key"): Unearned(with_beats(KEEP, _SEAT, D7_04_faction_triage="seek_the_law",
+    ("E5b", "e5_key"): Unearned(_with(KEEP, _SEAT, D7_04_faction_triage="seek_the_law",
                                       F2b_declarations="declare_her_removal")),
-    ("E5a", "e5_autonomy"): Unearned(with_beats(KEPT, _SEAT, F2b_declarations="declare_mercy_for_her")),
-    ("E5b", "e5_autonomy"): Unearned(with_beats(KEPT, _SEAT, F2b_declarations="declare_her_removal")),
-    ("E5a", "e5_knowledge"): Unearned(with_beats(LEARN_LITTLE, _SEAT, F2b_declarations="declare_mercy_for_her"), seed=4),
-    ("E5b", "e5_knowledge"): Unearned(with_beats(LEARN_LITTLE, _SEAT, F2b_declarations="declare_her_removal"), seed=4),
-    ("E5c", "e5_knowledge"): Unearned(with_beats(LEARN_LITTLE, {
+    ("E5a", "e5_autonomy"): Unearned(_with(KEPT, _SEAT, F2b_declarations="declare_mercy_for_her")),
+    ("E5b", "e5_autonomy"): Unearned(_with(KEPT, _SEAT, F2b_declarations="declare_her_removal")),
+    ("E5a", "e5_knowledge"): Unearned(_with(LEARN_LITTLE, _SEAT, F2b_declarations="declare_mercy_for_her"), seed=4),
+    ("E5b", "e5_knowledge"): Unearned(_with(LEARN_LITTLE, _SEAT, F2b_declarations="declare_her_removal"), seed=4),
+    ("E5c", "e5_knowledge"): Unearned(_with(LEARN_LITTLE, {
         "D3_02_the_invitation": "refuse_the_feast", "D6_01_descent": "descend_declaring_iron_or_chalk",
         "D6_05_mother_briar": "i_want_the_seat", "D6_06_the_three_hungers": "refuse_to_feed_her",
         "D7_04_faction_triage": "face_the_root_signs", "F1_approach_vector": "go_down_to_the_deep",
         "F2_climax_collision": "the_roots_interrupt_the_court"}), seed=4),
-    ("E5c", "e5_autonomy"): Unearned(with_beats(KEPT, ROOTS_BEATS)),
-    ("E5c", "e5_key"): Unearned(with_beats(ROOTS, D7_04_faction_triage="seek_the_law", D8_05_war_table="rehearse_the_law")),
-    ("E5c", "e5_ambition"): Unearned(with_beats(ROOTS, D6_05_mother_briar="i_belong_to_myself",
+    ("E5c", "e5_autonomy"): Unearned(_with(KEPT, ROOTS_BEATS)),
+    ("E5c", "e5_key"): Unearned(_with(ROOTS, D7_04_faction_triage="seek_the_law", D8_05_war_table="rehearse_the_law")),
+    ("E5c", "e5_ambition"): Unearned(_with(ROOTS, D6_05_mother_briar="i_belong_to_myself",
                                            D6_06_the_three_hungers="refuse_to_feed_her")),
-    ("E5c", "e5c_the_roots_rising"): Unearned(with_beats(KEEP, _SEAT, F2b_declarations="declare_mercy_for_her")),
-    ("E2a", "e2_favor"): Unearned(with_beats(KEEP, F1_approach_vector="go_to_the_throne")),
+    ("E5c", "e5c_the_roots_rising"): Unearned(_with(KEEP, _SEAT, F2b_declarations="declare_mercy_for_her")),
+    ("E2a", "e2_favor"): Unearned(_with(KEEP, F1_approach_vector="go_to_the_throne")),
     # Kept, but the gift's price asked rather than the collar taken: no Body bond (e2_no_collar holds).
-    ("E2a", "e2_autonomy"): Unearned(with_beats(KEPT, F1_approach_vector="go_to_the_throne",
+    ("E2a", "e2_autonomy"): Unearned(_with(KEPT, F1_approach_vector="go_to_the_throne",
                                            D1_05_gift_of_soft_thorns="extract_a_costly_gift")),
-    ("E2a", "e2_seed"): Unearned(with_beats(KEEP, {
+    ("E2a", "e2_seed"): Unearned(_with(KEEP, {
         "D2_08_night": "sleep_inside_the_circle", "D3_03_preparation": "modify_it",
         "D3_06_her_reaction": "hold_the_neutral_line", "D3_07_the_night": "not_tonight_mark",
         "D4_02_sophia_morning": "reassure_her", "D4_05_the_honest_cold": "outcome_information_only",
@@ -517,49 +675,49 @@ UNEARNED: dict[tuple[str, str], Unearned] = {
         "D8_03_mirror_of_endings": "she_is_at_the_edge_of_the_pool", "D8_05_war_table": "rehearse_the_law",
         "D8_07_night_before": "the_mirror_dream", "F1_approach_vector": "go_to_the_throne",
         "F2_climax_collision": "the_mortal_world_interrupts", "DX_look_back_at_the_gate": "look_back"})),
-    ("E2b", "e2_favor"): Unearned(with_beats(_FOND, D3_07_the_night="the_impossible_horticulture",
+    ("E2b", "e2_favor"): Unearned(_with(_FOND, D3_07_the_night="the_impossible_horticulture",
                                         D6_03_elias="how_do_i_stay_without_becoming_you",
                                         F2_climax_collision="the_vale_claims_his_debt",
                                         F2b_declarations="declare_the_seat_abandoned")),
-    ("E2b", "e2_autonomy"): Unearned(with_beats(KEPT, F1_approach_vector="go_to_the_throne",
+    ("E2b", "e2_autonomy"): Unearned(_with(KEPT, F1_approach_vector="go_to_the_throne",
                                            D1_05_gift_of_soft_thorns="extract_a_costly_gift",
                                            D6_03_elias="how_do_i_stay_without_becoming_you",
                                            F2b_declarations="declare_the_seat_abandoned")),
     ("E2b", "e2b_seat_abandoned"): Unearned(EQUAL),
     # The collar worn to the throne: the gift taken (a live `obligation_gift`, tagged Body).
-    ("E2a", "e2_no_collar"): Unearned(with_beats(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift")),
-    ("E2b", "e2_no_collar"): Unearned(with_beats(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift",
+    ("E2a", "e2_no_collar"): Unearned(_with(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift")),
+    ("E2b", "e2_no_collar"): Unearned(_with(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift",
                                             F2b_declarations="declare_the_seat_abandoned")),
-    ("E2c", "e2_no_collar"): Unearned(with_beats(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift")),
-    ("E2c", "e2_favor"): Unearned(with_beats(_FOND, D8_02_payment="pay_with_a_secret_about_her")),
-    ("E2c", "e2_autonomy"): Unearned(with_beats(EQUAL, {
+    ("E2c", "e2_no_collar"): Unearned(_with(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift")),
+    ("E2c", "e2_favor"): Unearned(_with(_FOND, D8_02_payment="pay_with_a_secret_about_her")),
+    ("E2c", "e2_autonomy"): Unearned(_with(EQUAL, {
         "D5_03_heart_trial_variants": "rose_kneel_at_the_heart", "D5_06_night_aftermath": "ask_to_be_kept_tonight",
         "D6_07_sophia_at_the_stairs": "more_than_before", "D6_08_night": "devotion_night_ask_for_the_words",
         "D7_01_waking_by_compass": "omen_devotion", "D7_06_sophia_private": "terms_demands_thrall_talk",
         "D7_07_night": "seal_yourself_to_her", "D8_04_false_self": "kiss_the_false_self",
         "D8_07_night_before": "the_asking_night", "F0_dawn": "burn_the_passport"})),
-    ("E2c", "e2c_cost_visible"): Unearned(with_beats(EQUAL, F2_climax_collision="she_almost_breaks")),
-    ("E3a", "e3_consent"): Unearned(with_beats(KEPT, D8_05_war_table="draft_terms_with_her", D8_07_night_before="the_cold_night")),
-    ("E3c", "e3_consent"): Unearned(with_beats(KEPT, D8_05_war_table="draft_terms_with_her", D8_07_night_before="the_cold_night")),
-    ("E3b", "e3_consent"): Unearned(with_beats(SHOWN, D8_07_night_before="the_cold_night")),
-    ("E3b", "e3b_public_seal"): Unearned(with_beats(SHOWN, D8_05_war_table="the_almost_thrall_conversation")),
+    ("E2c", "e2c_cost_visible"): Unearned(_with(EQUAL, F2_climax_collision="she_almost_breaks")),
+    ("E3a", "e3_consent"): Unearned(_with(KEPT, D8_05_war_table="draft_terms_with_her", D8_07_night_before="the_cold_night")),
+    ("E3c", "e3_consent"): Unearned(_with(KEPT, D8_05_war_table="draft_terms_with_her", D8_07_night_before="the_cold_night")),
+    ("E3b", "e3_consent"): Unearned(_with(SHOWN, D8_07_night_before="the_cold_night")),
+    ("E3b", "e3b_public_seal"): Unearned(_with(SHOWN, D8_05_war_table="the_almost_thrall_conversation")),
     ("E3a", "e3_favor"): Unearned(_KEPT_COOLED),
     ("E3c", "e3_favor"): Unearned(_KEPT_COOLED),
-    ("E3b", "e3_favor"): Unearned(with_beats(SHOWN, {k: _KEPT_COOLED[k] for k in (
+    ("E3b", "e3_favor"): Unearned(_with(SHOWN, {k: _KEPT_COOLED[k] for k in (
         "D6_05_mother_briar", "D7_04_faction_triage", "D7_07_night", "D8_02_payment", "D8_03_mirror_of_endings",
         "F2b_declarations")}, F1_approach_vector="go_to_the_gate")),
-    ("E3a", "e3_autonomy"): Unearned(with_beats(_DEVOTED, D8_04_false_self="walk_through_without_touching",
+    ("E3a", "e3_autonomy"): Unearned(_with(_DEVOTED, D8_04_false_self="walk_through_without_touching",
                                            F1_approach_vector="go_to_the_gate")),
-    ("E3b", "e3_autonomy"): Unearned(with_beats(_DEVOTED, _PUBLIC, {
+    ("E3b", "e3_autonomy"): Unearned(_with(_DEVOTED, _PUBLIC, {
         "D6_08_night": "devotion_night", "D7_04_faction_triage": "answer_the_vale",
         "D7_05_resource_moment": "burn_the_petal_to_summon_her", "D6_05_mother_briar": "i_want_a_door_home",
         "D5_04_pressure_or_shortcut": "the_seed_in_the_soil", "D8_04_false_self": "walk_through_without_touching",
         "F1_approach_vector": "go_to_the_gate"})),
-    ("E3a", "e3_desire"): Unearned(with_beats(_COOL_DEVOTION, D1_04_court_audience="kneel_unasked")),
-    ("E3c", "e3_desire"): Unearned(with_beats(_COOL_DEVOTION, D1_04_court_audience="kneel_unasked",
+    ("E3a", "e3_desire"): Unearned(_with(_COOL_DEVOTION, D1_04_court_audience="kneel_unasked")),
+    ("E3c", "e3_desire"): Unearned(_with(_COOL_DEVOTION, D1_04_court_audience="kneel_unasked",
                                          D3_03_preparation="be_still_for_her_hands",
                                          D5_06_night_aftermath="ask_to_be_kept_tonight")),
-    ("E3b", "e3_desire"): Unearned(with_beats(_COOL_DEVOTION, _PUBLIC, F1_approach_vector="go_to_the_throne",
+    ("E3b", "e3_desire"): Unearned(_with(_COOL_DEVOTION, _PUBLIC, F1_approach_vector="go_to_the_throne",
                                          D5_06_night_aftermath="ask_to_be_kept_tonight")),
     ("E3c", "e3c_drifted"): Unearned(_DEVOTED),
     ("E3a", "e3a_not_forsworn"): Unearned(_SWORN_THEN_KEPT, seed=2, presses=SWEAR_HOME),
