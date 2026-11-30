@@ -191,6 +191,103 @@ def strike_bargain(template_id: str = "", sealed_by: str = "word") -> str:
 @skill(
     pack="core",
     description=(
+        "Renegotiate a live thread into one of its declared variants: the old contract ends "
+        "as transformed and a new one is sealed in its place. The target is "
+        "`thread_id/variant_id`. MUST call before narrating a bargain being reworked."
+    ),
+    category="GAME",
+    trigger="optional",
+    agents=[AGENT_STORYTELLER],
+)
+def renegotiate_thread(target: str = "") -> str:
+    """
+    Turn a sealed thread into a variant of itself (``threads.transform``).
+
+    A variant that declares ``outcome: none`` ends a contract with no contract in its place: that
+    is a cut, not a renegotiation, and it is refused BEFORE ``transform`` runs, which marks the old
+    thread ``transformed`` before it seals anything.
+
+    Args:
+        target: ``thread_id/variant_id``.
+    """
+    from engine.game import threads
+
+    engine = get_active_engine()
+    thread_id, _, variant_id = str(target).partition("/")
+    thread = threads.get(engine.state, thread_id)
+    raw = (threads.templates().get(str((thread or {}).get("template"))) or {}) if thread else {}
+    variant = ((raw.get("renegotiations") or {}) if isinstance(raw, dict) else {}).get(variant_id)
+    if isinstance(variant, dict) and str(variant.get("outcome") or "thread").strip().lower() == threads.OUTCOME_NONE:
+        return json.dumps({"ok": False, "error": "ending a sealed bargain is a cut, not a renegotiation"})
+    receipt = threads.transform(
+        engine.state, thread_id, variant_id, ledger=getattr(engine, "ledger", None)
+    )
+    if not receipt.get("ok"):
+        receipt["error"] = str(receipt.get("text") or "that bargain cannot be reworked that way")
+    return json.dumps(receipt)
+
+
+@skill(
+    pack="core",
+    description=(
+        "Cut a live thread with something that can sever it (an item, a law, a word): the "
+        "bargain is broken and its price paid. The target is `thread_id/cutter`. MUST call "
+        "before narrating a bargain being cut."
+    ),
+    category="GAME",
+    trigger="optional",
+    agents=[AGENT_STORYTELLER],
+)
+def cut_thread(target: str = "") -> str:
+    """
+    Sever a sealed thread (``threads.cut``).
+
+    Args:
+        target: ``thread_id/cutter``.
+    """
+    from engine.game import threads
+
+    engine = get_active_engine()
+    thread_id, _, using = str(target).partition("/")
+    receipt = threads.cut(engine.state, thread_id, using=using, ledger=getattr(engine, "ledger", None))
+    if not receipt.get("ok"):
+        receipt["error"] = str(receipt.get("text") or "that will not cut it")
+    return json.dumps(receipt)
+
+
+@skill(
+    pack="core",
+    description=(
+        "Swear an ending: mark it as the one the player is heading for. Soft until locked, and "
+        "swearing one shuts the ones it closes. MUST call before narrating an oath being taken."
+    ),
+    category="GAME",
+    trigger="optional",
+    agents=[AGENT_STORYTELLER],
+)
+def swear_ending(ending_id: str = "") -> str:
+    """
+    Mark an ending as sworn (the ``ending_intent`` effect; the engine writes it).
+
+    Args:
+        ending_id: An eligible ending's id.
+    """
+    from engine.game.effects import apply_effect
+
+    engine = get_active_engine()
+    receipt = apply_effect(
+        engine.state, {"type": "ending_intent", "ending": str(ending_id)},
+        ledger=getattr(engine, "ledger", None),
+    )
+    if not receipt.get("ok", True):
+        receipt["error"] = str(receipt.get("text") or "the oath was not taken")
+    receipt.setdefault("ok", True)
+    return json.dumps(receipt)
+
+
+@skill(
+    pack="core",
+    description=(
         "Discharge a live thread: the contract is satisfied and stops being "
         "owed. MUST call before narrating a debt being settled."
     ),

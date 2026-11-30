@@ -377,6 +377,22 @@ docs/GOVERNANCE.md NOT WIRED row). Since v0.25.0 a plugin may also export
 `gallery_unlock` block in place of its "Added to the gallery" line (the
 flagship's draws the ending's `gallery` plate).
 
+**Five more overlay verbs, opt-in (v0.27.0).** `OVERLAY_ACTIONS` also holds
+`bargain` (strike a template), `discharge` (settle a live thread),
+`renegotiate` (`thread_id/variant_id`: `threads.transform`), `cut`
+(`thread_id/cutter`: `threads.cut`) and `swear` (an ending id: the
+`ending_intent` effect). They list rows only where the story asks: the four
+thread verbs where `threads.yaml` declares `overlay_verbs: true` at its top
+level (a boolean, checked by the validator), `swear` where `endings.yaml`
+declares `swear_when:` (a condition from the shared grammar; the endings that
+are eligible then, the fail-forward left out, nothing locked yet). Every other
+story's five lists are `[]`. `renegotiate` never lists a variant that declares
+`outcome: none` (a `refuse`: ending a sealed bargain is a cut), and the skill
+refuses one before it writes. `swear` is the one verb a dealt card does not
+refuse (`OVERLAY_DURING_CARD`): it writes only the ending-intent track, so a
+card alone owning the turn is left as it was and executed past; a
+set-piece, an encounter, a job or a scene still refuses it.
+
 **Borrowing does not lend overlays, and that is deliberate.** An overlay looks
 like a visual slot and is not — it is a whole screen written against one
 story's concepts. A funeral-barge test story borrowing the Garden was
@@ -865,9 +881,9 @@ which does this for ANY beat effect refused with a reason); a story with no
 `paths.threads` refuses it ("this story keeps no bargains"). The validator
 refuses a `thread` effect inside a template's or variant's own
 `on_seal`/`on_discharge`/`on_break` (`thread_effect_in_thread_hook`). The
-Wicked Garden's cards are the worked example. **NOT WIRED** until v0.27.0
-T4: renegotiating or cutting a live thread from an overlay
-(`threads.transform`; docs/GOVERNANCE.md). Because the walker plays cards
+Wicked Garden's cards are the worked example. A live thread is renegotiated
+or cut from the contracts overlay (v0.27.0 T4; §2.5's five verbs,
+`overlay_verbs: true`). Because the walker plays cards
 rather than verbs, it seals threads itself (§5.2). A template may declare
 `discharge_requires:` — a condition from the shared grammar, e.g.
 `{min_gold: 12}` — and until it holds the `discharge` verb does not offer the

@@ -145,6 +145,10 @@ cards:
         gate:
           on_pass:
             effects:
+              # `mirror_shown` opens the contracts overlay's `swear` (endings.yaml
+              # `swear_when`, v0.27.0 T4). Every beat of this card sets it: whichever the
+              # player takes, the mirror has been looked into. T6 reworks the card.
+              - { type: flag, flag: mirror_shown }
               - { type: value, name: knowledge, delta: 5 }
               - { type: value, name: autonomy, delta: 3 }
 
@@ -160,6 +164,7 @@ cards:
           on_pass:
             effects:
               - { type: flag, flag: ending_sworn }
+              - { type: flag, flag: mirror_shown }
               - { type: value, name: knowledge, delta: 4 }
               - { type: value, name: autonomy, delta: 2 }
 
@@ -174,6 +179,7 @@ cards:
               - { flag: act2_compass_love_and_door }
           on_pass:
             effects:
+              - { type: flag, flag: mirror_shown }
               - { type: value, name: favor, delta: 4 }
               - { type: value, name: sophia_break, delta: 1 }
 

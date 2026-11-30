@@ -938,21 +938,35 @@ def scene_owns_turn(state: GameState) -> bool:
     )
 
 
+def card_alone_owns_turn(state: GameState) -> bool:
+    """Whether a dealt card owns the turn and nothing else does (v0.27.0 E4): the one case an
+    ``OVERLAY_DURING_CARD`` verb is let through."""
+    return bool(
+        _card_open(state)
+        and not (_challenge_open(state) or _scene_open(state) or _job_open(state) or _social_scene_open(state))
+    )
+
+
 # ---------------------------------------------------------------------------
 # the overlay's list (v0.25.0 E2, spec §7)
 # ---------------------------------------------------------------------------
 
 #: The verbs an overlay may press. Closed: anything else is refused before a turn runs.
 OVERLAY_ACTIONS: frozenset[str] = frozenset(
-    {"buy", "sell", "eat", "use", "equip", "unequip", "craft", "work"}
+    {"buy", "sell", "eat", "use", "equip", "unequip", "craft", "work",
+     "bargain", "discharge", "renegotiate", "cut", "swear"}
 )
 #: Overlay-only: never in ``legal_intents``, so no story's turn schema moves
 #: (docs/GOVERNANCE.md, NOT WIRED: the narrator cannot offer them).
-OVERLAY_ONLY_ACTIONS: frozenset[str] = frozenset({"use", "equip", "unequip"})
+OVERLAY_ONLY_ACTIONS: frozenset[str] = frozenset({"use", "equip", "unequip", "renegotiate", "cut", "swear"})
+#: An overlay verb a dealt CARD does not refuse (v0.27.0 E4, spec 4.4): swearing writes only the
+#: ending-intent track and its ``ending_closed_*`` flags, nothing a card is resolving.
+OVERLAY_DURING_CARD: frozenset[str] = frozenset({"swear"})
 #: The engine's verb for each overlay action, in the sentence the narrator is handed.
 OVERLAY_WORDS: dict[str, str] = {
     "buy": "Buy", "sell": "Sell", "eat": "Eat", "use": "Use", "equip": "Put on",
     "unequip": "Take off", "craft": "Make", "work": "Work",
+    "bargain": "Strike", "discharge": "Settle", "renegotiate": "Renegotiate", "cut": "Cut", "swear": "Swear",
 }
 #: A press while a dealt card, an encounter, a set-piece or a job owns the turn.
 OVERLAY_SCENE_REFUSAL = "That will have to wait: what is in front of you comes first."
@@ -994,9 +1008,79 @@ def _unequip_rows(state: GameState) -> list[tuple[str, str]]:
     ]
 
 
+def _bargain_rows(state: GameState) -> list[tuple[str, str]]:
+    """The templates the narrator's ``bargain`` could strike, uncapped; only where the story opts in."""
+    from engine.game import threads
+
+    if not threads.overlay_verbs_open():      # the opt-in (spec 6.4)
+        return []
+    return [(str(t["id"]), str(t.get("title") or t["id"])) for t in threads.offerable(state) if t.get("id")]
+
+
+def _discharge_rows(state: GameState) -> list[tuple[str, str]]:
+    """The live threads whose terms can be met now; only where the story opts in."""
+    from engine.game import threads
+
+    if not threads.overlay_verbs_open():
+        return []
+    return [(str(t["id"]), str(t.get("terms") or t["id"])) for t in threads.active(state)
+            if t.get("id") and threads.can_discharge(state, t)]
+
+
+def _renegotiate_rows(state: GameState) -> list[tuple[str, str]]:
+    """``thread_id/variant_id`` for each variant a live thread may be turned into now."""
+    from engine.game import threads
+    from engine.game.quests import evaluate_condition
+
+    if not threads.overlay_verbs_open():
+        return []
+    out: list[tuple[str, str]] = []
+    for thread in threads.active(state):
+        raw = threads.templates().get(str(thread.get("template"))) or {}
+        for variant_id, body in ((raw.get("renegotiations") or {}) if isinstance(raw, dict) else {}).items():
+            if not isinstance(body, dict) or str(variant_id) in (thread.get("negotiated") or []):
+                continue
+            if str(body.get("outcome") or "thread").strip().lower() == threads.OUTCOME_NONE:
+                continue   # ending a sealed contract is a cut, not a renegotiation
+            if evaluate_condition(state, body.get("requires")):
+                out.append((f"{thread['id']}/{variant_id}", str(body.get("label") or variant_id)))
+    return out
+
+
+def _cut_rows(state: GameState) -> list[tuple[str, str]]:
+    """``thread_id/cutter`` for each cutter that would work on a live thread now (death is an event)."""
+    from engine.game import threads
+
+    if not threads.overlay_verbs_open():
+        return []
+    out: list[tuple[str, str]] = []
+    for thread in threads.active(state):
+        for using in thread.get("can_cut_with") or []:
+            if using == "death" or not threads.can_cut(state, str(thread["id"]), str(using))[0]:
+                continue
+            out.append((f"{thread['id']}/{using}",
+                        f"with the {str(using).replace('_', ' ')}: {thread.get('terms') or thread['id']}"))
+    return out
+
+
+def _swear_rows(state: GameState) -> list[tuple[str, str]]:
+    """The endings that can be sworn now: ``swear_when:`` holds, nothing is locked, the ending is
+    eligible and is not the fail-forward."""
+    from engine.game import endings
+
+    if not endings.swear_open(state) or endings.locked(state) != endings.NONE_ID:
+        return []
+    declared = endings.declared()
+    fail = endings.fail_forward_id()
+    return [(eid, str((declared.get(eid) or {}).get("label") or eid))
+            for eid in endings.eligible(state).eligible if eid != fail]
+
+
 _OVERLAY_ROWS = {
     "buy": _buy_rows, "sell": _sell_rows, "eat": _eat_rows, "craft": _craft_rows, "work": _work_rows,
     "use": _use_rows, "equip": _equip_rows, "unequip": _unequip_rows,
+    "bargain": _bargain_rows, "discharge": _discharge_rows, "renegotiate": _renegotiate_rows,
+    "cut": _cut_rows, "swear": _swear_rows,
 }
 
 
@@ -1059,6 +1143,22 @@ def overlay_refusal(state: GameState, intent: Any) -> str:
             reason = inventory.use_refusal(state, target)
             if reason:
                 return reason
+        if action == "cut":
+            from engine.game import threads
+
+            thread_id, _, using = target.partition("/")
+            ok, reason = threads.can_cut(state, thread_id, using)
+            if not ok and reason:
+                return str(reason)
+        if action == "swear":
+            from engine.game import endings
+
+            if not endings.swear_open(state):
+                return "The water will not take an oath yet."
+            if target in endings.declared():
+                lock_reasons = endings.eligible(state).locked.get(target) or []
+                if lock_reasons:
+                    return str(lock_reasons[0]).split(". ")[0].rstrip(".") + "."
     except Exception as exc:  # noqa: BLE001 -- a reason must never cost the refusal
         logger.debug("[intents] No overlay reason for %s/%s: %s", action, target, exc)
     return OVERLAY_STALE
@@ -1349,6 +1449,10 @@ SKILL_FOR_ACTION: dict[str, str] = {
     "use": "use_item",
     "equip": "equip_item",
     "unequip": "unequip_item",
+    # The contracts overlay and the oath (v0.27.0 E4).
+    "renegotiate": "renegotiate_thread",
+    "cut": "cut_thread",
+    "swear": "swear_ending",
 }
 
 #: The world verbs of a phone story (v0.23.0 Plan decision 4): their skills are system-only, so
@@ -1460,6 +1564,9 @@ REFUSAL_KEY_FOR_ACTION: dict[str, Optional[str]] = {
     "use": "ok",
     "equip": "ok",
     "unequip": "ok",
+    "renegotiate": "ok",
+    "cut": "ok",
+    "swear": "ok",
 }
 
 
@@ -1600,6 +1707,10 @@ def to_tool_call(
         return name, {"template_id": target}
     if action == "discharge":
         return name, {"thread_id": target}
+    if action in ("renegotiate", "cut"):
+        return name, {"target": target}
+    if action == "swear":
+        return name, {"ending_id": target}
     if action == "case":
         return name, {"premise_id": target}
     if action == "lift":
@@ -1637,6 +1748,7 @@ __all__ = [
     "ENGINE_CHOICE_WORDS",
     "IntentVerb",
     "OVERLAY_ACTIONS",
+    "OVERLAY_DURING_CARD",
     "OVERLAY_ONLY_ACTIONS",
     "OVERLAY_SCENE_REFUSAL",
     "OVERLAY_STALE",
@@ -1652,6 +1764,7 @@ __all__ = [
     "overlay_refusal",
     "overlay_targets",
     "refusal",
+    "card_alone_owns_turn",
     "scene_owns_turn",
     "to_tool_call",
 ]

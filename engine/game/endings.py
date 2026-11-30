@@ -636,6 +636,16 @@ def recompute(state: GameState, *, ledger: Optional[Any] = None) -> EligibilityR
     return report
 
 
+def swear_open(state: GameState, *, ledger: Optional[Any] = None) -> bool:
+    """Whether the story's ``swear_when:`` holds (v0.27.0 E4). Absent: swearing is never offered."""
+    condition = load_rules().get("swear_when")
+    if condition is None:
+        return False
+    from engine.game.quests import evaluate_condition
+
+    return bool(evaluate_condition(state, condition, ledger=ledger))
+
+
 def intent(state: GameState) -> str:
     """The ending the player has marked. Soft; changeable until locked."""
     return str(state.tracks.get(TRACK_INTENT) or NONE_ID)
@@ -937,5 +947,6 @@ __all__ = [
     "resolve",
     "run_module",
     "set_intent",
+    "swear_open",
     "to_client",
 ]

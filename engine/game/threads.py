@@ -216,6 +216,15 @@ def is_declared() -> bool:
     return bool(load_rules())
 
 
+def overlay_verbs_open() -> bool:
+    """Whether the story opts its bargains into the overlay (v0.27.0 E4, spec 6.4): its
+    ``threads.yaml`` declares ``overlay_verbs: true``. Absent, or no threads: the thread verbs list
+    no rows, so no other story's overlay lists move."""
+    if not is_declared():
+        return False
+    return load_rules().get("overlay_verbs") is True
+
+
 def templates() -> dict[str, Any]:
     return load_rules().get("templates") or {}
 
@@ -1416,6 +1425,7 @@ __all__ = [
     "item_threads",
     "load_rules",
     "offer",
+    "overlay_verbs_open",
     "renegotiate",
     "seal",
     "strike_refusal",

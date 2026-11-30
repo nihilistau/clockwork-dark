@@ -1492,6 +1492,10 @@ class StoryValidator:
             from engine.game.threads import template_key_problems
 
             source = self._rel(threads_path)  # type: ignore[arg-type]
+            if "overlay_verbs" in threads_doc and not isinstance(threads_doc["overlay_verbs"], bool):
+                self._add(source, "overlay_verbs",
+                          "threads_overlay_verbs_type: `overlay_verbs` must be true or false "
+                          "(it opts the contracts overlay's four verbs in, v0.27.0)")
             for template_id, raw in (threads_doc.get("templates") or {}).items():
                 for problem in template_key_problems(raw):
                     self._add(source, str(template_id), problem)
@@ -2861,6 +2865,13 @@ class StoryValidator:
                 if str(ending_id) in variants:
                     self._add(source, str(ending_id), "duplicate ending id")
                 variants.add(str(ending_id))
+
+        if doc.get("swear_when") is not None:
+            from engine.game import quests as quests_module
+
+            problem = quests_module.condition_problem(doc.get("swear_when"), where="`swear_when`")
+            if problem:
+                self._add(source, "swear_when", problem)
 
         fail_forward = str(doc.get("fail_forward") or "").strip()
         if not fail_forward:

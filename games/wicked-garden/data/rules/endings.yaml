@@ -65,6 +65,10 @@ version: 1
 # softlock title": if nothing else qualifies, this carries the finale. It is in
 # the set because the story said so, not because the engine panicked -- E4e is a
 # real ending with real epilogue cards.
+# The contracts overlay's `swear` verb (v0.27.0 E4) is offered only once the mirror has shown the
+# player what each ending is (D8_03's beats set `mirror_shown`).
+swear_when: { flag: mirror_shown }
+
 fail_forward: E4e
 
 classes:

@@ -12,6 +12,10 @@
 
 version: 1
 
+# Opts this story's bargains into the contracts overlay (v0.27.0 E4): the overlay's `bargain`,
+# `discharge`, `renegotiate` and `cut` verbs list rows only where a story declares this.
+overlay_verbs: true
+
 # The story's tag vocabulary. An offer naming a tag that is not here has it
 # dropped -- a bargain tagged `Sovereignty` in a story with no sovereignty is a
 # promise the fiction cannot keep.
@@ -104,8 +108,8 @@ templates:
     # template: obligation_gift, variant: <id>}` runs `threads.renegotiate`
     # (which honours the variant's `requires:`) and then `seal`. A variant's
     # `on_seal` REPLACES the base's. The narrator's `bargain` verb still seals
-    # only the offer as written. NOT WIRED until v0.27.0 T4: renegotiating a
-    # LIVE thread from the contracts overlay (`threads.transform`).
+    # only the offer as written. A LIVE thread is renegotiated from the contracts
+    # overlay (`threads.transform`, v0.27.0 T4; `overlay_verbs` above).
     renegotiations:
 
       costly_gift:
@@ -181,8 +185,8 @@ templates:
       - { type: value, name: favor, delta: -4 }
     renegotiations:
       # No card seals this variant (`outcome_information_only` promises no
-      # thread and seals none). NOT WIRED until v0.27.0 T4: the contracts
-      # overlay's renegotiation of a live `ashen_service_owed` (docs/GOVERNANCE.md).
+      # thread and seals none). Reached from the contracts overlay's `renegotiate`
+      # verb on a live `ashen_service_owed` (v0.27.0 T4).
       intel_only:
         label: "Information, not service"
         terms: "You will listen. You will not carry."
