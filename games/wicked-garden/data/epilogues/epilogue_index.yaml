@@ -38,7 +38,22 @@ time_line_template: >-
   roughly {mortal_days} {mortal_days_word} passed.
 mortal_days_formula: "garden_days * 10 + extra_shards"
 
-render_order: [title, card_m, card_g, echoes, time_line, gallery_unlock]
+render_order: [title, card_m, card_g, echoes, counterfactuals, time_line, gallery_unlock]
+
+# Counterfactual echoes (v0.26.0, engine/game/counterfactuals.py; opted in at v0.27.0 T8, once the
+# legacy event slots were gone). At a door the engine projects the road taken and up to two roads not
+# taken ONE Garden day ahead with no model, and keeps the two that differed most. A fork deals no card,
+# so only the choice's own beat shows: an ending nearer or further, a bargain's thread. `{not_taken}` is
+# the engine's chip wording for the road not taken, quoted because it is a button's words; `{ending}` is
+# the ending's title. Open endings only; a locked one or the fail-forward is never named.
+counterfactuals:
+  horizon_days: 1
+  max_alternatives: 2
+  max_shown: 2
+  text:
+    ending_closer: "Had you chosen “{not_taken}” instead, the door called “{ending}” would have stood nearer by day {day_end}."
+    ending_further: "Had you chosen “{not_taken}” instead, the door called “{ending}” would have stood further off by day {day_end}."
+    thread: "Had you chosen “{not_taken}” instead, a bargain would have gone another way by day {day_end}."
 
 # Injected into any E1 or E2 mortal card past the line. A door that opens onto a
 # decade is not a victory and the epilogue is not allowed to imply otherwise.
