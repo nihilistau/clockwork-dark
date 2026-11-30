@@ -817,8 +817,10 @@ What cuts across:
   is `advance_to_hour`, an integer 0-23; the validator refuses anything else
   (`validation.check_deck_calendar_keys_in`: `deck_on_finish_hour`,
   `deck_on_finish_key`). The Wicked Garden's day decks are the example: each
-  ends with `on_finish: { advance_to_hour: 8 }` (all but the labyrinth, until
-  it is split, and the finale), and the next chapter waits for the previous
+  ends with `on_finish: { advance_to_hour: 8 }` (all but `day_05_labyrinth`
+  and the finale, `day_09_finale`: day 5 is split since v0.27.0 T5 and its
+  night falls after `day_05_heart`; the labyrinth's own deck,
+  `thorn_labyrinth`, carries none either), and the next chapter waits for the previous
   one's played flag (`when: { flag: deck_played_day_00_prologue }`), not for
   a day number, so the calendar is the chapters' own. A gate on
   `deck_played_<id>` must name a deck the story ships: a misspelt id is an
@@ -879,7 +881,9 @@ undeclared template, a variant whose `requires` fails, a template already
 struck, no live thread, a cut the cutter cannot make, an unknown `op` -- is a
 receipt with `ok: false` and the reason; the narration input carries it as a
 REFUSED line under the card's result (`engine/agents/prompts.py::_refused_card_effects`,
-which does this for ANY beat effect refused with a reason); a story with no
+which does this for any beat effect refused with a reason, but not for a
+`value` held at its bound: autonomy -5 at 0 happened, the engine only clamped it,
+v0.27.0 T14); a story with no
 `paths.threads` refuses it ("this story keeps no bargains"). The validator
 refuses a `thread` effect inside a template's or variant's own
 `on_seal`/`on_discharge`/`on_break` (`thread_effect_in_thread_hook`). The

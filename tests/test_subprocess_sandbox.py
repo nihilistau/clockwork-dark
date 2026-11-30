@@ -281,6 +281,13 @@ _UNWRAPPED_OS = ("system", "spawn", "exec", "posix_spawn", "fork", "startfile", 
 _UNWRAPPED_MODULES = ("multiprocessing", "pty")
 #: The one file allowed to use them: this one, which starts a child by each.
 _ALLOWED = {"tests/test_subprocess_sandbox.py"}
+#: One door in one other file, by name (v0.27.0 T14): the Garden's doors harness spreads its runs over
+#: a ``ProcessPoolExecutor`` (``--jobs``, v0.27.0 T10). Its workers inherit this process's environment,
+#: the marker and ``CLOCKWORK_DATA_DIR`` included, so each is sandboxed; the Popen recorder does not see
+#: them, so the one test that starts them is marked ``process`` by hand
+#: (``tests/test_simulate_garden.py::test_worker_processes_give_the_same_report``). Any other door in
+#: that file still fails the scan.
+_ALLOWED_DOORS = {"scripts/simulate_garden.py": ("ProcessPoolExecutor",)}
 
 
 def _unwrapped_calls(tree: ast.AST) -> list[str]:
@@ -340,6 +347,7 @@ def test_no_code_starts_a_process_the_guards_cannot_see() -> None:
         if name in _ALLOWED:
             continue
         found = _unwrapped_calls(ast.parse(path.read_text(encoding="utf-8"), str(path)))
+        found = [f for f in found if not any(f"{d} (line" in f for d in _ALLOWED_DOORS.get(name, ()))]
         if found:
             offenders[name] = found
     assert offenders == {}

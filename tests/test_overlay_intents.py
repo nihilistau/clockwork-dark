@@ -815,3 +815,90 @@ def test_the_cut_press_reads_cut_with_the_law(garden_state) -> None:
     assert row[1].startswith("the law: ")
     tid = row[0].split("/")[0]
     assert intents.describe_overlay_intent(garden_state, {"action": "cut", "target": f"{tid}/law"}).startswith("Cut with the law: ")
+
+
+# -- T14 (review finding 2): the three overlay-only thread and oath verbs reach the narrator in words --
+
+
+def _narration_input(receipt: dict) -> str:
+    from engine.agents.prompts import receipts_block
+
+    return receipts_block([receipt])
+
+
+def _no_ids(text: str, *ids: str) -> None:
+    for raw in ("ending_intent", "_t", "obligation_gift", "service_named", "mirror_glass_knife", *ids):
+        assert raw not in text, (raw, text)
+
+
+def test_a_renegotiation_reaches_the_narrator_as_terms_not_ids(garden_engine) -> None:
+    from engine.agents.tool_dispatcher import execute_intent
+
+    state = garden_engine.state
+    old = _effect(state, type="thread", op="seal", template="obligation_gift")["thread"]
+    _effect(state, type="value", name="knowledge", set=30, why="test")
+    (receipt,) = execute_intent({"action": "renegotiate", "target": f"{old['id']}/service_named"},
+                                garden_engine, overlay=True)
+    assert not receipt.get("refused"), receipt
+    text = _narration_input(receipt)
+    _no_ids(text, old["id"])
+    new = next(t for t in state.threads if t.get("parent_id") == old["id"])
+    assert str(old["terms"]).rstrip(".") in text and str(new["terms"]) in text, text
+
+
+def test_a_cut_reaches_the_narrator_as_the_cutters_words_and_the_terms(garden_engine) -> None:
+    from engine.agents.tool_dispatcher import execute_intent
+    from engine.game import inventory
+
+    state = garden_engine.state
+    thread = _effect(state, type="thread", op="seal", template="obligation_gift")["thread"]
+    _grant(state, "mirror_glass_knife")
+    (receipt,) = execute_intent({"action": "cut", "target": f"{thread['id']}/mirror_glass_knife"},
+                                garden_engine, overlay=True)
+    assert not receipt.get("refused"), receipt
+    text = _narration_input(receipt)
+    _no_ids(text, thread["id"])
+    assert inventory.name_of("mirror_glass_knife").lower() in text.lower() and str(thread["terms"]) in text, text
+
+
+def test_an_oath_reaches_the_narrator_by_its_label(garden_engine) -> None:
+    from engine.agents.tool_dispatcher import execute_intent
+    from engine.game import endings
+
+    state = garden_engine.state
+    _effect(state, type="flag", flag="market_true_debt")
+    _effect(state, type="flag", flag="mirror_shown")
+    (receipt,) = execute_intent({"action": "swear", "target": "E6d"}, garden_engine, overlay=True)
+    assert not receipt.get("refused"), receipt
+    text = _narration_input(receipt)
+    _no_ids(text, "E6d", *endings.declared())
+    assert str(endings.declared()["E6d"]["label"]) in text, text
+
+
+def test_each_verbs_refusal_in_the_skill_reaches_the_prose_in_words(garden_engine) -> None:
+    """A pair that went stale under the lock: the skill's own "no", with no id in it (rule 1)."""
+    from engine.agents.tool_dispatcher import execute_tool
+    from engine.game import endings
+
+    state = garden_engine.state
+    thread = _effect(state, type="thread", op="seal", template="obligation_gift")["thread"]
+    _effect(state, type="flag", flag="mirror_shown")
+    for name, args in (("renegotiate_thread", {"target": f"{thread['id']}/service_named"}),
+                       ("cut_thread", {"target": f"{thread['id']}/mirror_glass_knife"}),
+                       ("cut_thread", {"target": "no_thread/law"}),
+                       ("swear_ending", {"ending_id": "E1a"})):
+        receipt = {**execute_tool(name, args, garden_engine), "refused": True}
+        assert receipt["result"].get("ok") is False, (name, receipt)
+        text = _narration_input(receipt)
+        assert "REFUSED" in text and str(receipt["result"].get("error") or "").strip(), (name, text)
+        _no_ids(text.replace(f"the {name} did NOT", "the skill did NOT"), thread["id"], "no_thread",
+                *endings.declared())
+
+
+def test_an_overlay_cut_refusal_names_no_cutter_id(garden_engine) -> None:
+    from engine.game import intents
+
+    state = garden_engine.state
+    thread = _effect(state, type="thread", op="seal", template="obligation_gift")["thread"]
+    reason = intents.overlay_refusal(state, {"action": "cut", "target": f"{thread['id']}/mirror_glass_knife"})
+    _no_ids(reason, thread["id"])

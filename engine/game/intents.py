@@ -1173,9 +1173,9 @@ def overlay_refusal(state: GameState, intent: Any) -> str:
             from engine.game import threads
 
             thread_id, _, using = target.partition("/")
-            ok, reason = threads.can_cut(state, thread_id, using)
-            if not ok and reason:
-                return str(reason)
+            reason = threads.cut_refusal(state, thread_id, using)     # in words, no id (v0.27.0 T14)
+            if reason:
+                return reason
         if action == "swear":
             from engine.game import endings
 

@@ -1565,6 +1565,47 @@ def _sum_thread(verb: str):
     return summarise
 
 
+def _sum_renegotiate(result: dict[str, Any]) -> str:
+    """
+    A renegotiated thread (v0.27.0 T14): the old terms and the new, never the thread or variant id
+    (``threads.transform``'s ``text`` is "<thread_id> became <variant_id>").
+    """
+    was = result.get("was") if isinstance(result.get("was"), dict) else {}
+    now = result.get("thread") if isinstance(result.get("thread"), dict) else {}
+    old, new = str(was.get("terms") or "").strip(), str(now.get("terms") or "").strip()
+    if old and new:
+        return f"renegotiated: {old.rstrip('.')} became: {new}"
+    return f"renegotiated: {new or old}" if new or old else "renegotiated a bargain."
+
+
+def _sum_cut(result: dict[str, Any]) -> str:
+    """A cut thread (v0.27.0 T14): the cutter in words (``threads.cutter_words``) and the terms."""
+    from engine.game import threads
+
+    thread = result.get("thread") if isinstance(result.get("thread"), dict) else {}
+    terms = str(thread.get("terms") or "").strip()
+    words = threads.cutter_words(str(result.get("cut_with") or ""))
+    return f"cut with {words}: {terms}" if terms else f"cut a bargain with {words}."
+
+
+def _sum_swear(result: dict[str, Any]) -> str:
+    """
+    An oath (v0.27.0 T14): the sworn ending by its declared label and the ones it shut, never an id
+    (``_write_track``'s ``text`` is "ending_intent = <id>"). An ending with no label is not named.
+    """
+    from engine.game import endings
+
+    declared = endings.declared()
+
+    def label(eid: Any) -> str:
+        return str((declared.get(str(eid)) or {}).get("label") or "").strip()
+
+    sworn = label(result.get("after"))
+    head = f"swore an oath toward {sworn}." if sworn else "swore an oath."
+    shut = [x for x in (label(e) for e in result.get("closes") or []) if x]
+    return f"{head} It shuts the way to {', '.join(shut)}." if shut else head
+
+
 def _sum_scene_begin(result: dict[str, Any]) -> str:
     # Never the hand. The card ids are the scene's future; the narrator is
     # handed each card as it is played.
@@ -1871,6 +1912,9 @@ _SUMMARISERS: dict[str, Any] = {
     "move_to": _sum_move,
     "strike_bargain": _sum_thread("agreed"),
     "discharge_thread": _sum_thread("settled"),
+    "renegotiate_thread": _sum_renegotiate,
+    "cut_thread": _sum_cut,
+    "swear_ending": _sum_swear,
     "scene_begin": _sum_scene_begin,
     "case_premise": _sum_case,
     "lift_purse": _sum_lift,
@@ -1928,7 +1972,23 @@ def _refused_card_effects(result: dict[str, Any]) -> list[str]:
     met, say) stopped there and the narrator, shown the beat's promise, narrated it as done. Only a
     refused effect carrying its reason (``text``) adds a line: a card with none reads as it always
     did, so a story whose cards refuse nothing is byte-identical.
+
+    THE DISCRIMINATOR (v0.27.0 T14, review finding 1): ``ok: False`` is a refusal only where the
+    effect did not take place. ``effects._e_value`` also reports ``ok: False`` when the write left
+    the number where it was (``after == before``), which is two things: the store refusing a writer
+    that does not own the value (``StateStore.set``'s ACL, its ONLY refusal), or a value already at
+    its bound, clamped. The engine writer is always permitted, so for a value written by the engine
+    -- every card beat is (``deck.resolve_card``'s ``by`` defaults to it and ``director.resolve``
+    passes no other) -- ``ok: False`` can only be the clamp, and the beat's fiction DID happen:
+    autonomy -5 at 0 is the player yielding further, a full clock wound is the roots still
+    hungering. So an engine-written value receipt adds no line, and a hidden or veiled value's
+    label is never named here (rule 2 keeps it from the prose). A value refused to another writer
+    (unreachable from a card today) gets the line, its label named only when public. Every other
+    handler's ``ok: False`` means the effect did not happen (a thread whose terms are not open, an
+    intel row the house does not hold, a terminal lock outside a death), so each keeps its line.
     """
+    from engine.state.store import WRITER_ENGINE
+
     lines: list[str] = []
     for beat in result.get("beats") or []:
         if not isinstance(beat, dict):
@@ -1936,6 +1996,13 @@ def _refused_card_effects(result: dict[str, Any]) -> list[str]:
         for effect in beat.get("effects") or []:
             if not isinstance(effect, dict) or effect.get("ok") is not False:
                 continue
+            if str(effect.get("type") or "") == "value":
+                if str(effect.get("by") or WRITER_ENGINE) == WRITER_ENGINE:
+                    continue                   # a clamp at the bound: it happened, held at the end
+                if str(effect.get("visibility") or "public") != "public":
+                    lines.append("REFUSED: a change the card asked for did NOT happen. "
+                                 "Do not write it as happening.")
+                    continue
             reason = " ".join(str(effect.get("text") or "").split()).rstrip(".")
             if not reason:
                 continue

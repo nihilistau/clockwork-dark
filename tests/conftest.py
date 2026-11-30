@@ -927,11 +927,18 @@ def pytest_configure(config: pytest.Config) -> None:
     # moment outside a test's own redirect now resolves to the sandbox
     # layer's root, the one every child process already uses.
     patch.setenv(_DATA_DIR_ENV, str(root / "data"))
+    config._clockwork_session_data_dir = str(root / "data")  # type: ignore[attr-defined]
     config._clockwork_sandbox_patch = patch  # type: ignore[attr-defined]
     # An xdist worker holds none: its controller holds them for the whole run
     # (a worker's bind would only fail on each port the controller holds).
     if not hasattr(config, "workerinput"):
         config._clockwork_held_ports = hold_guarded_ports()  # type: ignore[attr-defined]
+
+
+def session_data_dir(config: pytest.Config) -> Optional[str]:
+    """The session's storage root (``pytest_configure``'s ``CLOCKWORK_DATA_DIR``), or None in the
+    xdist controller, which exports none."""
+    return getattr(config, "_clockwork_session_data_dir", None)
 
 
 def is_xdist_controller(config: pytest.Config) -> bool:
@@ -991,6 +998,29 @@ def hold_guarded_ports() -> list[Any]:
             continue
         held.append(sock)
     return held
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_teardown(item: pytest.Item, nextitem: Optional[pytest.Item]) -> Any:
+    """
+    Put the session's storage root back after every test (v0.27.0 T14, review finding 3).
+
+    A test's ``monkeypatch`` is set up BEFORE ``_no_test_writes_real_saves`` (autouse fixtures run in
+    name order, and ``_no_real_grok_cli`` requests it), so it is torn down AFTER the redirect and
+    restores what it recorded: "unset" in a ``default_storage_root`` test that sets the variable (the
+    local-mode golden), the per-test guard directory in one that deletes it. That value stayed for the
+    rest of the worker, and a later module fixture (``tests/test_simulate_thief.py``'s
+    ``measured_collisions``) resolved the owner's real root and drew a scene plate into
+    ``data/media/images/``. The outermost wrapper, so this runs after every fixture this item tears
+    down, the module's included; the next item's fixtures are set up under the session root.
+    ``tests/test_session_storage_root.py`` holds it.
+    """
+    try:
+        return (yield)
+    finally:
+        root = session_data_dir(item.config)
+        if root is not None:
+            os.environ[_DATA_DIR_ENV] = root
 
 
 def pytest_unconfigure(config: pytest.Config) -> None:

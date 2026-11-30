@@ -223,7 +223,10 @@ def renegotiate_thread(target: str = "") -> str:
         engine.state, thread_id, variant_id, ledger=getattr(engine, "ledger", None)
     )
     if not receipt.get("ok"):
-        receipt["error"] = str(receipt.get("text") or "that bargain cannot be reworked that way")
+        # In words, never the receipt's ids (v0.27.0 T14): the error is the REFUSED line's reason.
+        live = isinstance(receipt.get("thread"), dict) and receipt["thread"].get("status") == threads.STATUS_ACTIVE
+        receipt["error"] = ("Those terms are not on the table." if live
+                            else "There is no live bargain there.")
     return json.dumps(receipt)
 
 
@@ -251,7 +254,9 @@ def cut_thread(target: str = "") -> str:
     thread_id, _, using = str(target).partition("/")
     receipt = threads.cut(engine.state, thread_id, using=using, ledger=getattr(engine, "ledger", None))
     if not receipt.get("ok"):
-        receipt["error"] = str(receipt.get("text") or "that will not cut it")
+        # In words, never the cutter's or the thread's id (v0.27.0 T14, `threads.cut_refusal`).
+        receipt["error"] = (threads.cut_refusal(engine.state, thread_id, using)
+                            or "That will not cut it.")
     return json.dumps(receipt)
 
 
@@ -280,7 +285,11 @@ def swear_ending(ending_id: str = "") -> str:
         ledger=getattr(engine, "ledger", None),
     )
     if not receipt.get("ok", True):
-        receipt["error"] = str(receipt.get("text") or "the oath was not taken")
+        # The ending's first lock reason, as the overlay words it (`intents.overlay_refusal`), never
+        # the receipt's "<id> is not eligible" (v0.27.0 T14).
+        reasons = [str(r) for r in (receipt.get("reasons") or []) if str(r).strip()]
+        receipt["error"] = (reasons[0].split(". ")[0].rstrip(".") + "." if reasons
+                            else "That oath cannot be sworn now.")
     receipt.setdefault("ok", True)
     return json.dumps(receipt)
 
