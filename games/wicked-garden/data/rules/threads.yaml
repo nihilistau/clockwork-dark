@@ -86,12 +86,11 @@ templates:
   # ---------------------------------------------------------------------
   obligation_gift:
     source: sophia
-    # `Body` (v0.27.0 T9 fix round 1, the controller's ruling): the gift is the
-    # Collar of Soft Thorns (or the Thorn Ring), a bond worn on the body, so a
-    # live gift is what E2's `e2_no_collar` reads (endings.yaml). The two
-    # renegotiations below declare their own tags, without `Body`: a price named
-    # or a service named is a bargain on other terms, so renegotiating it (or
-    # cutting it) is how an equal sheds the collar's claim.
+    # `Body` (v0.27.0 T9 fix round 1): the gift is the Collar of Soft Thorns (or
+    # the Thorn Ring), a bond worn on the body. Nothing reads the tag: E2's
+    # `e2_no_collar` reads the worn item itself (fix round 2, endings.yaml), which
+    # only a cut takes off -- a renegotiation keeps it bound, and a discharge or
+    # a break leaves it worn (docs/GOVERNANCE.md, the ruling).
     tags: [Service, Body]
     terms: "A gift accepted is a debt named later, by the giver, at their convenience."
     # The narrator's `bargain` verb may strike it only once Day 1 has been

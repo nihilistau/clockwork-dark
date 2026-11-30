@@ -308,18 +308,24 @@ classes:
         - { id: e2_autonomy, value: { name: autonomy, min: 55 } }
         - { id: e2_seed, value: { name: equality_seed, min: 2 } }
         - { id: e2_not_thrall, none: [{ flag: thrall_mark_accepted }] }
-    # An equal cannot be property. A live thread tagged Body is a collar with
-    # better manners, and the coronation would be a lie the finale cannot tell.
+    # An equal cannot be property. The clause is "you wear the collar" (v0.27.0
+    # T9 fix round 2, the controller's ruling; docs/GOVERNANCE.md): it reads the
+    # gift itself, the Collar of Soft Thorns or the Thorn Ring, not the bond. A
+    # collar kept after its bond is discharged or broken is still worn -- the
+    # Garden's gift leaves its mark -- and a renegotiated bond keeps it bound.
+    # Only a cut takes it off (`threads.cut` removes the bound item), and the
+    # gift's own cutter is the mirror-glass knife.
     completable:
       id: e2_no_collar
       none:
-        - { thread: { tag: Body, status: active } }
+        - { has_item: collar_soft_thorns }
+        - { has_item: thorn_ring }
     lock_reasons:
       e2_favor: "She is fond of you. Fond is not equal."
       e2_autonomy: "There is not enough of you left to stand beside her."
       e2_seed: "You have never once stood level with her in public."
       e2_not_thrall: "You took the mark."
-      e2_no_collar: "Something of yours still answers to her hand, and an equal wears no collar."
+      e2_no_collar: "You still wear her gift, and an equal wears no collar. Only a blade of mirror-glass takes it off."
     score:
       - { value: favor, at: 100, weight: 0.35 }
       - { value: autonomy, at: 100, weight: 0.35 }

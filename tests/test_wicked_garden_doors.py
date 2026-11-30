@@ -1308,3 +1308,69 @@ def test_day_eight_is_dealt_whole_in_authored_order(garden) -> None:
     assert state.scene["deck_id"] == "day_08_mirrors"
     assert state.scene["card_ids"][: len(spine)] == spine
     assert spine[0] == "D8_01_summons" and director.current_card(state).id == "D8_01_summons"
+
+
+# ---------------------------------------------------------------------------
+# v0.27.0 T9 fix round 2: an equal wears no collar (the ruling, docs/GOVERNANCE.md)
+# ---------------------------------------------------------------------------
+
+
+def _collared(garden: GameState) -> str:
+    """The gift taken as D1_05's `accept_the_gift` takes it: the collar, and its bond."""
+    from engine.game import threads
+
+    receipt = effects.apply_effect(garden, {"type": "thread", "op": "gift", "item_id": "collar_soft_thorns",
+                                            "name": "Collar of Soft Thorns", "from": "sophia"})
+    assert receipt.get("ok"), receipt
+    live = [t for t in threads.active(garden) if t.get("template") == "obligation_gift"]
+    assert len(live) == 1 and "collar_soft_thorns" in (live[0].get("bound_items") or []), live
+    return str(live[0]["id"])
+
+
+def _collar_shuts_e2(state: GameState) -> bool:
+    from engine.game import inventory
+
+    reason = "cannot complete: " + endings_module.declared()["E2a"]["lock_reasons"]["e2_no_collar"]
+    shut = reason in endings_module.eligible(state).locked.get("E2a", [])
+    assert shut == bool(inventory.quantity(state, "collar_soft_thorns")), shut
+    return shut
+
+
+def test_the_collar_worn_shuts_the_equal_endings(garden) -> None:
+    _collared(garden)
+    assert _collar_shuts_e2(garden)
+
+
+def test_a_renegotiated_bond_still_holding_the_collar_shuts_them(garden) -> None:
+    from engine.game import threads
+
+    thread_id = _collared(garden)
+    effects.apply_effect(garden, {"type": "value", "name": "knowledge", "set": 30})
+    out = threads.transform(garden, thread_id, "service_named")
+    assert out["ok"], out
+    assert "collar_soft_thorns" in (out["thread"].get("bound_items") or [])
+    assert _collar_shuts_e2(garden)
+
+
+def test_a_cut_takes_the_collar_off(garden) -> None:
+    from engine.game import threads
+
+    thread_id = _collared(garden)
+    effects.apply_effect(garden, {"type": "item", "item_id": "mirror_glass_knife", "name": "Mirror-Glass Knife"})
+    out = threads.cut(garden, thread_id, using="mirror_glass_knife")
+    assert out.get("ok"), out
+    assert not _collar_shuts_e2(garden)
+
+
+def test_a_discharged_bond_leaves_the_collar_worn(garden) -> None:
+    """The ruling pinned: the bond settled, the gift still worn, the equal endings still shut."""
+    from engine.game import threads
+
+    thread_id = _collared(garden)
+    effects.apply_effect(garden, {"type": "value", "name": "knowledge", "set": 30})
+    new_id = str(threads.transform(garden, thread_id, "service_named")["thread"]["id"])
+    effects.apply_effect(garden, {"type": "flag", "flag": "deck_played_day_04_ashen"})
+    assert garden.flags.get("service_named_owed")
+    out = threads.discharge(garden, new_id)
+    assert out.get("ok") and out["thread"]["status"] == "discharged", out
+    assert _collar_shuts_e2(garden)
