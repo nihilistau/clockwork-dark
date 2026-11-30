@@ -878,6 +878,13 @@ def test_the_ending_predicate_lets_a_scene_read_the_finale_state(
 # ---------------------------------------------------------------------------
 
 
+def _into_the_labyrinth(state: GameState) -> None:
+    """v0.27.0 T5: `thorn_labyrinth` is dealt by its `when:` (day 5's middle), so a test that draws it
+    directly sets the two flags that `when:` reads, through the one writer (a stated bridge)."""
+    for flag in ("deck_played_day_05_labyrinth", "labyrinth_threshold_crossed"):
+        effects.apply_effect(state, {"type": "flag", "flag": flag, "value": True})
+
+
 def test_the_required_spine_is_always_dealt_and_costs_no_draw_slot(
     garden: GameState,
 ) -> None:
@@ -887,6 +894,7 @@ def test_the_required_spine_is_always_dealt_and_costs_no_draw_slot(
     Required cards come first in authored order, which is the ordering an author
     writing L0 / L3 / L5 down the page expects.
     """
+    _into_the_labyrinth(garden)
     hand = deck_module.draw(garden, "thorn_labyrinth")
     ids = [c.id for c in hand.cards]
 
@@ -896,6 +904,7 @@ def test_the_required_spine_is_always_dealt_and_costs_no_draw_slot(
 
 def test_a_card_is_gated_by_the_shared_predicate_grammar(garden: GameState) -> None:
     """The Winter Mouth needs a passport, deep winter, or being properly lost."""
+    _into_the_labyrinth(garden)
     hand = deck_module.draw(garden, "thorn_labyrinth", count=0, mark_drawn=False)
     assert hand.rejected["CC_winter_mouth"] == "conditions not met"
 
@@ -917,6 +926,7 @@ def test_the_same_seed_lays_out_the_same_labyrinth(garden: GameState) -> None:
 
 
 def test_a_once_card_is_not_dealt_twice_on_one_save(garden: GameState) -> None:
+    _into_the_labyrinth(garden)
     hand = deck_module.draw(garden, "thorn_labyrinth", count=8)
     assert "CA_gallery_of_almost_lovers" in [c.id for c in hand.cards]
 

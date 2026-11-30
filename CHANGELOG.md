@@ -40,6 +40,7 @@ file is the authority from 0.4.0 on.
 
 ### Changed
 
+- **The Wicked Garden's three legacy event slots are declared `events:` (v0.27.0 T5, spec §5.6), with four fire-once presence events for days 10 and 11, and its day 5 splits around the labyrinth (spec §5.4).** Content only: no engine line moved. The legacy slots stay for Dev Story alone (`tests/flagship_overhaul_recorder.py`'s `LEGACY_SLOT_STORIES`; docs/GOVERNANCE.md's two rows). The Garden's directory walk is re-recorded (`tests/test_forced_and_repeatable_decks.py`). Story CHANGELOG has the detail.
 - **`scripts/simulate.py --game wicked-garden` exits 2** with `the Garden is measured by scripts/simulate_garden.py (v0.27.0 T10)`: its chapters are gated on played flags, which the deck walker's `deck.draw` cannot pass (spec §10.1). `tests/test_simulate_decks.py`'s walker properties (a clean walk, seed replay, seed difference) moved onto its scaffolded template story; the Garden's ratchet (`SHIPPED_DECK_ALLOWANCES` and the two tests over it) and its fixture are gone, and `tests/test_simulate_thief.py`'s `GOLDEN_RUNS` drops `garden.json` and `garden.txt` (files deleted). The other deck route's flag refusals (`--policy`, `--days`) still come first.
 
 ### Fixed

@@ -33,8 +33,9 @@ RUN_TURNS = 20
 #: The stories whose 20-turn stub run is recorded. READ RECEIPTS keeps its own
 #: turn-cost and digest pins (spec §11.3).
 RUN_STORIES = (FLAGSHIP, "hue-and-cry", "neon-city", "wicked-garden", "the-long-con", "dev-story")
-#: The two stories that declare the three legacy wall-clock slots (spec §6.1).
-LEGACY_SLOT_STORIES = ("wicked-garden", "dev-story")
+#: The stories that still declare the three legacy wall-clock slots (spec §6.1). v0.27.0 T5: the
+#: Garden's slots became declared events (spec §5.6), so only Dev Story keeps them.
+LEGACY_SLOT_STORIES = ("dev-story",)
 LEGACY_STREAMS = ("schedule.caravan", "schedule.tinker", "schedule.militia")
 LEGACY_SLOT_IDS = ("caravan_arrival", "tinker_camp", "militia_press")
 LEGACY_TICKS = 120

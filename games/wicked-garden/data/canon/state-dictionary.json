@@ -378,6 +378,7 @@
         "ashen_intimacy_d4",
         "name_partial_ashen",
         "labyrinth_assigned_d5",
+        "labyrinth_threshold_crossed",
         "labyrinth_ready",
         "labyrinth_completed",
         "labyrinth_heard_dead",

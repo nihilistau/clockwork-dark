@@ -113,6 +113,11 @@ was a different way for authored content to be invisible.
    validated, and were dealt by nothing. The labyrinth's chamber deck moved in
    beside them rather than teaching `load_deck` to take a list of directories —
    to this engine a day chapter and a chamber deck are the same kind of thing.
+   Since v0.27.0 T5 day 5 is three decks in order, each waiting for the one
+   before it: `day_05_labyrinth` (the entry, and the threshold, whose answer
+   writes `labyrinth_threshold_crossed`), `thorn_labyrinth` (the interior; dealt
+   on that flag) and `day_05_heart` (the rest of the day, its toll and its
+   night). `day_06_roots` follows `day_05_heart`.
    `tests/test_structural_systems.py` now reads the path from the manifest
    instead of repeating it, which is what let the drift go unnoticed.
 2. **`menu` and `sequence` are honoured.** `deck.chosen_beats()` resolves

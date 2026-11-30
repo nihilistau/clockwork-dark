@@ -98,7 +98,7 @@ CANON = GARDEN / "data" / "canon"
 DESIGN = _ROOT / "Design_files" / "Wicked-Garden" / "docs" / "design"
 HAVE_DESIGN = DESIGN.is_dir()
 
-#: The ten day chapters, in order. Named rather than globbed: a suite that
+#: The ten day chapters, in order (day 5 is two files since v0.27.0 T5). Named rather than globbed: a suite that
 #: globs cannot fail when a day goes missing, and "Day 6 is not authored" is
 #: precisely the kind of thing this has to be able to say.
 DAY_FILES = [
@@ -108,6 +108,9 @@ DAY_FILES = [
     "day_03_heat",
     "day_04_ashen",
     "day_05_labyrinth",
+    # v0.27.0 T5: day 5 split around the interior deck; the second half (the heart
+    # trial's variants, the exit, the aftermath, the toll and the day's pool) is its own file.
+    "day_05_heart",
     "day_06_roots",
     "day_07_reckoning",
     "day_08_mirrors",
@@ -346,6 +349,8 @@ def test_every_day_charges_its_toll() -> None:
     inside the Clearing of the Lost, which is why this asserts "at least one".
     """
     for name, doc in _scene_docs().items():
+        if name == "day_05_labyrinth":
+            continue        # v0.27.0 T5: day 5's frame; its toll is `day_05_heart`'s `day5_toll`
         tolls = [
             node
             for node in _walk(doc)
@@ -1422,3 +1427,236 @@ def test_the_longest_card_reaches_the_prompt_whole_and_within_budget(garden: Gam
     messages = build_storyteller_messages(garden, StoryLedger(), "I listen.", budget=budget)
     assert estimate_messages(messages) <= budget.available
     assert whole in " ".join(" ".join(m["content"].split()) for m in messages)
+
+
+# ---------------------------------------------------------------------------
+# v0.27.0 T5: the labyrinth in its place (spec 5.4) and the world's events (5.6).
+#
+# These states are BUILT, not played from the prologue: the chapters before the
+# one under test are marked played through the one writer (`apply_effect`), a
+# stated test bridge. The calendar-wide cases are test_wicked_garden_doors.py's
+# (T9).
+# ---------------------------------------------------------------------------
+
+_CHAPTERS = ["day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat", "day_04_ashen",
+             "day_05_labyrinth", "day_06_roots", "day_07_reckoning", "day_08_mirrors",
+             "day_09_finale"]
+_GROUNDS = {"thornwake": "gate_of_briars", "mara_quill": "gate_of_briars",
+            "ashen_vale": "winter_spindle", "lior": "mirror_pools", "mother_briar": "briar_deep"}
+
+
+def _garden_through(last_played: str) -> GameState:
+    """The real story, activated; every chapter up to and including ``last_played`` marked played."""
+    from engine.game.procgen import new_game_state
+    from engine.games import registry
+
+    registry.activate("wicked-garden")
+    state = new_game_state(seed=7, location_id=registry.get("wicked-garden").entry_location)
+    for deck_id in _CHAPTERS[: _CHAPTERS.index(last_played) + 1]:
+        effects.apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}", "value": True})
+    return state
+
+
+@pytest.fixture
+def garden_at_day_five() -> Iterator[GameState]:
+    from engine.games import registry
+
+    try:
+        yield _garden_through("day_04_ashen")
+    finally:
+        registry.deactivate()
+
+
+@pytest.fixture
+def garden_after_day_seven() -> Iterator[GameState]:
+    """Day 7 dealt (on day 8) and played; day 8 not yet."""
+    from engine.game.clock import set_clock
+    from engine.games import registry
+
+    try:
+        state = _garden_through("day_07_reckoning")
+        set_clock(state, day=8, hour=20)
+        yield state
+    finally:
+        registry.deactivate()
+
+
+@pytest.fixture
+def garden_after_day_eight() -> Iterator[GameState]:
+    """Day 8 dealt (on day 9) and played; the clock at 20:00 on day 9, the night about to roll into day 10."""
+    from engine.game.clock import set_clock
+    from engine.games import registry
+
+    try:
+        state = _garden_through("day_08_mirrors")
+        set_clock(state, day=9, hour=20)
+        yield state
+    finally:
+        registry.deactivate()
+
+
+def _receipt_decks(receipts: list[dict[str, Any]]) -> list[str]:
+    return [r["args"]["deck_id"] for r in receipts]
+
+
+def _answer_the_hand(state: GameState) -> None:
+    from engine.content import director
+
+    guard = 0
+    while director.active(state) and guard < 64:
+        director.resolve(state, chosen=director.options(state)[0]["id"])
+        guard += 1
+    assert not director.active(state)
+
+
+def test_the_labyrinth_is_dealt_between_d5_01_and_d5_03(garden_at_day_five: GameState) -> None:
+    from engine.content import director
+
+    state = garden_at_day_five
+    dealt = _receipt_decks(director.ensure_scene(state))
+    assert dealt == ["day_05_labyrinth"]
+    order: list[str] = []
+    for _ in range(3):
+        _answer_the_hand(state)
+        order += _receipt_decks(director.ensure_scene(state))
+    assert order[:2] == ["thorn_labyrinth", "day_05_heart"], order
+    assert "labyrinth_threshold_crossed" in state.flags
+
+
+def test_the_threshold_flag_is_written_by_d5_01_and_not_before(garden_at_day_five: GameState) -> None:
+    from engine.content import director
+
+    state = garden_at_day_five
+    director.ensure_scene(state)
+    assert not state.flags.get("labyrinth_threshold_crossed")
+    assert state.scene["card_ids"] == ["D5_00_entry_bias", "D5_01_deal_the_interior"]
+    director.resolve(state, chosen=director.options(state)[0]["id"])  # D5_00
+    assert not state.flags.get("labyrinth_threshold_crossed")
+    assert director.current_card(state).id == "D5_01_deal_the_interior"
+    director.resolve(state, chosen=director.options(state)[0]["id"])  # D5_01
+    assert state.flags.get("labyrinth_threshold_crossed")
+
+
+def test_a_finished_old_day_five_goes_to_day_six(garden_at_day_five: GameState) -> None:
+    from engine.content import director
+
+    state = garden_at_day_five
+    effects.apply_effect(state, {"type": "flag", "flag": "deck_played_day_05_labyrinth", "value": True})
+    assert director.due(state)[0] == "day_06_roots"
+
+
+def test_a_run_between_the_threshold_and_its_answer_is_dealt_nothing_early(
+        garden_at_day_five: GameState) -> None:
+    """day_06_roots' second branch is true while D5_01 waits; the open hand owns the turn."""
+    from engine.content import director
+
+    state = garden_at_day_five
+    director.ensure_scene(state)
+    assert director.active(state)
+    assert director.ensure_scene(state) == []
+
+
+def test_the_door_people_keep_to_their_grounds_on_days_ten_and_eleven(
+        garden_after_day_eight: GameState) -> None:
+    from engine.game.clock import advance_time
+    from engine.world import npc_sim
+
+    state = garden_after_day_eight
+    advance_time(state, 5)
+    assert state.world_day == 10, state.world_day
+    seen_hours = 0
+    for _ in range(48):
+        if state.world_day > 11:
+            break
+        state.hunger = 0.0
+        for npc_id, place in _GROUNDS.items():
+            presence = npc_sim.resolve_npc(state, npc_id)
+            assert presence is not None and presence.location_id == place and presence.available, (
+                state.world_day, state.world_hour, npc_id, presence)
+        seen_hours += 1
+        advance_time(state, 1)
+    assert seen_hours >= 40
+    assert state.world_day == 12
+
+
+def _force_every_draw(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The worst case: every probabilistic event draws on every eligible day."""
+    import copy
+
+    from engine.world import schedules
+
+    real = schedules.load_schedules
+
+    def loaded(*a: Any, **k: Any) -> Any:
+        doc = copy.deepcopy(real(*a, **k))
+        for spec in (doc.get("events") or {}).values():
+            if isinstance(spec, dict) and "probability_per_day" in spec:
+                spec["probability_per_day"] = 1.0
+        return doc
+
+    monkeypatch.setattr(schedules, "load_schedules", loaded)
+
+
+def test_no_caravan_can_hold_lior_at_the_market_on_his_doors_days(
+        garden_after_day_seven: GameState, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The caravan stops at day 7's deal: one forced at the roll into day 9 draws nothing."""
+    from engine.game.clock import advance_time
+    from engine.world import npc_sim
+
+    _force_every_draw(monkeypatch)
+    state = garden_after_day_seven                       # day 8, 20:00, day_07_reckoning played
+    advance_time(state, 5)                               # the roll into day 9
+    assert state.world_day == 9
+    assert "caravan_arrival" not in [e.get("event_id") for e in state.world_events]
+    effects.apply_effect(state, {"type": "flag", "flag": "deck_played_day_08_mirrors", "value": True})
+    advance_time(state, 23)                              # the roll into day 10
+    assert state.world_day == 10
+    for _ in range(48):
+        if state.world_day > 11:
+            break
+        state.hunger = 0.0
+        assert "caravan_arrival" not in [e.get("event_id") for e in state.world_events]
+        presence = npc_sim.resolve_npc(state, "lior")
+        assert presence.location_id == "mirror_pools" and presence.available, (
+            state.world_day, state.world_hour, presence)
+        advance_time(state, 1)
+
+
+def test_on_days_ten_and_eleven_every_event_naming_a_door_person_places_them_at_their_ground(
+        garden_after_day_eight: GameState, monkeypatch: pytest.MonkeyPatch) -> None:
+    from engine.game.clock import advance_time
+    from engine.world import npc_sim
+
+    _force_every_draw(monkeypatch)
+    state = garden_after_day_eight
+    state.awareness = 80                                  # the militia press's gate holds
+    advance_time(state, 5)
+    named = set()
+    for _ in range(48):
+        if state.world_day > 11:
+            break
+        state.hunger = 0.0
+        for event in state.world_events:
+            for npc_id in event.get("npc_ids", []):
+                if npc_id in _GROUNDS:
+                    named.add(event["event_id"])
+                    assert event["location_id"] == _GROUNDS[npc_id], (event, npc_id)
+        for npc_id, place in _GROUNDS.items():
+            presence = npc_sim.resolve_npc(state, npc_id)
+            assert presence.location_id == place and presence.available, (state.world_day, npc_id, presence)
+        advance_time(state, 1)
+    assert {"the_gate_keeps_its_watch", "winter_waits_at_the_spindle", "the_water_holds_still",
+            "the_deep_comes_up", "militia_press"} <= named, named
+
+
+def test_the_declared_events_are_clean_and_the_legacy_slots_are_gone() -> None:
+    from engine.world.schedules import declared_event_problem
+
+    doc = _read(GARDEN / "data" / "world" / "schedules.yaml")
+    assert not {"caravan_arrival", "tinker_camp", "militia_press"} & set(doc), "legacy top-level slots remain"
+    assert set(doc["events"]) == {"caravan_arrival", "tinker_camp", "militia_press",
+                                  "the_gate_keeps_its_watch", "winter_waits_at_the_spindle",
+                                  "the_water_holds_still", "the_deep_comes_up"}
+    for event_id, spec in doc["events"].items():
+        assert declared_event_problem(event_id, spec) is None, (event_id, declared_event_problem(event_id, spec))
+        assert "goods" not in spec and "npc_id" not in spec

@@ -530,8 +530,8 @@ SHIPPED_WALKS = [
         "wicked-garden",
         {},
         ["day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat",
-         "day_04_ashen", "day_05_labyrinth", "day_06_roots", "day_07_reckoning",
-         "day_08_mirrors", "day_09_finale"],
+         "day_04_ashen", "day_05_labyrinth", "thorn_labyrinth", "day_05_heart",
+         "day_06_roots", "day_07_reckoning", "day_08_mirrors", "day_09_finale"],
         # RE-RECORDED at v0.27.0 T1, and why: the chapters follow played flags
         # and end with a night (`on_finish`), so the walk's 8-hour steps no
         # longer decide when each is dealt. The deck sequence is unchanged; the
@@ -544,7 +544,10 @@ SHIPPED_WALKS = [
         # RE-RECORDED at v0.27.0 T3: three discharge cards open days 1, 3 and 4
         # (`D1_00_dawn_keeps_its_word`, `D3_00_three_nights_kept`,
         # `D4_00_the_service_rendered`). The deck sequence is unchanged.
-        "3da6a0fa5874bce18245216e71b89f0e021085cf669127f119ebcf0afa05fb7b",
+        # RE-RECORDED at v0.27.0 T5: day 5 splits around the labyrinth; the slots are events.
+        # The interior (`thorn_labyrinth`) and the day's second half (`day_05_heart`) are now
+        # dealt between `day_05_labyrinth` and `day_06_roots`, each on its predecessor's flag.
+        "21142bb7b75ff057ad26b9a6e074e892831e6bfd522d3601082b6405327e1d09",
     ),
     (
         "the-long-con",

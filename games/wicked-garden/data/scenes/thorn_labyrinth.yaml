@@ -2,10 +2,13 @@
 # =======================================================
 #
 # LOADED IN PLAY: this file sits in the directory `paths.decks` declares, so
-# engine/content/deck.py deals it like any day chapter. The deck walker
-# (scripts/simulate_decks.py) confirms it is dealt — it sorts after
-# day_09_finale per pass, which is why lock-carrying decks walk last there.
-# An earlier banner said "NOT LOADED BY EITHER SHIPPED GAME"; that predated
+# the scene director (engine/content/director.py) deals it like any day
+# chapter -- by its `when:` below, which is Day 5's middle (v0.27.0 T5, spec
+# 5.4): after `day_05_labyrinth` has dealt (`D5_00`, `D5_01`) and `D5_01` has
+# been answered, which writes `labyrinth_threshold_crossed`. The deck that
+# follows it is `day_05_heart`, which waits for this deck's played flag.
+# The deck walker (scripts/simulate_decks.py) confirms it is dealt. An earlier
+# banner said "NOT LOADED BY EITHER SHIPPED GAME"; that predated
 # `paths.decks` and outlived it.
 #
 # DAY-05-LABYRINTH.md: "5 chambers drawn from a deck; always include Entrance,
@@ -23,6 +26,14 @@
 
 id: thorn_labyrinth
 draw: 2
+
+# The flag, never the mortal debt: `D5_01` writes the threshold flag. The
+# played flag alone is true from the moment day 5 deals, between `D5_00` and
+# `D5_01`, so both are read.
+when:
+  all:
+    - { flag: deck_played_day_05_labyrinth }
+    - { flag: labyrinth_threshold_crossed }
 
 cards:
 

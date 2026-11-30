@@ -27,12 +27,24 @@ id: day_06_roots
 draw: 2
 
 # WHEN THIS DAY IS DEALT. A chapter follows the chapter before it, not the
-# clock (v0.27.0): this one waits for `deck_played_day_05_labyrinth`, which the
-# scene director (engine/content/director.py) writes when it deals that day.
-# A dealt hand owns every turn until it finishes, so this deals only once
-# day_05_labyrinth is done -- after its night and the morning that follows it, where
-# that chapter ends with one.
-when: { flag: deck_played_day_05_labyrinth }
+# clock (v0.27.0): this one waits for `deck_played_day_05_heart`, which the
+# scene director (engine/content/director.py) writes when it deals that day's
+# second half. A dealt hand owns every turn until it finishes, so this deals
+# only once day_05_heart is done -- after its night and the morning that
+# follows it.
+#
+# THE SECOND BRANCH is a v0.26.0 save that finished the old whole day 5: it
+# has `deck_played_day_05_labyrinth` and never crossed the threshold flag, so
+# it goes straight to this day (no toll paid twice). For a new run the branch
+# is true only between day_05_labyrinth's deal and D5_01's answer, when a
+# dealt hand owns the turn and nothing can deal.
+when:
+  any:
+    - { flag: deck_played_day_05_heart }
+    - all:
+        - { flag: deck_played_day_05_labyrinth }
+        - none:
+            - { flag: labyrinth_threshold_crossed }
 
 # THE NIGHT (v0.27.0 E1, spec §6.1). When this hand finishes on its own -- no
 # death, no ending played -- the director moves the clock to 08:00 the next

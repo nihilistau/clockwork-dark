@@ -54,18 +54,22 @@ night_hours: [5, 6, 7, 8]
 # ------------------------------------------------------------
 # EVENT ACTIVITIES.
 #
-# The three keys below are the engine's HARDCODED event ids
-# (engine/world/schedules.py: `caravan_arrival`, `tinker_camp`,
-# `militia_press`) and not names of my choosing. The Brass Coast renamed its
-# three to fit its fiction and, in doing so, wrote three event blocks that can
-# never fire, because the simulator looks up the engine's names. The diegetic
-# names for these three in this story live in
-# games/wicked-garden/data/world/schedules.yaml, which maps them.
+# Keyed by the declared event's id in
+# games/wicked-garden/data/world/schedules.yaml (`events:`; v0.27.0 T5). The
+# first three ids are the ones the engine's legacy slots used to hardcode; they
+# are ordinary declared events now, named as the story likes. A person is
+# placed by an event only if the event lists them in `npc_ids`, and then is
+# there and available whatever their routine says for the hour
+# (engine/world/npc_sim.py::resolve_npc); this row is only what they are doing.
 # ------------------------------------------------------------
 event_activities:
   caravan_arrival: "working the Night Market stalls, quoting prices in years and syllables"
   tinker_camp: "holding a small court of their own under a hedge that was not there yesterday"
   militia_press: "walking the border in a line, counting mortals, writing none of it down"
+  the_gate_keeps_its_watch: "keeping the gate, and being seen to"
+  winter_waits_at_the_spindle: "standing perfectly still among held moths, in a silence kept ready for somebody"
+  the_water_holds_still: "waiting at the water's edge with the ledger shut, for somebody who will ask the price"
+  the_deep_comes_up: "listening, with the roots come up through the floor to listen too"
 
 npcs:
 
