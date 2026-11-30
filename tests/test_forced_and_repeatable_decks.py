@@ -826,7 +826,8 @@ def _play_flags_through(state: Any, last: str) -> None:
     from engine.game.effects import apply_effect
 
     order = ["day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat", "day_04_ashen",
-             "day_05_labyrinth", "day_06_roots", "day_07_reckoning", "day_08_mirrors"]
+             "day_05_labyrinth", "day_06_roots", "day_07_reckoning", "day_08_mirrors",
+             "day_09_finale"]
     for deck_id in order[: order.index(last)]:
         apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}", "value": True})
 
@@ -956,5 +957,66 @@ def test_the_setpieces_read_their_clocks_in_the_hand() -> None:
             director.resolve(state, chosen=director.options(state)[0]["id"])
         receipt = director.resolve(state, chosen="hold_still_and_witness")
         assert receipt["beats"][0]["passed"] is True, receipt
+    finally:
+        registry.deactivate()
+
+
+def _hand_at(last: str, card_id: str, *, deck_id: str) -> Any:
+    """A Garden run with the chapters before ``last`` played, its hand dealt and answered (first
+    offered beat) up to ``card_id``, which is current."""
+    from engine.content import director
+
+    state = _garden_state()
+    _play_flags_through(state, last)
+    director.ensure_scene(state)
+    assert state.scene["deck_id"] == deck_id, state.scene
+    for _ in range(64):
+        card = director.current_card(state)
+        assert card is not None, f"{card_id} never came up"
+        if card.id == card_id:
+            return state
+        director.resolve(state, chosen=director.options(state)[0]["id"])
+    raise AssertionError(f"{card_id} never came up")
+
+
+def _player_flags_cleared(state: Any, *flags: str) -> None:
+    for flag in flags:
+        assert not state.flags.get(flag), flag
+
+
+@pytest.mark.parametrize("thread_live,passes", [(False, False), (True, True)])
+def test_winter_collects_in_the_hand_only_over_a_live_debt(thread_live: bool, passes: bool) -> None:
+    """D8_06c reads the full clock AND an active Vale thread (v0.27.0 T2 fix round 1, review M3): a
+    full `ashen_pressure` with no debt stays silent; over a sealed `ashen_service_owed` it speaks."""
+    from engine.content import director
+    from engine.game import threads
+    from engine.games import registry
+
+    try:
+        state = _hand_at("day_08_mirrors", "D8_06c_ashen_collects", deck_id="day_08_mirrors")
+        _player_flags_cleared(state, "ashen_collection_due")
+        apply_effect(state, {"type": "value", "name": "ashen_pressure", "set": 5, "why": "test"})
+        if thread_live:
+            threads.seal(state, threads.offer(state, "ashen_service_owed", source="ashen_vale"))
+        receipt = director.resolve(state, chosen="carry_winters_errand")
+        assert receipt["beats"][0]["passed"] is passes, receipt
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("debt,passes", [(99, False), (100, True)])
+def test_the_empty_rooms_read_the_debt_in_the_hand(debt: int, passes: bool) -> None:
+    """F5b reads the debt at one hundred as well as `mortal_life_unrecoverable` (v0.27.0 T2 fix
+    round 1, review M3): the toll one card before charges the debt, not the clock."""
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _hand_at("day_09_finale", "F5b_the_empty_rooms", deck_id="day_09_finale")
+        _player_flags_cleared(state, "mortal_life_unrecoverable")
+        apply_effect(state, {"type": "value", "name": "time_debt_mortal_days", "set": debt,
+                             "why": "test"})
+        receipt = director.resolve(state, chosen="resolve")     # a sequence card: one "go on"
+        assert receipt["beats"][0]["passed"] is passes, receipt
     finally:
         registry.deactivate()

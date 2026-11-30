@@ -695,8 +695,10 @@ What cuts across:
   deck: it is never dealt while the deck's own `when:` is false or into a
   deck already played, and is dealt in that deck's hand when the deck comes
   due (`state.scene["forced_card"]` names it). A promise found pending
-  behind a played one-shot deck (a save from before v0.27.0) is retired with
-  one warning, never dealt alone.
+  behind a played one-shot deck is retired with one warning, never dealt
+  alone: in shipped content only a save from before v0.27.0 reaches that,
+  and a declared event forcing a card of a played one-shot deck is retired
+  the same way.
 - **A forced deck waits for its own `when:`** (v0.17). A deck that is
   forced (by a clock beat or an event) and also declares a top-level `when:`
   is dealt only while that `when:` holds. Until then it WAITS: it is neither
