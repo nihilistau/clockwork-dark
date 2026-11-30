@@ -27,8 +27,14 @@ blurb: >-
 # the fallback exists for scratch stories, not shipped ones: a story the repo
 # ships says which skin it wears rather than relying on its directory being
 # named after one.
+#
+# The panels (v0.27.0, spec §8.2) are the engine's, enabled by data: `people` (who is here:
+# the Gate's knight, the Pools' fae, in the stage beside Sophia's portrait), `negotiation`
+# (the agents' argument) and `rolls` (the roll card). Not the wanted poster, the job panel or
+# the casing board: this story declares no law, jobs or premises.
 ui:
   plugin: wicked-garden
+  panels: [people, negotiation, rolls]
 
 # ---------------------------------------------------------------------------
 # Which scene serves this story, declared rather than inherited.

@@ -69,7 +69,31 @@ function OmenToast({ state }) {
   );
 }
 
-const initialState = { bands: {}, decade: 0, omen: null, seen: false };
+const initialState = { bands: {}, decade: 0, omen: null, seen: false, night: null };
+
+/** The line a night puts under the plate (spec 8.4): the plugin's own words, no number. */
+const NIGHT_LINE = "The Garden goes dark; ten days pass at home.";
+
+/**
+ * The night a turn carried, or null. Read from the turn's `tool_receipts`: the card skill's own receipt,
+ * whose result holds `night: {from_day, to_day, hours}` (director.resolve, v0.27.0 E1). Only that skill's
+ * receipt counts, as the server's `_night_fell` reads it, and a result still in JSON text is parsed.
+ */
+function nightOf(payload) {
+  for (const receipt of payload?.tool_receipts || []) {
+    if (!receipt || receipt.skill !== "resolve_scene_card") continue;
+    let result = receipt.result;
+    if (typeof result === "string") {
+      try {
+        result = JSON.parse(result);
+      } catch {
+        continue;
+      }
+    }
+    if (result && typeof result === "object" && result.night) return result.night;
+  }
+  return null;
+}
 
 /**
  * The omens, and the thresholds they are omens OF.
@@ -181,11 +205,15 @@ function reduce(slice, action, next) {
   const debt = Number(next.meters?.[HOURGLASS]?.value ?? 0);
   const decade = Math.floor(debt / 50);
   const omen = detect(slice, bands, decade);
+  // The night belongs to the turn that carried it: set by its turn_update, cleared by the next one, and
+  // left alone by every streamed delta in between.
+  const night = action.event === "turn_update" ? nightOf(action.payload) : slice.night ?? null;
+  const sameNight = (slice.night ?? null) === night || JSON.stringify(slice.night ?? null) === JSON.stringify(night);
 
-  if (slice.seen && !omen && decade === slice.decade && sameBands(slice.bands, bands)) {
+  if (slice.seen && !omen && decade === slice.decade && sameBands(slice.bands, bands) && sameNight) {
     return slice;
   }
-  return { bands, decade, omen: omen || slice.omen, seen: true };
+  return { bands, decade, omen: omen || slice.omen, seen: true, night: sameNight ? slice.night ?? null : night };
 }
 
 /**
@@ -280,6 +308,13 @@ function Stage({ state }) {
           loading="lazy"
           draggable="false"
         />
+      )}
+      {/* The night's line (spec 8.4), on the plate's head: the stage track has no room for a row of its
+          own, so it rides the picture, and clears with the next turn. */}
+      {state.story?.night && (
+        <p className="night-line" role="status">
+          {NIGHT_LINE}
+        </p>
       )}
     </PaintFrame>
   );

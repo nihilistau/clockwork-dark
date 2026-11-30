@@ -37,7 +37,7 @@ flagship's manifest `version` 0.2.0 -> 0.3.0 in its catalogue rows and the
 launcher line, v0.25.0 T17) and S25 (the flagship's barter rows from the `sell` verb, priced by
 `trade.quote`, v0.26.0 T8) and S26 (the no-session map without its secret places and the
 roads to them, v0.26.0 T9) and S27 (each recorded run's turn journal and checkpoints beside its
-save, v0.26.0 T10). There are no others.
+save, v0.26.0 T10) and S28 (The Wicked Garden's catalogue row declares its engine panels, v0.27.0 T12). There are no others.
 
 The capture opens no socket (Flask's and Socket.IO's test clients), writes
 nothing outside the test's temp directory (asserted, by an audit hook), and
@@ -1332,13 +1332,37 @@ JOURNAL_SANCTION: list[tuple[str, Callable[[str], str]]] = [
 ]
 
 
+#: S28 (v0.27.0 T12, spec §8.2): The Wicked Garden's manifest declares `ui.panels` (`people`, `negotiation`,
+#: `rolls`), so its row in the catalogue (`games.json`, the only fixture that lists it) carries them beside the
+#: plugin, as HUE & CRY's does since S5. Only the Garden's `ui` key moves; the spec expected no move because it
+#: read the HUE & CRY row as recording `plugin` only (its recording predates S5, which adds the panels here).
+GARDEN_PANELS = ["people", "negotiation", "rolls"]
+
+
+def with_garden_panels(value: Any) -> None:
+    """The Garden's row `ui` gains its three panels, and nothing else."""
+    body = value["json"]
+    rows = body["games"] if "games" in body else [body]
+    touched = 0
+    for row in rows:
+        if row.get("slug") != "wicked-garden":
+            continue
+        assert row["ui"] == {"plugin": "wicked-garden"}, ("S28 applied twice", row["ui"])
+        row["ui"] = {"plugin": "wicked-garden", "panels": list(GARDEN_PANELS)}
+        touched += 1
+    assert touched == 1, f"S28 touched {touched} rows"
+
+
+GARDEN_PANELS_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_garden_panels))
+
+
 #: ``(fixture name, transform)``: the recording, as the sanctioned change
 #: makes it. S1 since v0.20.0 T2, S2 since T3, S3-S10 since v0.21.0
 #: (spec §1.2; S7 added in T3 fix round 1, S8 in fix round 2, S9 in the
 #: encounter-resume fix, S10 in T13 fix round 1, S5 in T14), S11 since
 #: v0.22.0 T2, S13 since v0.24.0 T4, S12 since T10, S14 since v0.25.0 T2, S15 since
 #: v0.25.0 T3, S16 and S17 since v0.25.0 T4, S18 since v0.25.0 T5, S19 since v0.25.0 T6,
-#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9, S27 since v0.26.0 T10; there are no others.
+#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9, S27 since v0.26.0 T10, S28 since v0.27.0 T12; there are no others.
 SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     BIND_SANCTION,
     *SAVES_SANCTION,
@@ -1367,6 +1391,7 @@ SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     BARTER_SANCTION,
     *SECRETS_SANCTION,
     *JOURNAL_SANCTION,
+    GARDEN_PANELS_SANCTION,
 ]
 
 
@@ -2019,3 +2044,22 @@ def test_the_journal_sanction_is_exact() -> None:
         assert [new[f"{folder}/checkpoint-{n}.json.gz"]["turn"] for n in range(1, 5)] == [1, 2, 3, 4]
         with pytest.raises(AssertionError, match="S27 applied twice"):
             sanction(moved)
+
+
+def test_the_garden_panels_sanction_is_exact() -> None:
+    """S28 moves the Garden's catalogue row's `ui` and no other row or key; never twice; the live row agrees."""
+    from engine.games import registry
+
+    name, transform = GARDEN_PANELS_SANCTION
+    before = json.loads(_recorded()[name])
+    after = json.loads(transform(_recorded()[name]))
+    for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
+        changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        assert changed == ({"ui"} if old.get("slug") == "wicked-garden" else set()), (old.get("slug"), changed)
+    with pytest.raises(AssertionError, match="S28 applied twice"):
+        transform(transform(_recorded()[name]))
+    for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):
+        with pytest.raises(AssertionError, match="S28 touched 0 rows"):
+            json_sanction(with_garden_panels)(_recorded()[untouched])
+    live = next(row for row in registry.catalog() if row["slug"] == "wicked-garden")
+    assert live["ui"] == {"plugin": "wicked-garden", "panels": GARDEN_PANELS}

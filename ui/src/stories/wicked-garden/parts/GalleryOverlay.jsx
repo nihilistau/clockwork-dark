@@ -36,6 +36,7 @@ import React from "react";
 
 import Modal from "@core/parts/Modal.jsx";
 import { offerRow, overlayTurnKey, useOverlayIntents } from "@core/hooks/useOverlayIntents.js";
+import { groundWords } from "../grounds.js";
 import EndingGallery from "./EndingGallery.jsx";
 
 /**
@@ -91,6 +92,8 @@ export default function GalleryOverlay({ state, sessionId, busy, onAct, onClose 
       lockReason: row.lock_reason,
       gate: row.gate,
       closeness: row.closeness,
+      // Where it is taken, named for a row the player has reached (spec 8.5); the plugin's own table.
+      ground: row.tier === "unlocked" ? groundWords(row.id) : "",
       swearable,
       swearWhy,
     };

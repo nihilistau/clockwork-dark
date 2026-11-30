@@ -93,6 +93,11 @@ export default function EndingGallery({ endings = [], canSwear = true, onSwear, 
           </h3>
           <p className="gallery__tease">{chosen.tease}</p>
 
+          {/* Where it is taken: named for an ending already open to you, so you know where to walk. */}
+          {chosen.tier === "unlocked" && chosen.ground && (
+            <p className="gallery__ground">It is taken at {chosen.ground}.</p>
+          )}
+
           {chosen.tier !== "unlocked" && (
             <p className="gallery__reason">
               {chosen.lockReason || "Something you have not done yet."}

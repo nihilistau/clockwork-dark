@@ -1383,3 +1383,60 @@ def test_a_discharged_bond_leaves_the_collar_worn(garden) -> None:
     out = threads.discharge(garden, new_id)
     assert out.get("ok") and out["thread"]["status"] == "discharged", out
     assert _collar_shuts_e2(garden)
+
+
+# ---------------------------------------------------------------------------
+# v0.27.0 T12: the mirror's ground labels and the people strip (spec 8.2, 8.5).
+# ---------------------------------------------------------------------------
+
+import re as _re  # noqa: E402
+
+_GROUNDS_JS = _ROOT / "ui" / "src" / "stories" / "wicked-garden" / "grounds.js"
+_GROUND_ROW = _re.compile(r'^\s*(E\d[a-e]):\s*\[\s*"([a-z_]*)"\s*,\s*"([^"]+)"\s*\]\s*,?\s*$', _re.MULTILINE)
+_FAIL_FORWARD = "E4e"
+
+
+def _door_places() -> dict[str, set[str]]:
+    """Ending id -> the places of every door deck holding a beat that locks it (a deck's `at_location`)."""
+    places: dict[str, set[str]] = {}
+    for path in sorted((GARDEN / "data" / "scenes").glob("*.yaml")):
+        deck = _read(path)
+        clauses = (deck.get("when") or {}).get("all") or []
+        at = [c["at_location"] for c in clauses if isinstance(c, dict) and "at_location" in c]
+        if not at:
+            continue
+        for card in deck.get("cards") or []:
+            for beat in card.get("beats") or []:
+                for effect in ((beat.get("gate") or {}).get("on_pass") or {}).get("effects") or []:
+                    if effect.get("type") == "ending_lock":
+                        places.setdefault(effect["ending"], set()).add(at[0])
+    return places
+
+
+def test_the_plugins_ground_table_is_the_door_decks_places() -> None:
+    """The plugin's table (a JS file, read as text) names, per ending, the ground its door deck is dealt at."""
+    table = {m.group(1): (m.group(2), m.group(3)) for m in _GROUND_ROW.finditer(_GROUNDS_JS.read_text(encoding="utf-8"))}
+    places = _door_places()
+    assert set(table) == set(places), "the table and the door decks name different endings"
+    assert len(table) == 23
+    locations = {loc["id"]: loc["name"] for loc in _locations()}
+    for ending, (place, words) in table.items():
+        if ending == _FAIL_FORWARD:
+            # E4e has a beat on every ground (and the backstop): the table names no one ground.
+            assert place == "" and len(places[ending]) >= 8
+            continue
+        assert places[ending] == {place}, f"{ending}: the plugin says {place!r}, the deck is dealt at {places[ending]}"
+        assert words.lower().removeprefix("the ") == locations[place].lower().removeprefix("the "), (ending, words)
+
+
+def _locations() -> list[dict[str, Any]]:
+    raw = _read(GARDEN / "data" / "world" / "locations.yaml")
+    rows = raw.get("locations", raw) if isinstance(raw, dict) else raw
+    if isinstance(rows, dict):
+        return [{"id": key, **value} for key, value in rows.items()]
+    return list(rows)
+
+
+def test_the_manifest_declares_the_three_panels() -> None:
+    manifest = _read(GARDEN / "game.yaml")
+    assert manifest["ui"] == {"plugin": "wicked-garden", "panels": ["people", "negotiation", "rolls"]}
