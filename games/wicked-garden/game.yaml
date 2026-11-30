@@ -50,7 +50,9 @@ settings:
   world:
     # A Garden day is a chapter, not a commute. The flagship's two hours per
     # turn is tuned for a story where you walk between villages; here the day
-    # advances when a chapter ends, and the night toll is the thing that costs.
+    # advances when a chapter ends -- each day deck's `on_finish: {
+    # advance_to_hour: 8 }` is the night that moves the clock to the next
+    # morning (v0.27.0) -- and the night toll is the thing that costs.
     # Time passing on its own would charge the player ten mortal days for
     # thinking.
     tick_hours: 0.0

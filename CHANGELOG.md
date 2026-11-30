@@ -14,9 +14,18 @@ file is the authority from 0.4.0 on.
 
 ## [Unreleased]
 
+### Added
+
+- **A deck's night, the morning after it, and deck priority (v0.27.0 T1, E1; spec §6.1).** A deck may end with `on_finish: { advance_to_hour: H }` (`Deck.on_finish`): when its hand finishes on its own -- not cut by a death or by a card that played an ending -- `director.resolve` moves the clock to the next `H:00` through `clock.advance_time` (`director._night`, over `clock.hours_until`) and the card's receipt carries `night: {from_day, to_day, hours}`. The turn whose own card receipt carries a night deals no further deck: `director.ensure_scene(state, *, ledger=None, deal=True)`, and `run_turn` passes `deal=not default_state._night_fell(intent_receipts)` (only `resolve_scene_card` receipts count; nothing is saved; no rest verb is gated, rule 6). `priority:` (`Deck.priority`, an integer, default 0) orders `director.due`'s scheduled loop, higher first, then id, so with every priority 0 it is the order every story had. `validation.check_deck_calendar_keys_in(folder)` (run by `validate_story` on `paths.decks`) refuses an `on_finish` that is not `{advance_to_hour: 0-23}` (`deck_on_finish_hour`, `deck_on_finish_key`) and a non-integer or boolean `priority` (`deck_priority_type`); `Issue` gains an optional `code` (empty for every older check), and `deck_played_` joins `validation.ENGINE_FLAG_PREFIXES` (the director writes it on every deal, so a `when:` that reads one is not a gate that never opens; no other story reads one). Only The Wicked Garden declares either key, so every other story's turns are byte-identical (`tests/test_flagship_overhaul_isolation.py`, the goldens). docs/AUTHORING.md §3.3, docs/STATE.md. `tests/test_deck_on_finish.py`.
+
+### Changed
+
+- **`scripts/simulate.py --game wicked-garden` exits 2** with `the Garden is measured by scripts/simulate_garden.py (v0.27.0 T10)`: its chapters are gated on played flags, which the deck walker's `deck.draw` cannot pass (spec §10.1). `tests/test_simulate_decks.py`'s walker properties (a clean walk, seed replay, seed difference) moved onto its scaffolded template story; the Garden's ratchet (`SHIPPED_DECK_ALLOWANCES` and the two tests over it) and its fixture are gone, and `tests/test_simulate_thief.py`'s `GOLDEN_RUNS` drops `garden.json` and `garden.txt` (files deleted). The other deck route's flag refusals (`--policy`, `--days`) still come first.
+
 ### Tests
 
 - **v0.27.0 T0: recordings from v0.26.0 (20daffd).** `tests/fixtures/flagship_overhaul/v0260.json` (v0.25.0's recording plus every story's uncapped overlay rows and each deck file's top-level keys) and eight Wicked Garden saves in `tests/fixtures/garden_saves_v0260/`, made by tests under `CLOCKWORK_GARDEN_RECORD=1` in a worktree of 20daffd, twice, byte-identical. `tests/test_flagship_overhaul_isolation.py` now compares against `v0260.json`, skips the story under change (`wicked-garden`) and holds the overlay verbs and deck keys of the other six; `tests/test_wicked_garden_saves.py` loads each Garden save, plays a stub turn and round-trips it.
+- **v0.27.0 T1's Garden re-recording.** `tests/test_forced_and_repeatable_decks.py`'s Garden walk is RE-RECORDED (its deck sequence unchanged, its digest moved: the chapters follow played flags and end with a night, so the walk's 8-hour steps no longer decide when each is dealt). `tests/test_finales.py::_swear_mara_on_the_ninth_day` marks the nine chapters played through `apply_effect` instead of advancing to day 9 (a T1-era bridge; T6 replaces it with a door walk).
 
 ## [0.26.0] — 2026-11-30
 

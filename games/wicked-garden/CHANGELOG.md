@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A chapter ends with a night; the morning is yours (v0.27.0 T1, spec §6.1).** Each day deck from `day_01_guest` to `day_09_finale` is now dealt after the chapter before it (`when: { flag: deck_played_<previous> }`), not on a day number (`min_day`); `day_00_prologue` keeps `min_day: 0`. Days 0-4 and 6-8 end with `on_finish: { advance_to_hour: 8 }`: when the hand finishes on its own, the clock moves to 08:00 the next day, and that turn deals nothing more, so the player has a turn of their own before the next chapter. `day_05_labyrinth` carries no night until T5 splits it (so `day_06_roots` deals on the turn it finishes), and `day_09_finale` none (it plays the ending). The comment above each `when:` and `game.yaml`'s day-advance comment say so.
+- **Not walked by the deck walker any more**: `scripts/simulate.py --game wicked-garden` exits 2 and points at `scripts/simulate_garden.py` (from T10): `deck.draw` cannot pass a chapter gated on a played flag. Its two simulate goldens (`tests/fixtures/simulate/garden.json`, `garden.txt`) and `tests/test_simulate_decks.py`'s Garden ratchet (`SHIPPED_DECK_ALLOWANCES`, 12 unreachable endings and 10 orphan cards at 8 runs) are gone with it.
+
 ## [0.24.0] — 2026-10-27
 
 ### Added

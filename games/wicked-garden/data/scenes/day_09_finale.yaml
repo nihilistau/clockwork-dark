@@ -27,15 +27,16 @@ id: day_09_finale
 
 draw: 1
 
-# WHEN THIS DAY IS DEALT. The scene director (engine/content/director.py)
-# deals the first deck whose `when` passes and that has not been dealt yet,
-# so this line is what makes the day decks reachable by PLAYING rather than
-# only by scripts/simulate_decks.py. Without it nothing ever dealt them, and
-# this game's only `ending_lock` sits on a card in day_09_finale.
-#
-# `min_day` is the existing quest predicate -- scheduling a deck costs no
-# new grammar.
-when: { min_day: 9 }
+# WHEN THIS DAY IS DEALT. A chapter follows the chapter before it, not the
+# clock (v0.27.0): this one waits for `deck_played_day_08_mirrors`, which the
+# scene director (engine/content/director.py) writes when it deals that day.
+# A dealt hand owns every turn until it finishes, so this deals only once
+# day_08_mirrors is done -- after its night and the morning that follows it, where
+# that chapter ends with one.
+when: { flag: deck_played_day_08_mirrors }
+
+# NO NIGHT. The finale is the last chapter: its hand plays an ending, and a
+# hand that plays an ending takes no night (`director.resolve`).
 
 cards:
 

@@ -881,8 +881,11 @@ city's agendas met the thief (`collisions`; `--policy thieves` plays the five
 burglars they are measured over), with the days a thief keeps on its own coin from `scripts/simulate_labour.py`'s
 careful pickpocket; `--policy living` plays that harness's thieves who pay their own way instead
 (the fencing burglar, borrowing or not, and the careful pickpocket who takes a porter's shift when hungry).
-`scripts/simulate_decks.py --game wicked-garden` walks a deck
-story the same way: every ending, card and clock, over seeded runs.
+`scripts/simulate_decks.py --game <slug>` walks a deck
+story the same way: every ending, card and clock, over seeded runs (since
+v0.27.0 not The Wicked Garden, whose chapters follow played flags:
+`scripts/simulate.py --game wicked-garden` refuses and names
+`scripts/simulate_garden.py`, from v0.27.0 T10).
 `scripts/simulate_social.py --game read-receipts` plays READ RECEIPTS' phone
 through its own mechanics action, a scripted player (ten policies) against a
 stub voice (no model is called), in sessions of 40 REAL minutes: each action

@@ -1488,6 +1488,16 @@ def _job_holds_the_clock(state: Any) -> bool:
     return True
 
 
+def _night_fell(receipts: list[Any]) -> bool:
+    """Whether one of this turn's own receipts is a card that ended its hand with a night (E1).
+    Only the card skill's receipts are read, so no other skill's key can stand for a night."""
+    return any(
+        isinstance(r, dict) and r.get("skill") == "resolve_scene_card"
+        and isinstance(r.get("result"), dict) and bool(r["result"].get("night"))
+        for r in receipts
+    )
+
+
 def _background_tick(state: Any) -> float:
     """
     Run the wall-clock world tick this turn has earned; return its hours.
@@ -1765,10 +1775,15 @@ def run_turn(
         # Returns [] on its first line for a story that declares no decks --
         # which is The Clockwork Dark and NEON CITY, whose turns are unchanged
         # by construction rather than by a flag anyone has to set.
+        #
+        # THE MORNING (v0.27.0 E1): a turn whose own card receipt carries a
+        # `night` (a chapter's hand finished and the clock moved to its morning)
+        # deals nothing more, so the next turn is the player's own; nothing is
+        # saved for it, and a story with no `on_finish` deck never sees a night.
         from engine.content import director
 
         intent_receipts = intent_receipts + director.ensure_scene(
-            state, ledger=session.ledger
+            state, ledger=session.ledger, deal=not _night_fell(intent_receipts)
         )
 
         # Push narration to the browser as it is generated. Without this the

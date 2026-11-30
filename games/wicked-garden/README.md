@@ -28,6 +28,7 @@ grammar, bounds, and what was wired when).
 | What | Where |
 |---|---|
 | Ten authored days, `day_00_prologue` to `day_09_finale`, plus the thorn labyrinth's chamber deck: eleven decks, 136 cards | `data/scenes/` |
+| **The calendar is the chapters'**: each day follows the one before it (its played flag), and a chapter ends with a night -- the clock moves to 08:00 the next day -- after which the morning is yours, one turn of your own before the next chapter is dealt (v0.27.0; the labyrinth and the finale take no night) | `data/scenes/day_0*.yaml` (`when:`, `on_finish:`) |
 | **Time debt**: `time_debt_mortal_days`, ten mortal days charged for each one spent inside | `state.yaml` |
 | **Veiled meters**: `favor`, `autonomy`, `corruption`, `knowledge`, `desire`, `equality_seed`. The client gets a band word, never the number, and the suite enforces it | `state.yaml` |
 | Four clocks: `briar_hunger`, `ashen_pressure`, `sophia_break`, `mortal_collapse` | `data/rules/clocks.yaml` |
@@ -74,28 +75,24 @@ The Toast slot fires the omen cue in `ui/src/stories/wicked-garden/index.jsx`. E
 
 ## Balance and tests
 
-`scripts/simulate_decks.py` walks the deck shape headless, with no model:
-every ending, card and clock, over seeded runs.
+Since v0.27.0 the deck walker (`scripts/simulate_decks.py`) no longer
+measures this story: each chapter waits for the one before it to be played,
+which the walker's `deck.draw` cannot pass, so a walk deals the prologue and
+stops. `scripts/simulate.py --game wicked-garden` refuses (exit 2) and names
+`scripts/simulate_garden.py`, which measures the Garden from v0.27.0 T10.
 
-```powershell
-.\.venv\Scripts\python.exe scripts\simulate_decks.py --game wicked-garden --runs 200
-```
-
-```sh
-.venv/bin/python scripts/simulate_decks.py --game wicked-garden --runs 200   # Linux
-```
-
-`tests/test_wicked_garden_scenes.py` and `tests/test_simulate_decks.py` hold
-the decks; the story has a row in every per-story test
-(`tests/test_finales.py` plays it to an ending).
+`tests/test_wicked_garden_scenes.py` holds the decks; the story has a row in
+every per-story test (`tests/test_finales.py` plays it to an ending).
 
 ## Known gaps
 
 From CLAUDE.md's "Deliberately deferred" list:
 
-- **Endings the walker never reaches.** Measured 2026-09-26 with
-  `simulate_decks.py`: 7 of the 23 endings are never reached in 1000 runs
-  (E2b, E2c, E3a, E3b, E3c, E4d, E5a) and 9 in 200. No card goes undealt.
+- **Endings the walker never reached.** Measured 2026-09-26 with
+  `simulate_decks.py`, before v0.27.0 took the Garden off the walker: 7 of
+  the 23 endings were never reached in 1000 runs (E2b, E2c, E3a, E3b, E3c,
+  E4d, E5a) and 9 in 200. No card went undealt. v0.27.0 T10's
+  `scripts/simulate_garden.py` measures it again.
 - **`mortal_threshold`, the entry location, has no plate on purpose.** It
   hosts the ten-card prologue, so a new player sees no scene art until the
   prologue ends. Six of the fourteen places have no plate.

@@ -762,6 +762,37 @@ What cuts across:
   test_every_deck_is_due_only_when_a_card_can_be_dealt` holds the shape. The
   cost is that the two copies must move together: change a card's `when:`
   and change its line in the tail.
+- **A chapter may end with a night: `on_finish: { advance_to_hour: H }`**
+  (v0.27.0). When a hand of a deck that carries it finishes on its own -- its
+  last card answered, not cut short by a death or by a card that played an
+  ending -- the director moves the clock to the next `H:00` strictly after
+  now (24 hours at the hour itself) through `clock.advance_time`, the one
+  writer of time, so every hour-driven system (clocks, survival, schedules)
+  sees the night pass. The card's receipt carries
+  `night: {from_day, to_day, hours}`; no receipt sentence reads it yet
+  (`engine/agents/prompts.py::summarise_receipt`, NOT WIRED as of v0.27.0
+  T1), so a story says so in its storyteller prompt. The only key
+  is `advance_to_hour`, an integer 0-23; the validator refuses anything else
+  (`validation.check_deck_calendar_keys_in`: `deck_on_finish_hour`,
+  `deck_on_finish_key`). The Wicked Garden's day decks are the example: each
+  ends with `on_finish: { advance_to_hour: 8 }` (all but the labyrinth, until
+  it is split, and the finale), and the next chapter waits for the previous
+  one's played flag (`when: { flag: deck_played_day_00_prologue }`), not for
+  a day number, so the calendar is the chapters' own.
+- **The morning after a night is the player's.** The turn whose card receipt
+  carries a `night` deals no further deck (`director.ensure_scene(...,
+  deal=False)`, passed by `run_turn` from that turn's own receipts), so the
+  player gets one turn of their own -- to walk, eat, rest or talk -- before
+  the next chapter is dealt on the turn after. Nothing is saved for it: a
+  save and a resume between the two turns change nothing. It gates no verb
+  and no rest (AGENTS.md rule 6); it only holds back a deal for one turn.
+- **`priority:` orders decks due on the same turn** (v0.27.0). When more
+  than one unplayed deck's `when:` holds, the director deals the one with the
+  highest integer `priority`, then the first by id; a deck that does not say
+  has priority 0, which is the id order every story had. Give a short visit
+  (`priority: 1`) a higher number than the chapter it should come before.
+  It must be an integer, never a boolean (`deck_priority_type`); it orders
+  only scheduled deals -- a filled clock's forced scene still comes first.
 
 ### 3.4 Clocks and threads
 
@@ -4196,7 +4227,9 @@ of a clock that actually ticks — is its module docstring, and AGENTS.md rule
 numbers the moment such a harness exists.
 
 **Deck stories:** `scripts/simulate_decks.py` (or `simulate.py --game`, same
-thing) walks the real loaders through the same entry points the scene uses —
+thing; since v0.27.0 not for The Wicked Garden, whose chapters follow played
+flags -- a `when: {flag: deck_played_<id>}` the walker's `deck.draw` cannot
+pass -- and which `scripts/simulate_garden.py` measures) walks the real loaders through the same entry points the scene uses —
 deal, resolve, clocks, threads, the finale chain, the epilogue — with a
 seeded policy over every choice point and no model anywhere. Read the
 **acceptance block** at the bottom first:

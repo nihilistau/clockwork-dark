@@ -11,8 +11,9 @@ Three promises, each pinned here:
                  no policy is written twice.
     REPLAY       The same arguments print the same JSON, byte for byte (rule 4).
     NO DRIFT     Every path that ran before v0.18 -- no ``--game``, the
-                 flagship by name, a deck story -- prints exactly what it
-                 printed at the commit before the route landed. The golden
+                 flagship by name -- prints exactly what it printed at the
+                 commit before the route landed (the deck story's two Garden
+                 goldens left at v0.27.0 T1, with the Garden's walk). The golden
                  files under ``tests/fixtures/simulate/`` were captured there,
                  from the CLI's own stdout, by running this file as a script
                  (``python tests/test_simulate_thief.py --write-golden``). Re-run
@@ -51,12 +52,13 @@ _SIMULATE = _ROOT / "scripts" / "simulate.py"
 GOLDEN = Path(__file__).resolve().parent / "fixtures" / "simulate"
 
 #: golden file -> the argv that printed it. Small on purpose: a handful of
-#: turns per flagship policy, two Garden walks.
+#: turns per flagship policy. (The two Garden walks, `garden.json` and
+#: `garden.txt`, left at v0.27.0 T1: the deck walker no longer walks the Garden,
+#: whose chapters follow played flags -- tests/test_simulate_decks.py holds the
+#: refusal.)
 GOLDEN_RUNS: dict[str, list[str]] = {
     "flagship_all.json": ["--turns", "12", "--seed", "7", "--policy", "all", "--json"],
     "flagship_cautious.txt": ["--turns", "12", "--seed", "7"],
-    "garden.json": ["--game", "wicked-garden", "--runs", "2", "--seed", "5", "--json"],
-    "garden.txt": ["--game", "wicked-garden", "--runs", "2", "--seed", "5"],
 }
 
 #: The flagship by name must print what no ``--game`` prints.

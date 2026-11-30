@@ -79,6 +79,23 @@ def _played_flag(deck_id: str) -> str:
     return f"{PLAYED_FLAG_PREFIX}{deck_id}"
 
 
+def _night(state: GameState, deck_id: str) -> Optional[dict[str, Any]]:
+    """The night a finished hand ends with (v0.27.0 E1, spec §6.1), through the one writer of time."""
+    deck = deck_module.load_deck(deck_id)
+    spec = (deck.on_finish if deck is not None else None) or {}
+    if "advance_to_hour" not in spec:
+        return None
+    from engine.game import clock as clock_module
+
+    from_day = int(state.world_day)
+    # `hours_until` already means "the next H:00 strictly after now, 24 at the hour" (AGENTS rule 7):
+    # reused, not re-derived.
+    hours = float(clock_module.hours_until(state, int(spec["advance_to_hour"])))
+    clock_module.advance_time(state, hours)
+    logger.info("[director] Night fell (operation=resolve, deck=%s, hours=%s)", deck_id, hours)
+    return {"from_day": from_day, "to_day": int(state.world_day), "hours": hours}
+
+
 # ---------------------------------------------------------------------------
 # Lifecycle -- mirrors engine/game/encounter.py
 # ---------------------------------------------------------------------------
@@ -352,7 +369,13 @@ def due(state: GameState, *, ledger: Any = None) -> tuple[str, str, str]:
             scene_id,
         )
 
-    for deck_id in known:
+    # PRIORITY (v0.27.0 E1): higher first, then id. With every priority 0 -- every deck that does
+    # not say -- this is `known`'s own sorted order, byte-identical for every story.
+    def _order(deck_id: str) -> tuple[int, str]:
+        deck = deck_module.load_deck(deck_id)
+        return (-(deck.priority if deck is not None else 0), deck_id)
+
+    for deck_id in sorted(known, key=_order):
         if state.flags.get(_played_flag(deck_id)):
             continue
         deck = deck_module.load_deck(deck_id)
@@ -627,7 +650,9 @@ def begin(
     }
 
 
-def ensure_scene(state: GameState, *, ledger: Any = None) -> list[dict[str, Any]]:
+def ensure_scene(
+    state: GameState, *, ledger: Any = None, deal: bool = True
+) -> list[dict[str, Any]]:
     """
     Open a scene if one is due and none is running. The turn's entry point.
 
@@ -642,6 +667,11 @@ def ensure_scene(state: GameState, *, ledger: Any = None) -> list[dict[str, Any]
     # First, and before either early return: a repeatable deck's trigger that
     # fell while a hand or a job held the turn still fell.
     rearm(state, ledger=ledger)
+    # THE MORNING (v0.27.0 E1, spec §6.1). The turn whose card finished a hand with a night deals
+    # nothing more: the next turn is the player's own. ``run_turn`` passes it; nothing is saved.
+    # (Not `rest`: this gates no rest verb and no stamina, rule 6.)
+    if not deal:
+        return []
     if active(state):
         return []
     # A burglary under way owns the turn the way a scene does. A card dealt
@@ -757,7 +787,7 @@ def resolve(
 
     # A CARD THAT TAKES HP CAN KILL, ON THAT CARD (v0.17). An encounter's
     # outcome and a job's stage check death the moment they land; a card turn
-    # moves no clock, so hp lost to a beat used to wait for whatever next
+    # moves no clock -- except a finished hand's night (E1) -- so hp lost to a beat used to wait for whatever next
     # called `advance_time` -- the player answered the rest of the hand at 0
     # hp and died after the narrator had them walk on. Asked only when this
     # card LOWERED hp: a card that takes none (every card shipped before
@@ -796,6 +826,11 @@ def resolve(
     if finished:
         end(state)
 
+    # THE NIGHT (v0.27.0 E1). Only for a hand that finished on its own: a death or a card that
+    # played an ending closed it, and the story is over or the scene was cut.
+    ended_story = story_open and endings_module.module_ran(state) != endings_module.NONE_ID
+    night = _night(state, deck_id) if finished and death is None and not ended_story else None
+
     receipt: dict[str, Any] = {
         "ok": True,
         "deck_id": deck_id,
@@ -806,6 +841,8 @@ def resolve(
     }
     if death is not None:
         receipt["death"] = death
+    if night is not None:
+        receipt["night"] = night
     return receipt
 
 

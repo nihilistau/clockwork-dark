@@ -1,16 +1,19 @@
 """
 The deck-story walker and the ``--game`` dispatch in scripts/simulate.py.
 
-Two stories are walked, on purpose:
+One story is walked:
 
     the deck TEMPLATE   scaffolded fresh by scripts/new_story.py into a temp
                         games root (the ``story_root`` seam from
                         tests/test_new_story.py), because the template is the
                         first thing a new author simulates and it must come
                         out of the box with every ending reachable.
-    wicked-garden       the shipped deck story -- 124 authored cards, 23
-                        endings, four clocks -- because the walker's whole
-                        reason to exist is coverage claims about real content.
+
+    wicked-garden, the shipped deck story, is no longer walked here (v0.27.0
+    T1): its chapters follow played flags and end with a night, which
+    ``deck.draw`` cannot pass, so ``scripts/simulate.py --game wicked-garden``
+    refuses with exit 2 and points at ``scripts/simulate_garden.py``, which
+    measures it from v0.27.0 T10.
 
 THE LOADER-ROOT SEAM. The structural loaders (decks, clocks, threads, endings,
 epilogues) resolve their config paths against the REPO root via a module-level
@@ -20,7 +23,7 @@ to the temp root here, which is the narrowest possible redirection: the loaders
 themselves, the predicate grammar and the effect dispatcher all run unpatched.
 
 Budgets are deliberately small (a handful of runs, a short day budget): this
-file proves the walker works and is deterministic, not that the Garden is
+file proves the walker works and is deterministic, not that any story is
 balanced. The 200-run coverage numbers belong to the CLI.
 
 Version: v0.1.0 [2026-08-14]
@@ -60,16 +63,6 @@ new_story = _load_script("new_story")
 # ---------------------------------------------------------------------------
 # fixtures
 # ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def garden():
-    """The shipped deck story, active, and put back afterwards."""
-    registry.activate("wicked-garden")
-    try:
-        yield
-    finally:
-        registry.deactivate()
 
 
 @pytest.fixture
@@ -166,42 +159,34 @@ def test_the_template_clock_can_go_unfired_without_crashing(template_story):
 
 
 # ---------------------------------------------------------------------------
-# the shipped deck story
+# the walker's generic properties, on the template (v0.27.0 T1: they were
+# asserted on the Garden, which the walker no longer walks; its own counts --
+# 23 endings, its card total -- are reported by scripts/simulate_garden.py)
 # ---------------------------------------------------------------------------
 
 
-def test_the_garden_walks_clean_and_reports_its_declared_universe(garden):
+def test_a_template_walk_is_clean_and_reports_its_declared_universe(template_story):
     report = simulate_decks.simulate_deck_story(runs=5, seed=42)
     assert report["error_count"] == 0, report["errors"]
     # The declared universe, read back through the real loaders.
-    assert report["config"]["declared_endings"] == 23
-    assert len(report["config"]["decks"]) == 11
-    # One pass of ten chapters plus the chamber deck: the finale locks.
-    assert report["days"]["max"] <= 13
+    assert report["config"]["declared_endings"] >= 1
+    assert report["config"]["decks"] == ["day_one"]
     assert sum(report["endings"]["locked"].values()) == 5
     assert report["epilogues"]["rendered_runs"] == 5
     assert report["epilogues"]["endings_without_row"] == []
-    # Agent-wound clocks are the walker's declared blind spot: they must be
-    # REPORTED (with whatever rate the walk earned), never omitted or crashed.
-    assert {"ashen_pressure", "briar_hunger", "mortal_collapse", "sophia_break"} <= set(
-        report["clocks"]
-    )
-    # The finale deck sorts before the labyrinth chambers, and the lock ends
-    # the run -- the walker must still deal the chamber deck rather than
-    # reporting nine phantom orphans.
-    assert report["cards"]["thorn_labyrinth"]["dealt"], (
-        "the labyrinth deck was never walked"
-    )
+    # A clock the walk may or may not fire is REPORTED, never omitted.
+    assert "suspicion" in report["clocks"]
+    assert report["cards"]["day_one"]["dealt"], "the template's deck was never walked"
 
 
-def test_the_same_seed_replays_to_the_same_json(garden):
+def test_a_template_walk_replays_the_same_seed_to_the_same_json(template_story):
     """Determinism is the whole warrant for acting on the walker's numbers."""
     first = simulate_decks.simulate_deck_story(runs=3, seed=42)
     second = simulate_decks.simulate_deck_story(runs=3, seed=42)
     assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
 
 
-def test_a_different_seed_is_a_different_run(garden):
+def test_a_template_walk_on_a_different_seed_is_a_different_run(template_story):
     first = simulate_decks.simulate_deck_story(runs=2, seed=42)
     second = simulate_decks.simulate_deck_story(runs=2, seed=1042)
     assert json.dumps(first, sort_keys=True) != json.dumps(second, sort_keys=True)
@@ -212,7 +197,15 @@ def test_a_different_seed_is_a_different_run(garden):
 # ---------------------------------------------------------------------------
 
 
-def test_simulate_py_dispatches_deck_stories_to_the_walker(capsys):
+def test_simulate_py_refuses_the_garden_and_points_at_its_harness(capsys):
+    """
+    v0.27.0 T1: the Garden's chapters follow played flags and end with a night,
+    which the walker's ``deck.draw`` cannot pass, so ``--game wicked-garden``
+    exits 2 with the pointer rather than walking day 0 and stopping. The one
+    test of the refusal (the plan's subprocess twin in
+    tests/test_simulate_thief.py is not added: this in-process one covers it);
+    T10 replaces it with the dispatch to scripts/simulate_garden.py.
+    """
     simulate = _load_script("simulate")
     try:
         code = simulate.main(
@@ -220,10 +213,10 @@ def test_simulate_py_dispatches_deck_stories_to_the_walker(capsys):
         )
     finally:
         registry.deactivate()
-    assert code == 0
-    report = json.loads(capsys.readouterr().out)
-    assert report["config"]["game"] == "wicked-garden"
-    assert report["config"]["runs"] == 2
+    assert code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "simulate_garden.py" in captured.err
 
 
 def test_simulate_py_refuses_a_graph_story_it_cannot_play(capsys):
@@ -249,106 +242,11 @@ def test_shape_detection_reads_the_manifests_not_the_slugs():
 
 
 # ---------------------------------------------------------------------------
-# Shipped-game acceptance: a ratchet, not a wish
+# Shipped-game acceptance
 # ---------------------------------------------------------------------------
 
-#: Per-game allowances for content that the deck walker can prove is
-#: unreachable. THE POINT IS THAT THESE ONLY EVER GO DOWN.
-#:
-#: The template assertion above demands zero, which is right for a scaffold and
-#: impossible to demand of a shipped story today: The Wicked Garden has 11 of
-#: its 23 endings unreachable and 4 orphan cards, measured, and authoring
-#: eleven new routes is a content project rather than a bug fix. Asserting zero
-#: would mean deleting the assertion the first time it failed, which is how a
-#: gate becomes decoration.
-#:
-#: So the honest gate is a ceiling that cannot rise. Each content pass lowers
-#: the number; nothing can raise it without this failing and saying so.
-#: THE WALK CONDITIONS ARE PART OF THE NUMBER. A shorter walk reaches fewer
-#: endings, so "unreachable" counts what this exact configuration could not
-#: reach -- 12 here, against the 11 that `scripts/simulate_decks.py --runs 40`
-#: reports. Changing these invalidates the allowances below; re-measure and
-#: write down what you get rather than nudging the ceiling up to fit.
-RATCHET_RUNS = 8
-RATCHET_SEED = 11
-RATCHET_MAX_DAYS = 12
-
-#: Measured under exactly the constants above. The CLI's 40-run walk reports 11
-#: unreachable endings and 4 orphans; a shorter walk deals fewer cards and
-#: reaches fewer endings, so it reports more of both. Neither number is "the
-#: truth" -- what matters is that this one cannot rise.
-SHIPPED_DECK_ALLOWANCES = {
-    "wicked-garden": {"unreachable_endings": 12, "orphan_cards": 10},
-}
-
-
-@pytest.mark.parametrize("slug", sorted(SHIPPED_DECK_ALLOWANCES))
-@pytest.mark.slow
-def test_a_shipped_deck_story_does_not_lose_ground(slug):
-    """
-    Unreachable endings and orphan cards in a SHIPPED game, ratcheted.
-
-    `tests/test_simulate_decks.py` asserted this for the template story only,
-    so the Garden's eleven dead endings and four orphan cards were reported by
-    `scripts/simulate_decks.py` on every run and failed nothing.
-    """
-    from engine.games import registry
-
-    allowance = SHIPPED_DECK_ALLOWANCES[slug]
-    registry.activate(slug)
-    try:
-        report = simulate_decks.simulate_deck_story(
-            runs=RATCHET_RUNS, seed=RATCHET_SEED, max_days=RATCHET_MAX_DAYS
-        )
-    finally:
-        registry.deactivate()
-
-    unreachable = report["endings"]["unreachable"]
-    # `orphans`, not `orphan_cards` -- the first version of this test read a key
-    # that does not exist, so `.get()` returned None, the count was zero and the
-    # assertion passed no matter what the walk found. Exactly the vacuous shape
-    # this file exists to catch elsewhere.
-    orphans = report["orphans"]
-
-    assert len(unreachable) <= allowance["unreachable_endings"], (
-        f"{slug} went backwards: {len(unreachable)} unreachable endings against "
-        f"an allowance of {allowance['unreachable_endings']}. New: {unreachable}"
-    )
-    assert len(orphans) <= allowance["orphan_cards"], (
-        f"{slug} went backwards: {len(orphans)} orphan cards against an "
-        f"allowance of {allowance['orphan_cards']}. New: {orphans}"
-    )
-
-
-@pytest.mark.parametrize("slug", sorted(SHIPPED_DECK_ALLOWANCES))
-@pytest.mark.slow
-def test_a_shipped_deck_story_keeps_every_promise_its_clocks_make(slug):
-    """
-    A forced scene that is raised and never answered is a promise with nothing
-    behind it -- the failure `games/the-long-con/data/scenes/the_interview.yaml`
-    warns about in prose.
-
-    The Garden raised four and answered NONE: all four named label-shaped
-    fragments rather than real ids, so 100% stayed pending across a 40-run walk
-    and nothing failed.
-    """
-    from engine.games import registry
-
-    registry.activate(slug)
-    try:
-        report = simulate_decks.simulate_deck_story(
-            runs=RATCHET_RUNS, seed=RATCHET_SEED, max_days=RATCHET_MAX_DAYS
-        )
-    finally:
-        registry.deactivate()
-
-    raised = report["forced_scenes"]["raised"]
-    pending = report["forced_scenes"]["pending_at_end"]
-    assert raised, (
-        f"{slug}: no forced scene was raised at all in this walk, so this "
-        "assertion would pass without proving anything"
-    )
-    assert not pending, (
-        f"{slug} leaves forced scenes unanswered: {pending}. A filled clock "
-        "owes the player that scene."
-    )
+# The Garden is measured by scripts/simulate_garden.py from v0.27.0 T10: its
+# chapters are gated on played flags, which `deck.draw` cannot pass.
+# (SHIPPED_DECK_ALLOWANCES and the two tests parametrised over it -- the
+# unreachable-endings/orphan-cards ratchet and the forced-scene promise -- held
+# the Garden alone, so they left with it rather than stand over an empty dict.)

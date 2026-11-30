@@ -50,9 +50,12 @@ runs the policy harness exactly as before, HUE & CRY runs its own harnesses
 would walk it into location ids it does not have. neon-city, the-long-con and
 dev-story are refused that way; for the two stories the refusal names the
 roadmap overhaul (v0.28.0, v0.29.0) where each gets a harness (Dev Story, the
-engine's test bench, is not overhauled). No ``--game`` -- or ``--game
-clockwork-dark``, or a deck story -- prints byte-for-byte what it printed
-before v0.18 (tests/test_simulate_thief.py holds golden copies).
+engine's test bench, is not overhauled). The Wicked Garden, deck-shaped by
+its manifest, is refused with exit 2 since v0.27.0 T1: its chapters follow
+played flags and end with a night, which the walker's ``deck.draw`` cannot
+pass, so it is measured by ``scripts/simulate_garden.py`` (v0.27.0 T10). No
+``--game`` -- or ``--game clockwork-dark`` -- prints byte-for-byte what it
+printed before v0.18 (tests/test_simulate_thief.py holds golden copies).
 
 THE THIEF (v0.18): ``--game hue-and-cry``. HUE & CRY's policies already exist,
 each a class in ``scripts/simulate_endings.py``, so nothing is re-implemented
@@ -111,7 +114,7 @@ Usage:
     python scripts/simulate.py --policy hero --turns 200     # does pushing back buy time?
     python scripts/simulate.py --policy all --turns 200 --seed 42 --seeds 40   # the table over seeds
     python scripts/simulate.py --policy doors --seeds 40     # scripts/simulate_doors.py
-    python scripts/simulate.py --game wicked-garden --runs 200   # the deck walker
+    python scripts/simulate.py --game <deck-story> --runs 200    # the deck walker
     python scripts/simulate.py --game hue-and-cry                # the thief, 40 seeds
     python scripts/simulate.py --game hue-and-cry --policy all --seeds 10 --days 14 --json
     python scripts/simulate.py --game hue-and-cry --policy thieves --seeds 40 --days 14
@@ -1631,13 +1634,19 @@ def mean_rates(rows: dict[str, dict[str, Any]]) -> dict[str, float]:
 #: vendor names and skill picks are all Edgewood's; see the module docstring.
 FLAGSHIP_SLUG = "clockwork-dark"
 
+#: The deck-shaped story the deck walker no longer walks (v0.27.0 T1), and
+#: where its measurement lives instead.
+GARDEN_SLUG = "wicked-garden"
+GARDEN_POINTER = "the Garden is measured by scripts/simulate_garden.py (v0.27.0 T10)"
+
 
 def story_shape(manifest: Any) -> str:
     """
     Which harness a story's manifest asks for.
 
     ``deck``: declares ``paths.decks`` and no quests or encounters -- the
-    Garden shape, walked by ``scripts/simulate_decks.py``. ``graph``: declares
+    Garden shape, walked by ``scripts/simulate_decks.py`` (the Garden itself
+    is refused there since v0.27.0 T1, ``GARDEN_SLUG``). ``graph``: declares
     quests or encounters -- the flagship shape, run by the policies here (and
     HUE & CRY's, run by its own harnesses; ``_dispatch_game`` routes by slug
     within the shape). Anything else is ``other`` and has no harness yet.
@@ -1677,6 +1686,12 @@ def _dispatch_game(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
                 f"argument --days: hue-and-cry only; '{manifest.slug}' is deck-shaped "
                 f"-- use --max-days for its day budget"
             )
+        if manifest.slug == GARDEN_SLUG:
+            # The Garden's chapters follow played flags and end with a night
+            # (v0.27.0 T1), which `deck.draw` cannot pass: the walker would deal
+            # day 0 and stop. Refused, not walked short.
+            print(GARDEN_POINTER, file=sys.stderr)
+            return 2
         # The deck walker lives beside this script; imported by path so the
         # scripts directory needs no package machinery.
         sys.path.insert(0, str(Path(__file__).resolve().parent))

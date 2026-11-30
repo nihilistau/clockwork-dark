@@ -281,14 +281,19 @@ def _at_the_desk_short_of_the_lamps(state) -> None:
 
 
 def _swear_mara_on_the_ninth_day(state) -> None:
-    """The Garden's E6e: Mara's pact made, the ending sworn, day 9 come."""
-    from engine.game.clock import advance_time
+    """The Garden's E6e: Mara's pact made, the ending sworn, the finale due.
+
+    Since v0.27.0 T1 `day_09_finale` follows day 8's played flag, not the clock,
+    so the nine chapters before it are marked played through `apply_effect` --
+    the T1-era bridge; v0.27.0 T6 replaces this row with a door walk."""
     from engine.game.effects import apply_effect
 
+    for deck_id in ("day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat",
+                    "day_04_ashen", "day_05_labyrinth", "day_06_roots", "day_07_reckoning",
+                    "day_08_mirrors"):
+        apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}"})
     apply_effect(state, {"type": "flag", "flag": "mara_pact"})
     assert apply_effect(state, {"type": "ending_intent", "ending": "E6e"})["ok"]
-    while state.world_day < 9:
-        advance_time(state, 24)
 
 
 def _fed_until(state, day: int, hour: int) -> None:

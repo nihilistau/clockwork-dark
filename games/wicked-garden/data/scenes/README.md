@@ -163,8 +163,11 @@ Stated plainly, per AGENTS.md rule 9.
 1. **Six of the fourteen locations have no art plate**, including the entry
    `mortal_threshold`, so the opening screen draws a procedural placeholder.
    The generation prompts are in `../art/MISSING-PLATES.md`.
-2. **Some endings are never reached.** `scripts/simulate_decks.py --game
-   wicked-garden` (measured 2026-09-26) never reaches 7 of the 23 endings in
+2. **Some endings were never reached.** `scripts/simulate_decks.py --game
+   wicked-garden` (measured 2026-09-26) never reached 7 of the 23 endings in
    1000 runs -- E2b, E2c, E3a, E3b, E3c, E4d, E5a -- and 9 in 200. Every card
-   is dealt; no card is an orphan.
+   was dealt; no card was an orphan. Since v0.27.0 the walker no longer
+   measures this story (each chapter follows the one before it, which
+   `deck.draw` cannot pass); `scripts/simulate_garden.py` does, from v0.27.0
+   T10.
 3. **`day_09_finale` is dealt twice** (recorded in CLAUDE.md's deferred list).

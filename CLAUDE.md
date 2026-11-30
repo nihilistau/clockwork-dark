@@ -265,10 +265,12 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 
 - neon-city ships **zero** art plates against 75 subjects, its entry location
   included.
-- The Wicked Garden's deck walker never reaches 7 of its 23 endings in 1000
-  runs (E2b, E2c, E3a, E3b, E3c, E4d, E5a; 9 in 200), and deals every card
-  (`scripts/simulate_decks.py --game wicked-garden`, measured 2026-09-26;
-  this line said "11 unreachable, 4 orphan cards" before).
+- The Wicked Garden's endings are unmeasured on this branch: v0.27.0 T1 took
+  it off the deck walker (its chapters follow played flags, which `deck.draw`
+  cannot pass; `scripts/simulate.py --game wicked-garden` exits 2), and
+  `scripts/simulate_garden.py` measures it from T10. The walker's last
+  measurement (2026-09-26): 7 of 23 endings never reached in 1000 runs (E2b,
+  E2c, E3a, E3b, E3c, E4d, E5a), every card dealt.
 - The Garden's bargains work only as written: `bargain` strikes, `discharge`
   settles, falling due breaks. Its renegotiations, the knife's cut, the gift
   auto-thread (`accept_gift`) and two undeclared templates (`briar_witness`,

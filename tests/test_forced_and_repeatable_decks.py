@@ -528,7 +528,11 @@ SHIPPED_WALKS = [
         ["day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat",
          "day_04_ashen", "day_05_labyrinth", "day_06_roots", "day_07_reckoning",
          "day_08_mirrors", "day_09_finale", "day_09_finale"],
-        "980349ba972d5c8fb4cf3f85fe75f13b731c45f61082cb6cb4dc9ba965d25b46",
+        # RE-RECORDED at v0.27.0 T1, and why: the chapters follow played flags
+        # and end with a night (`on_finish`), so the walk's 8-hour steps no
+        # longer decide when each is dealt. The deck sequence is unchanged; the
+        # rest of the record (each deal's day, its hand) is the night's.
+        "c5fd17f60a0cf918eb7bfcdb9ae35975259a69a35fe333b551af3750b4cc63b7",
     ),
     (
         "the-long-con",

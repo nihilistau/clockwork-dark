@@ -26,13 +26,16 @@ draw: 2
 
 # WHEN THIS DAY IS DEALT. The scene director (engine/content/director.py)
 # deals the first deck whose `when` passes and that has not been dealt yet,
-# so this line is what makes the day decks reachable by PLAYING rather than
-# only by scripts/simulate_decks.py. Without it nothing ever dealt them, and
-# this game's only `ending_lock` sits on a card in day_09_finale.
-#
-# `min_day` is the existing quest predicate -- scheduling a deck costs no
-# new grammar.
+# so this line is what makes the day decks reachable by PLAYING. The prologue
+# is the first chapter and is due from the start (`min_day` is the existing
+# quest predicate); every later chapter follows the one before it.
 when: { min_day: 0 }
+
+# THE NIGHT (v0.27.0 E1, spec §6.1). When this hand finishes on its own -- no
+# death, no ending played -- the director moves the clock to 08:00 the next
+# day through `clock.advance_time`, and the turn that carried the night deals
+# nothing more: the morning is the player's own turn before the next chapter.
+on_finish: { advance_to_hour: 8 }
 
 cards:
 

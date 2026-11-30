@@ -49,7 +49,7 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Optional, Union
+from typing import Any, Callable, Iterable, Iterator, Optional, Union
 
 import yaml
 
@@ -82,8 +82,11 @@ ENGINE_BANDS = frozenset({"trivial", "easy", "standard", "hard", "severe", "lege
 ENGINE_EVIL_PHASES = frozenset({"dormant", "stirring", "spreading", "consuming"})
 
 #: Flags the ENGINE writes, by prefix. Content never spells these out; a scan
-#: that meets one must not report it as unresolvable.
-ENGINE_FLAG_PREFIXES: tuple[str, ...] = ("deck_drawn_", "ending_closed_")
+#: that meets one must not report it as unresolvable. ``deck_played_<deck id>``
+#: is the director's own spent-deck flag (``director.PLAYED_FLAG_PREFIX``,
+#: written on every deal): since v0.27.0 a chapter may wait for the one before
+#: it with ``when: {flag: deck_played_<previous>}``.
+ENGINE_FLAG_PREFIXES: tuple[str, ...] = ("deck_drawn_", "ending_closed_", "deck_played_")
 
 #: Flags the ENGINE reads, by prefix: content writes them and nothing in
 #: content need gate on them, so a write-only one is not dead weight.
@@ -130,6 +133,9 @@ class Issue:
     ref_id: str
     message: str
     severity: str = "error"
+    #: A stable name for the finding, for the checks that give one (v0.27.0 E1:
+    #: ``check_deck_calendar_keys_in``). Empty for every older check.
+    code: str = ""
 
     def __str__(self) -> str:
         return f"[{self.severity}] {self.source}: {self.ref_id} -- {self.message}"
@@ -1474,6 +1480,7 @@ class StoryValidator:
                 self._check_beat_shapes(source, card_id, card)
 
         self._check_forced_scenes(known_decks, known_cards)
+        self.issues.extend(check_deck_calendar_keys_in(self._dir("decks"), rel=self._rel))
 
         # Thread templates' optional keys (v0.15: `repeatable`, `broken_text`).
         threads_path = self._file("threads")
@@ -3630,6 +3637,50 @@ def check_recipe_row(
     return issues
 
 
+def check_deck_calendar_keys_in(
+    folder: Optional[Path], *, rel: Optional[Callable[[Path], str]] = None
+) -> list[Issue]:
+    """
+    A deck's calendar keys (v0.27.0 E1): ``on_finish`` and ``priority``.
+
+    ``on_finish`` must be a mapping whose only key is an integer ``advance_to_hour``
+    in 0-23 (the night a finished hand ends with, ``director._night``); ``priority``
+    an integer, never a boolean (``director.due``'s order). The loader drops a bad
+    value silently -- no night, priority 0 -- so the author hears it here.
+    """
+    issues: list[Issue] = []
+    for path in _yaml_files(folder):
+        data = _read_yaml(path)
+        if not isinstance(data, dict):
+            continue
+        source = rel(path) if rel is not None else path.name
+        deck_id = str(data.get("id") or path.stem)
+        if "on_finish" in data:
+            spec = data["on_finish"]
+            hour = spec.get("advance_to_hour") if isinstance(spec, dict) else None
+            if not (isinstance(hour, int) and not isinstance(hour, bool) and 0 <= hour <= 23):
+                issues.append(Issue(
+                    source, deck_id,
+                    f"on_finish must be a mapping with an integer advance_to_hour in 0-23, "
+                    f"got {spec!r}",
+                    code="deck_on_finish_hour",
+                ))
+            if isinstance(spec, dict):
+                for key in sorted(str(k) for k in spec if k != "advance_to_hour"):
+                    issues.append(Issue(
+                        source, deck_id, f"on_finish has an unknown key {key!r}",
+                        code="deck_on_finish_key",
+                    ))
+        if "priority" in data:
+            value = data["priority"]
+            if not isinstance(value, int) or isinstance(value, bool):
+                issues.append(Issue(
+                    source, deck_id, f"priority must be an integer, got {value!r}",
+                    code="deck_priority_type",
+                ))
+    return issues
+
+
 # ---------------------------------------------------------------------------
 # Entry points
 # ---------------------------------------------------------------------------
@@ -3687,6 +3738,7 @@ __all__ = [
     "canon_dictionary_path",
     "canon_flags",
     "canon_location_ids",
+    "check_deck_calendar_keys_in",
     "check_economy_data",
     "check_recipe_row",
     "clock_refs",

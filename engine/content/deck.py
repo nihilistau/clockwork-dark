@@ -135,6 +135,11 @@ class Deck:
     #: Deal again after the trigger falls and rises (``director.rearm``).
     #: False is the one-shot every deck had before v0.13.0.
     repeatable: bool = False
+    #: ``{advance_to_hour: H}`` (v0.27.0 E1): the night a finished hand ends with. None: no night.
+    on_finish: Optional[dict[str, Any]] = None
+    #: Order in ``director.due``'s scheduled loop, higher first, then id (v0.27.0 E1). 0 for every
+    #: deck that does not say, which keeps the sorted order every story had.
+    priority: int = 0
 
     @property
     def required(self) -> list[Card]:
@@ -414,6 +419,9 @@ def _parse_deck(deck_id: str, data: dict[str, Any]) -> Deck:
         # Strictly True: `repeatable: "no"` is truthy and would re-arm a deck
         # its author meant to spend. The validator reports a non-bool.
         repeatable=data.get("repeatable") is True,
+        on_finish=data.get("on_finish") if isinstance(data.get("on_finish"), dict) else None,
+        priority=(data["priority"] if isinstance(data.get("priority"), int)
+                  and not isinstance(data.get("priority"), bool) else 0),
     )
 
 
