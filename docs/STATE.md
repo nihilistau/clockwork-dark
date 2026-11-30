@@ -136,6 +136,14 @@ reported only in the card's receipt, `night: {from_day, to_day, hours}`, beside 
 read from that same turn's receipts by `run_turn` (`default_state._night_fell`) and never saved,
 so a save between the night's turn and the next changes nothing.
 
+**A forced card's chapter (v0.27.0 E2) adds two optional keys to `state.scene`, no field.**
+`retired` (the clock cards the deal kept the promises of, `scene_played_<card>` written through
+`clocks.mark_scene_played`; present only when non-empty, never the forced card) and
+`forced_card` (present only on a forced hand that names a card, which only The Wicked Garden
+deals). `director.abandon` reads both to clear exactly what the deal wrote; a hand saved before
+v0.27.0 has neither and falls back to `card_ids[0]`. Every other story's `state.scene` is
+unchanged.
+
 ### The phone slice's migration (v0.23.0)
 
 `engine/persistence/saves.py::SaveStore.load`, after `GameState.from_dict` (which unpacks the slice,

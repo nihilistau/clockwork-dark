@@ -170,4 +170,10 @@ Stated plainly, per AGENTS.md rule 9.
    measures this story (each chapter follows the one before it, which
    `deck.draw` cannot pass); `scripts/simulate_garden.py` does, from v0.27.0
    T10.
-3. **`day_09_finale` is dealt twice** (recorded in CLAUDE.md's deferred list).
+3. **A clock's setpiece is a card of its own day** (v0.27.0 T2, and no longer
+   a gap): `D8_06_briar_threshold`, `D8_06b_sophia_unmasked`,
+   `D8_06c_ashen_collects` and `F5b_the_empty_rooms` are dealt in day 8's and
+   day 9's hands in their authored places, whenever their clocks fill, and
+   each day's deal keeps their promises (`day_09_finale` used to be dealt
+   twice). A clock's beat fires only at a walk or a night, so each setpiece
+   reads its clock (or the debt) as well as its beat's flag.

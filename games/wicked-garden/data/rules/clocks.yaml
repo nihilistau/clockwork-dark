@@ -21,6 +21,21 @@
 #
 # Consumed by engine/game/clocks.py.
 #
+# WHEN A BEAT FIRES (v0.27.0, a ruling, not debt). Only inside
+# `clock.advance_time`: a walk, or a chapter's night. A card's `value` effect
+# on a clock moves the number and fires nothing, and no verb but `card` moves
+# while a hand is dealt -- so a clock filled by an earlier card of a hand fires
+# its beat after that hand. That is why each setpiece card below reads its
+# clock (or the debt) as well as its beat's flag: the flag is the durable
+# record, the clock is what the hand can see.
+#
+# A FORCED CARD KEEPS ITS CHAPTER (v0.27.0 E2). Each `forces_scene` here names a
+# required card of day 8 or day 9. A promise that comes due early waits for
+# its chapter's deck (its `when:`), is dealt in that chapter's hand in its
+# authored place, and the chapter's deal retires every card here it holds,
+# filled or not (engine/content/director.py::begin) -- so a clock that fills
+# after its chapter forces nothing, while its flag, rumour and text still land.
+#
 # Version: v0.1.0 [2026-08-08]
 
 version: 1
@@ -90,9 +105,10 @@ clocks:
         when: { thread: { source: ashen_vale, status: active } }
         # The durable half of the debt: the card that answers this scene
         # (D8_06c_ashen_collects in day_08_mirrors.yaml) gates on the flag
-        # rather than the clock, because the clock RESETS below and starts
-        # filling again -- paying winter down afterwards cannot un-call the
-        # collection that already happened.
+        # as well as the full clock over a live debt (read in the hand, since
+        # this beat fires only in `advance_time`), because the clock RESETS
+        # below and starts filling again -- paying winter down afterwards
+        # cannot un-call the collection that already happened.
         set_flags: [ashen_collection_due]
         # NAMES THE CARD, NOT A LABEL. `forces_scene` is resolved by
         # engine/content/director.py against real deck and card ids: a value that
@@ -124,9 +140,11 @@ clocks:
 
       # The setpiece: she stops performing. The card that answers this is
       # D8_06b_sophia_unmasked in day_08_mirrors.yaml, gated on the flag set
-      # here -- the flag rather than the clock, because being soothed
-      # afterwards can ease her patience back below its ceiling but cannot
-      # make the player un-see what was under the mask.
+      # here or the full clock (the card reads the clock too, because this
+      # beat fires only in `advance_time`, never inside the hand that filled
+      # it) -- the flag is the durable half, because being soothed afterwards
+      # can ease her patience back below its ceiling but cannot make the
+      # player un-see what was under the mask.
       - id: sophia_break_full
         at: max
         set_flags: [sophia_mask_slipped]
@@ -151,8 +169,10 @@ clocks:
   # the ones that win (00-WORLD-CONCEPT.md:48; the epilogue's hollow
   # clause is the same fact in prose). What the design owes in exchange is
   # an ANSWER: the forced scene has a card -- F5b_the_empty_rooms in
-  # day_09_finale.yaml, gated on the flag set here -- so the run that pays
-  # the whole price is shown what it bought.
+  # day_09_finale.yaml, gated on the flag set here or on the debt itself at
+  # one hundred (the card reads the debt too: the toll that charges it is the
+  # card before, and this clock fills only in `advance_time`) -- so the run
+  # that pays the whole price is shown what it bought.
   # ---------------------------------------------------------------------
   mortal_collapse:
     label: "The hourglass of ash"

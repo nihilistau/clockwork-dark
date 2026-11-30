@@ -96,4 +96,6 @@ From CLAUDE.md's "Deliberately deferred" list:
 - **`mortal_threshold`, the entry location, has no plate on purpose.** It
   hosts the ten-card prologue, so a new player sees no scene art until the
   prologue ends. Six of the fourteen places have no plate.
-- **`day_09_finale` is dealt twice** (pre-existing).
+
+(`day_09_finale` was dealt twice until v0.27.0 T2: a clock's forced card now
+waits for its own day and is dealt in that day's hand.)

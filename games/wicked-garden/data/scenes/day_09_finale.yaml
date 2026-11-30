@@ -471,14 +471,20 @@ cards:
       was quietly emptying the whole time. A bed nobody has slept in. Mail
       sorted by a stranger. The chair still at the table.
       CONSTRAINT: fires only where the collapse actually completed --
-      `mortal_life_unrecoverable`, which clocks.yaml sets when the clock fills;
-      on a run that somehow kept the debt short this card deals and stays
-      silent, like the Deep's mouth on Day 8. No comfort, no NPC, no fix, and
+      `mortal_life_unrecoverable`, which clocks.yaml sets when the clock fills,
+      or the debt itself at one hundred mortal days, read here as well because
+      the clock fills only at a walk or a night, never inside this hand (the
+      toll one card ago charges the debt, not the clock); on a run that
+      somehow kept the debt short this card deals and stays silent, like the
+      Deep's mouth on Day 8. No comfort, no NPC, no fix, and
       nobody in the Garden can see what the player is looking at.
     beats:
       - id: stand_in_the_rooms
         gate:
-          when: { flag: mortal_life_unrecoverable }
+          when:
+            any:
+              - { flag: mortal_life_unrecoverable }
+              - { value: { name: time_debt_mortal_days, min: 100 } }
           on_pass:
             effects:
               - { type: value, name: autonomy, delta: 3 }

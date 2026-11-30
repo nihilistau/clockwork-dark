@@ -443,6 +443,23 @@ def mark_scene_played(state: GameState, scene_id: str) -> dict[str, Any]:
     )
 
 
+def card_promises() -> frozenset[str]:
+    """
+    Every scene id a CLOCK beat's ``forces_scene`` names (v0.27.0 E2). The clock table only: a
+    declared event's promise is active only while the event is, and is not kept by a deal.
+    ``director.begin`` retires those that name a card it dealt.
+    """
+    out: set[str] = set()
+    for spec in load_clocks().values():
+        if not isinstance(spec, dict):
+            continue
+        for raw in spec.get("beats") or []:
+            scene_id = str((raw or {}).get("forces_scene") or "").strip() if isinstance(raw, dict) else ""
+            if scene_id:
+                out.add(scene_id)
+    return frozenset(out)
+
+
 # ---------------------------------------------------------------------------
 # The clock table
 # ---------------------------------------------------------------------------
@@ -878,6 +895,7 @@ __all__ = [
     "advance",
     "apply_mutations",
     "beat_flag",
+    "card_promises",
     "clock_names",
     "event_forced_scene",
     "fire_beat",

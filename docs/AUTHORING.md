@@ -667,14 +667,36 @@ What cuts across:
   beat the session's ledger, so the fact lands, and a gate on `disposition`
   can hold. HUE & CRY's accusation remembers who the Magpie is this way.
 - A clock's `forces_scene` names a deck by its filename id (or a single card
-  by its card id, which is placed first in the hand). A forced scene naming
-  nothing is a promise with no scene behind it, and the validator says so. A
+  by its card id: since v0.27.0 it keeps its authored place when its deck's
+  draw holds it, and is placed first only when the draw would not). A forced
+  scene naming nothing is a promise with no scene behind it, and the
+  validator says so. A
   declared world event may force one too — `forces_scene:` on an entry of the
   `world_schedules` `events:` block (§3.7) — and it is kept by the same
   director through the same query (`clocks.forced_scenes`). The difference is
   lifetime: a clock beat's promise stands for the rest of the run, an event's
   only while the event is active, so a player who takes no turn during its
   window never sees it.
+- **A clock's beats fire only inside `clock.advance_time`** (a ruling, not
+  debt, v0.27.0): a walk, a stretch of hours, or a chapter's night
+  (`on_finish`). A card's `value` effect on a clock moves the number and
+  fires nothing, and only the `card` verb moves while a hand is dealt, so a
+  clock filled by an earlier card of a hand fires its beat (its flags,
+  rumours, text and `forces_scene`) after that hand. A setpiece card that
+  must show in the same hand reads the clock itself (`{clock: {name: X,
+  full: true}}`, or the value that winds it) beside the beat's durable flag
+  (`any:`): the Garden's `D8_06b`, `D8_06c` and `F5b` do.
+- **A card a clock may force is retired by its chapter's deal** (v0.27.0
+  E2). When a deck is dealt, every card in the hand that some clock beat's
+  `forces_scene` names (`clocks.card_promises`, the clock table only) has its
+  promise kept (`scene_played_<card>`), filled or not, and the hand records
+  them in `state.scene["retired"]`; a beat that fires later forces nothing,
+  though its flags, rumours and text still land. A forced CARD waits for its
+  deck: it is never dealt while the deck's own `when:` is false or into a
+  deck already played, and is dealt in that deck's hand when the deck comes
+  due (`state.scene["forced_card"]` names it). A promise found pending
+  behind a played one-shot deck (a save from before v0.27.0) is retired with
+  one warning, never dealt alone.
 - **A forced deck waits for its own `when:`** (v0.17). A deck that is
   forced (by a clock beat or an event) and also declares a top-level `when:`
   is dealt only while that `when:` holds. Until then it WAITS: it is neither
@@ -687,14 +709,14 @@ What cuts across:
   they happen to stand. Because a `when:` also SCHEDULES a deck on its own,
   put the event in it too (`event_active: <event id>`), or the deck deals
   whenever the rest of its `when:` holds, fair or no fair. A forced single
-  CARD ignores its deck's `when:` and is placed in the hand as before. A
+  CARD waits for its deck's `when:` the same way since v0.27.0 (above). A
   `repeatable` deck forced AS A DECK by a declared world event and gated on
   its own `when:` re-arms on that `when:` alone, not on the event (still
   active when the player walks off the green): so HUE & CRY's fair is dealt
   again on each return to the Green, with `once` on every card that must not
   repeat (`data/scenes/fair_day.yaml`). The event stays the trigger for a
-  row that forces a single card (which deals whatever the `when:` says, so
-  it must hold the deck spent while its event stands), and a clock beat's
+  row that forces a single card (which deals once the deck's `when:` holds,
+  so it must hold the deck spent while its event stands), and a clock beat's
   row, which is permanent, never lets its deck re-arm at all.
 - **A card that takes hp can kill, on that card** (v0.17). When a card's
   beats lower hp to the death threshold, `encounter.check_death` runs on that

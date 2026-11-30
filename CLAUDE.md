@@ -477,7 +477,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   law file: in a story with no `paths.law` it checks none of them, though at
   runtime such a report is refused ("no watch to report to") and such a
   condition is false. Only the engine-only effects are reported there.
-- The Wicked Garden deals `day_09_finale` twice (pre-existing).
 - Survival's hunger/death is not cut-invariant (pre-existing).
 - Two tabs can drive one local session (spec finding 7, recorded, not fixed
   in local mode): `session_id` is persisted in the save, so a second `resume`

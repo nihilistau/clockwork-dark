@@ -365,8 +365,10 @@ cards:
       asking the price.
       CONSTRAINT: fires only where the break actually happened --
       `sophia_mask_slipped`, which clocks.yaml sets when the clock reaches its
-      ceiling; on every other run this card deals and stays silent, like the
-      Deep's mouth above it. Menace, not heat: nothing is taken tonight, and
+      ceiling, or the clock itself at its ceiling, read here as well because a
+      clock's beat fires only at a walk or a night, never inside this hand; on
+      every other run this card deals and stays silent, like the Deep's mouth
+      above it. Menace, not heat: nothing is taken tonight, and
       that is the frightening part. Nothing she says may be false.
       MENU -- resolve exactly one beat.
     beats:
@@ -375,7 +377,10 @@ cards:
           Look at what she is until she puts the shape back on. Knowledge no
           court tutor would sell, at the price of having seen it.
         gate:
-          when: { flag: sophia_mask_slipped }
+          when:
+            any:
+              - { flag: sophia_mask_slipped }
+              - { clock: { name: sophia_break, full: true } }
           on_pass:
             effects:
               - { type: value, name: knowledge, delta: 6 }
@@ -387,7 +392,10 @@ cards:
           of court theatre never produced, and she will keep it longer than any
           vow sworn at the pools.
         gate:
-          when: { flag: sophia_mask_slipped }
+          when:
+            any:
+              - { flag: sophia_mask_slipped }
+              - { clock: { name: sophia_break, full: true } }
           on_pass:
             effects:
               - { type: value, name: favor, delta: 8 }
@@ -402,7 +410,9 @@ cards:
         gate:
           when:
             all:
-              - { flag: sophia_mask_slipped }
+              - any:
+                  - { flag: sophia_mask_slipped }
+                  - { clock: { name: sophia_break, full: true } }
               - { value: { name: knowledge, min: 40 } }
           on_pass:
             effects:
@@ -427,8 +437,10 @@ cards:
       should have stayed shut. Cold keeps its invoices.
       CONSTRAINT: fires only where the collection is actually due --
       `ashen_collection_due`, which clocks.yaml sets when the pressure fills
-      over an active Vale thread; on every other run this card deals and stays
-      silent, like the Deep's mouth and the mask above it. He is never rescue
+      over an active Vale thread, or that full clock over that live thread,
+      read here as well because a clock's beat fires only at a walk or a
+      night, never inside this hand; on every other run this card deals and
+      stays silent, like the Deep's mouth and the mask above it. He is never rescue
       and never cruelty for its own sake: this is a creditor, collecting.
       MENU -- resolve exactly the beat the player chose.
     # RUNTIME (an author's note, moved out of the text in v0.17.0: the
@@ -444,7 +456,12 @@ cards:
           fingerprints -- winter's errands are all shaped like small
           betrayals of somebody.
         gate:
-          when: { flag: ashen_collection_due }
+          when:
+            any:
+              - { flag: ashen_collection_due }
+              - all:
+                  - { clock: { name: ashen_pressure, full: true } }
+                  - { thread: { source: ashen_vale, status: active } }
           on_pass:
             effects:
               - { type: value, name: knowledge, delta: 5 }
@@ -457,7 +474,12 @@ cards:
           broken invoice is entered in a ledger that does not forgive, and the
           frost starts filling again before the sentence is finished.
         gate:
-          when: { flag: ashen_collection_due }
+          when:
+            any:
+              - { flag: ashen_collection_due }
+              - all:
+                  - { clock: { name: ashen_pressure, full: true } }
+                  - { thread: { source: ashen_vale, status: active } }
           on_pass:
             effects:
               - { type: value, name: autonomy, delta: 6 }

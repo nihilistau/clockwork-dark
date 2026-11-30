@@ -124,7 +124,10 @@ def abandon(state: GameState) -> str:
     End a hand the player was carried away from (v0.26.0, spec §16.5): a respawn. A hand with no
     card answered is UN-SPENT -- the flags its deal wrote are cleared through ``apply_effect`` -- so
     its deck comes due again by its own rule and no card is lost; a hand with an answered card ends
-    spent, as a card's own death already ends it. Returns ``""`` (no hand), ``"unspent"`` or
+    spent, as a card's own death already ends it. The flags cleared are exactly the deal's own:
+    ``deck_played_<id>``, the forced card's (``state.scene["forced_card"]``, since v0.27.0) or the
+    forced deck's ``scene_played_``, and every ``scene_played_`` in ``state.scene["retired"]``
+    (the clock cards the deal retired, v0.27.0 E2). Returns ``""`` (no hand), ``"unspent"`` or
     ``"ended"``. Called by ``encounter._check_death_inner`` only.
     """
     scene = state.scene or {}
@@ -139,12 +142,16 @@ def abandon(state: GameState) -> str:
 
     spent = [_played_flag(deck_id)]
     if scene.get("source") == "forced":
-        # ONLY the flag this deal could have written (plan review I5): `begin` writes exactly one,
-        # `scene_played_<forced_card or deck_id>`, and a forced card is dealt FIRST. Every other
-        # `scene_played_<card>` of this deck was written by an earlier forced deal the player
+        # ONLY the flag this deal could have written: `scene_played_<forced card or deck_id>`.
+        # `forced_card` names the card since v0.27.0 (authored order keeps it where its chapter put
+        # it); a hand saved before v0.27.0 put it first, so `card_ids[0]` is the fallback. Every
+        # other `scene_played_<card>` of this deck was written by an earlier forced deal the player
         # ANSWERED; clearing it would make `forced_scenes()` re-force an answered card.
-        first = str((scene.get("card_ids") or [""])[0])
+        first = str(scene.get("forced_card") or (scene.get("card_ids") or [""])[0])
         spent += [f"{clocks_module.SCENE_PLAYED_FLAG_PREFIX}{i}" for i in (first, deck_id) if i]
+    # And the clock cards this deal retired (v0.27.0 E2, `state.scene["retired"]`): the hand is
+    # unspent, so their chapter still owes them.
+    spent += [f"{clocks_module.SCENE_PLAYED_FLAG_PREFIX}{i}" for i in scene.get("retired") or []]
     for flag in spent:
         if state.flags.get(flag):
             effects_module.apply_effect(state, {"type": "flag", "flag": flag, "value": False})
@@ -342,9 +349,8 @@ def due(state: GameState, *, ledger: Any = None) -> tuple[str, str, str]:
             # decks below may deal meanwhile. When the `when:` holds while the
             # promise still stands, it deals; if the event lapses first, it is
             # simply not dealt. A deck with no `when:` -- every forced deck
-            # shipped before this -- is unaffected. A forced CARD is not read
-            # here: it is placed in the hand whatever the draw says (`begin`),
-            # as it always was.
+            # shipped before this -- is unaffected. A forced CARD waits for its
+            # holding deck the same way since v0.27.0 (below).
             deck = deck_module.load_deck(scene_id)
             if (
                 deck is not None
@@ -355,6 +361,16 @@ def due(state: GameState, *, ledger: Any = None) -> tuple[str, str, str]:
             return scene_id, "", "forced"
         deck_id, card_id = _deck_holding_card(scene_id)
         if deck_id:
+            # A FORCED CARD WAITS FOR ITS DECK (v0.27.0 E2): never dealt into a played deck (the
+            # guard in `ensure_scene` retires that promise) nor while the deck's own `when:` is
+            # false. Its chapter deals it, and `begin` retires it there.
+            holder = deck_module.load_deck(deck_id)
+            if state.flags.get(_played_flag(deck_id)):
+                continue
+            if holder is not None and holder.when is not None and not evaluate_condition(
+                state, holder.when, ledger=ledger
+            ):
+                continue
             return deck_id, card_id, "forced"
         global _WARNED_FORCED
         warned = _WARNED_FORCED  # read once: a reset nulls it without a lock
@@ -478,10 +494,11 @@ def _trigger_holds(state: GameState, deck: deck_module.Deck, *, ledger: Any = No
     ``when:`` alone is: the event is still active after the player walks off
     the fair's green, and counting it would never let HUE & CRY's fair re-arm
     for a return. Everything else keeps the row as a trigger, deliberately:
-    a row forcing a single CARD deals that card whatever the deck's ``when:``
-    says (``begin``), so its event must hold the deck spent or it re-deals
-    every turn; and a CLOCK beat's row is permanent, so a clock-forced deck is
-    one promise kept once, ``when:`` or no ``when:``.
+    a row forcing a single CARD deals that card into its deck's hand once the
+    deck's ``when:`` holds (``due``, v0.27.0), so its event must hold the deck
+    spent while it stands or it re-deals every turn the ``when:`` does; and a
+    CLOCK beat's row is permanent, so a clock-forced deck is one promise kept
+    once, ``when:`` or no ``when:``.
     """
     card_ids = {c.id for c in deck.cards}
     for event in state.world_events:
@@ -571,10 +588,11 @@ def begin(
     Args:
         state: Mutable game state. ``state.scene`` is overwritten.
         deck_id: Deck to deal from.
-        forced_card: A card a clock named specifically. It is placed FIRST and
-            is guaranteed present even if the draw would not have picked it --
-            a forced scene that dealt a hand not containing the scene it forced
-            would be a promise kept in name only.
+        forced_card: A card a clock named specifically. It is guaranteed
+            present even if the draw would not have picked it -- a forced scene
+            that dealt a hand not containing the scene it forced would be a
+            promise kept in name only. It keeps its authored place when the
+            draw holds it (v0.27.0), and is placed FIRST only when it does not.
         source: ``"forced"`` or ``"scheduled"``, recorded for the receipt.
         ledger: Optional StoryLedger, for conditions that read disposition.
 
@@ -586,8 +604,10 @@ def begin(
     hand = deck_module.draw(state, deck_id, ledger=ledger)
     card_ids = [c.id for c in hand.cards]
 
-    if forced_card:
-        card_ids = [forced_card] + [c for c in card_ids if c != forced_card]
+    if forced_card and forced_card not in card_ids:
+        # Placed first only when the draw would not hold it (v0.27.0 E2, review I8): a required
+        # card keeps its authored place in its own chapter.
+        card_ids = [forced_card] + card_ids
 
     card_ids = card_ids[:MAX_SCENE_CARDS]
 
@@ -634,6 +654,21 @@ def begin(
         # accumulates the same id forever -- measured at 100% pending across a
         # 40-run walk of The Wicked Garden.
         clocks_module.mark_scene_played(state, forced_card or deck_id)
+    # A CARD A CLOCK MAY FORCE IS RETIRED BY ITS CHAPTER'S DEAL (v0.27.0 E2): the promise is kept
+    # here, filled or not, so a beat that fires at a later night or walk forces nothing. Cards only:
+    # a deck id in the clock table is a forced DECK's promise, kept by the branch above.
+    promises = clocks_module.card_promises() - set(deck_module.deck_ids())
+    retired = [c for c in card_ids if c in promises and c != forced_card
+               and not state.flags.get(f"{clocks_module.SCENE_PLAYED_FLAG_PREFIX}{c}")]
+    for card_id in retired:
+        clocks_module.mark_scene_played(state, card_id)
+    if retired:
+        state.scene["retired"] = retired
+    if source == "forced" and forced_card:
+        # Which card this forced deal kept its promise for (plan review Minor 4): authored order
+        # means it is no longer `card_ids[0]`, which `abandon` assumed. A forced DECK (every other
+        # story's) records nothing new.
+        state.scene["forced_card"] = forced_card
 
     logger.info(
         "[director] Scene dealt (operation=begin, deck=%s, cards=%d, source=%s)",
@@ -648,6 +683,36 @@ def begin(
         "card_ids": list(card_ids),
         "forced_card": forced_card,
     }
+
+
+def _retire_kept_promises(state: GameState) -> list[str]:
+    """
+    Retire a clock's forced CARD whose deck is already played and one-shot (v0.27.0 E2, the guard).
+    A new run never reaches this (the chapter's deal retired it); a save that lost its chapter to a
+    one-card hand does. Warned once per id, through the classified ``_WARNED_FORCED`` set.
+    """
+    global _WARNED_FORCED
+    known = set(deck_module.deck_ids())
+    if not known:
+        return []   # a story with no decks reads nothing here (plan review Minor 6)
+    retired: list[str] = []
+    for scene_id in clocks_module.forced_scenes(state):
+        if scene_id in known:
+            continue
+        deck_id, _card = _deck_holding_card(scene_id)
+        deck = deck_module.load_deck(deck_id) if deck_id else None
+        if deck is None or deck.repeatable or not state.flags.get(_played_flag(deck_id)):
+            continue
+        clocks_module.mark_scene_played(state, scene_id)
+        retired.append(scene_id)
+        warned = _WARNED_FORCED  # read once: a reset nulls it without a lock
+        if warned is None:
+            warned = _WARNED_FORCED = set()
+        if f"retired:{scene_id}" not in warned:
+            warned.add(f"retired:{scene_id}")
+            logger.warning("[director] Forced card retired, its deck already played "
+                           "(operation=ensure_scene, card=%s, deck=%s)", scene_id, deck_id)
+    return retired
 
 
 def ensure_scene(
@@ -707,6 +772,9 @@ def ensure_scene(
     if social.declared() and social.scene_open(state):
         return []
 
+    # THE GUARD (v0.27.0 E2): a clock's card left pending behind a played one-shot chapter (a
+    # v0.26.0 save that dealt it as a one-card hand) is retired, never dealt alone again.
+    _retire_kept_promises(state)
     deck_id, forced_card, source = due(state, ledger=ledger)
     if not deck_id:
         return []
