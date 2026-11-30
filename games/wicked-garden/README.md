@@ -108,8 +108,7 @@ From CLAUDE.md's "Deliberately deferred" list:
   never stays under 40 to the Gate (the sequence cards alone teach about 30; a
   run that passes over every teaching beat reached 55-76 over seeds 1-20).
   E3b's and E3c's `not_forsworn`: an oath to the door home cannot sit with
-  E3b's gate, and after one sworn at autonomy 55 E3c's 25 is out of reach. And
-  E2's `e2_no_collar` cannot fail at all: no bargain is tagged `Body`.
+  E3b's gate, and after one sworn at autonomy 55 E3c's 25 is out of reach.
   v0.27.0 T10 measures them.
 
 (`day_09_finale` was dealt twice until v0.27.0 T2: a clock's forced card now

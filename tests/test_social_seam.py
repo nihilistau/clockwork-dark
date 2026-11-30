@@ -121,14 +121,24 @@ def test_the_gardens_payload_is_recorded_or_made_now() -> None:
 @pytest.mark.parametrize("slug", SIX)
 def test_the_payload_is_byte_identical_to_v0211(slug: str) -> None:
     """Re-recorded at v0.27.0 T9: the story under change (teases, threads, doors); the five others
-    stay v0.21.1's. The Wicked Garden (its gallery's clause ids, lock reasons and teases from T6,
-    its threads block from T3) compares against its own recording, GARDEN_PAYLOAD."""
+    stay v0.21.1's. The Wicked Garden compares against its own recording, GARDEN_PAYLOAD; at this
+    opening state only its `endings` block moved (the gallery's clause ids, lock reasons and teases,
+    T6), which the next test holds."""
     recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
     if slug == "wicked-garden":
         garden = json.loads(GARDEN_PAYLOAD.read_text(encoding="utf-8"))
         assert _payload(slug, tuple(garden["volatile"])) == garden["payload"]
         return
     assert _payload(slug, tuple(recorded["volatile"])) == _sanctioned(slug, recorded["payloads"][slug])
+
+
+def test_the_gardens_recording_moves_only_its_endings_block() -> None:
+    """The Garden's re-recording equals its v0.21.1 payload on every key but `endings`."""
+    before = json.loads(json.loads(PAYLOADS.read_text(encoding="utf-8"))["payloads"]["wicked-garden"])
+    after = json.loads(json.loads(GARDEN_PAYLOAD.read_text(encoding="utf-8"))["payload"])
+    assert after["endings"] != before["endings"]
+    after["endings"] = before["endings"]
+    assert after == before
 
 
 def test_the_flagships_payload_sanction_moves_only_its_gallery_threads_and_meta() -> None:

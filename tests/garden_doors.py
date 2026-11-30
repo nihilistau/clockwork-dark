@@ -150,7 +150,8 @@ def press(state: GameState, intent: dict[str, str]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def _answer(state: GameState, prefer: dict[str, str]) -> dict[str, Any]:
+def _answer(state: GameState, prefer: dict[str, str],
+            answered: Optional[list[tuple[str, str]]] = None) -> dict[str, Any]:
     from engine.content import director
 
     card = director.current_card(state)
@@ -161,6 +162,8 @@ def _answer(state: GameState, prefer: dict[str, str]) -> dict[str, Any]:
         chosen = offered[0]
     receipt = director.resolve(state, chosen=chosen)
     assert receipt.get("ok"), (card.id, chosen, receipt)
+    if answered is not None:
+        answered.append((card.id, chosen))
     return receipt
 
 
@@ -183,6 +186,7 @@ def play(
     linger_until_day: int = 0,
     presses: Optional[dict[str, dict[str, str]]] = None,
     stop_at: str = "",
+    answered: Optional[list[tuple[str, str]]] = None,
 ) -> list[tuple[str, int]]:
     """
     Play a new game through the finale, then walk to ``ground`` and stop there.
@@ -221,7 +225,7 @@ def play(
                 return dealt
             if card is not None and card.id in pending:
                 press(state, pending.pop(card.id))
-            receipt = _answer(state, prefer)
+            receipt = _answer(state, prefer, answered)
             night = bool(receipt.get("night"))
             if (state.flags.get(f"{director.PLAYED_FLAG_PREFIX}day_09_finale")
                     and not director.active(state)):
@@ -266,13 +270,17 @@ class Walk:
 
     def __init__(self, name: str, prefer: dict[str, str], mornings: dict[int, Any], ground: str,
                  *, linger_until_day: int = 0,
-                 presses: Optional[dict[str, dict[str, str]]] = None) -> None:
+                 presses: Optional[dict[str, dict[str, str]]] = None,
+                 required: Optional[list[tuple[str, str]]] = None) -> None:
         self.__name__ = name
         self.prefer = dict(prefer)
         self.mornings = dict(mornings)
         self.ground = ground
         self.linger_until_day = linger_until_day
         self.presses = dict(presses or {})
+        #: The (card, beat) answers the walk must have given: its ending's §4.7 writers.
+        self.required = list(required or [])
+        self.answered: list[tuple[str, str]] = []
         self.dealt: list[tuple[str, int]] = []
 
     def morning(self, state: GameState, day: int) -> None:
@@ -286,8 +294,12 @@ class Walk:
             _toward(state, due[-1])
 
     def __call__(self, state: GameState) -> None:
+        self.answered = []
         self.dealt = play(state, self.prefer, morning=self.morning, ground=self.ground,
-                          linger_until_day=self.linger_until_day, presses=self.presses)
+                          linger_until_day=self.linger_until_day, presses=self.presses,
+                          answered=self.answered)
+        missing = [pair for pair in self.required if pair not in self.answered]
+        assert not missing, f"{self.__name__}: its writers were never answered: {missing}"
 
 
 # ---------------------------------------------------------------------------
@@ -582,7 +594,7 @@ def walk_to(ending_id: str, *, linger_until_day: int = 0) -> Walk:
     prefer = _with(BASES[ending_id], dict(PATHS[ending_id]))
     name = f"walk_to_{ending_id}" + ("_and_past_every_door" if linger_until_day else "")
     return Walk(name, prefer, MORNINGS.get(ending_id, {}), ground_of(ending_id),
-                linger_until_day=linger_until_day)
+                linger_until_day=linger_until_day, required=PATHS[ending_id])
 
 
 # ---------------------------------------------------------------------------
@@ -753,7 +765,9 @@ UNEARNED: dict[tuple[str, str], Unearned] = {
                                            D6_06_the_three_hungers="refuse_to_feed_her")),
     ("E5c", "e5c_the_roots_rising"): Unearned(_with(KEEP, _SEAT, F2b_declarations="declare_mercy_for_her")),
     ("E2a", "e2_favor"): Unearned(_with(KEEP, F1_approach_vector="go_to_the_throne")),
-    ("E2a", "e2_autonomy"): Unearned(_with(KEPT, F1_approach_vector="go_to_the_throne")),
+    # Kept, but the gift's price asked rather than the collar taken: no Body bond (e2_no_collar holds).
+    ("E2a", "e2_autonomy"): Unearned(_with(KEPT, F1_approach_vector="go_to_the_throne",
+                                           D1_05_gift_of_soft_thorns="extract_a_costly_gift")),
     ("E2a", "e2_seed"): Unearned(_with(KEEP, {
         "D2_08_night": "sleep_inside_the_circle", "D3_03_preparation": "modify_it",
         "D3_06_her_reaction": "hold_the_neutral_line", "D3_07_the_night": "not_tonight_mark",
@@ -772,9 +786,15 @@ UNEARNED: dict[tuple[str, str], Unearned] = {
                                         F2_climax_collision="the_vale_claims_his_debt",
                                         F2b_declarations="declare_the_seat_abandoned")),
     ("E2b", "e2_autonomy"): Unearned(_with(KEPT, F1_approach_vector="go_to_the_throne",
+                                           D1_05_gift_of_soft_thorns="extract_a_costly_gift",
                                            D6_03_elias="how_do_i_stay_without_becoming_you",
                                            F2b_declarations="declare_the_seat_abandoned")),
     ("E2b", "e2b_seat_abandoned"): Unearned(EQUAL),
+    # The collar worn to the throne: the gift taken (a live `obligation_gift`, tagged Body).
+    ("E2a", "e2_no_collar"): Unearned(_with(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift")),
+    ("E2b", "e2_no_collar"): Unearned(_with(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift",
+                                            F2b_declarations="declare_the_seat_abandoned")),
+    ("E2c", "e2_no_collar"): Unearned(_with(EQUAL, D1_05_gift_of_soft_thorns="accept_the_gift")),
     ("E2c", "e2_favor"): Unearned(_with(_FOND, D8_02_payment="pay_with_a_secret_about_her")),
     ("E2c", "e2_autonomy"): Unearned(_with(EQUAL, {
         "D5_03_heart_trial_variants": "rose_kneel_at_the_heart", "D5_06_night_aftermath": "ask_to_be_kept_tonight",

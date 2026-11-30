@@ -1082,9 +1082,6 @@ UNFAILABLE = {
         ("E1d", "e1d_the_debt"),
         # `thrall_mark_accepted` is written only by E3's Speak beats, which play after a lock.
         ("E2a", "e2_not_thrall"), ("E2b", "e2_not_thrall"), ("E2c", "e2_not_thrall"),
-        # No thread template the story declares is tagged Body (threads.yaml), so no live
-        # thread can fail `e2_no_collar` -- recorded for T10 (CLAUDE.md, the story README).
-        ("E2a", "e2_no_collar"), ("E2b", "e2_no_collar"), ("E2c", "e2_no_collar"),
         # `abandon_seat` needs equality 3 at F2b and the peer attempt that makes the cost
         # visible gives 2; equality never falls.
         ("E2b", "e2_seed"), ("E2c", "e2_seed"),

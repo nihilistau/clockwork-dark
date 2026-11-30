@@ -175,10 +175,12 @@ def _finish_the_hand(state: Any) -> list[str]:
     from engine.content import director
 
     answered = []
-    while director.active(state):
+    for _ in range(64):                          # a hand is never longer (director.MAX_SCENE_CARDS)
+        if not director.active(state):
+            break
         card = director.current_card(state)      # skips a card gone from its deck
         if card is None:
-            continue
+            break
         answered.append(card.id)
         assert director.resolve(state, chosen=director.options(state)[0]["id"]).get("ok")
     return answered
@@ -216,7 +218,10 @@ def test_a_day_five_past_d5_01_finishes_short_a_toll_and_never_reaches_a_hundred
                  if c.id == "F5b_the_empty_rooms").beats[0]["gate"]["when"]
     assert not evaluate_condition(state, rooms), "F5b's rooms were shown"
     assert clocks.value_of(state, "time_debt_mortal_days") == debt + 40 == 91
-    assert "E1d" not in endings.eligible(state).eligible
+    report = endings.eligible(state)
+    assert "E1d" not in report.eligible
+    reason = endings.declared()["E1d"]["lock_reasons"]["e1d_the_debt"]
+    assert reason in report.locked["E1d"]             # the one place `e1d_the_debt` is seen failing
     assert not clocks.is_full(state, "mortal_collapse")
     assert not state.flags.get("mortal_life_unrecoverable")
 

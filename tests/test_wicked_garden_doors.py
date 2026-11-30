@@ -7,7 +7,8 @@ Every bullet of spec §12.2 is a test, here or where its seam is tested:
   ``test_no_door_card_offers_more_than_eight_beats``.
 - The calendar: ``test_a_run_that_never_travels_reaches_the_finale_on_day_ten``,
   ``test_every_chapter_with_a_night_ends_at_eight_the_next_morning``,
-  ``test_the_turn_that_carries_a_night_deals_nothing_and_the_next_turn_does``,
+  (the night's own turn dealing nothing is asserted there and in
+  ``tests/test_deck_on_finish.py::test_the_turn_that_carries_a_night_deals_nothing``),
   ``test_a_thread_due_in_one_day_is_discharged_by_d1_00_and_breaks_when_nothing_does``,
   ``test_the_epilogue_counts_ten_days_at_the_standard_pace``,
   ``test_both_act_one_mortal_days_reach_day_five_at_fifty_two_and_the_heart``.
@@ -1107,25 +1108,102 @@ def test_every_garden_door_row_is_a_card_only_walk() -> None:
     assert not set(gd.UNWALKABLE) & set(gd.UNEARNED)
 
 
-def test_the_walker_writes_no_state_of_its_own() -> None:
-    """garden_doors never imports a writer of state or time and never assigns to the state:
-    a walk is cards answered, roads walked and overlay presses (spec §4.7)."""
+#: What tests/garden_doors.py may import (spec §4.7: cards answered, roads walked, overlay
+#: presses -- nothing else). An allowlist, so a new back door fails rather than slips past.
+WALKER_IMPORTS = {
+    "__future__": {"annotations"}, "collections": {"deque"}, "typing": {"Any", "Callable", "Optional"},
+    "engine.game.state": {"GameState"}, "engine.game.locations": {"neighbours"},
+    "engine.game.engine": {"GameEngine"}, "engine.agents.tool_dispatcher": {"execute_intent"},
+    "engine.content": {"director"}, "engine.game": {"intents", "threads"},
+}
+#: The engine module calls it may make: the turn's own entry points and two reads.
+WALKER_CALLS = {
+    "director": {"ensure_scene", "resolve", "options", "current_card", "active"},
+    "intents": {"legal_intents"},
+    "threads": {"active"},
+}
+#: Reflection and deletion, which would let any of the above be got around.
+WALKER_FORBIDDEN_CALLS = {"setattr", "getattr", "delattr", "__import__", "exec", "eval", "compile", "vars"}
+
+
+def walker_violations(source: str) -> list[str]:
+    """Every way ``source`` (tests/garden_doors.py) steps outside the walker's allowlist."""
     import ast
 
-    tree = ast.parse((_ROOT / "tests" / "garden_doors.py").read_text(encoding="utf-8"))
-    names = {alias.name for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))
-             for alias in node.names}
-    modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
-    assert not names & {"effects", "apply_effect", "advance_time", "set_clock", "clock"}, names
-    assert "engine.game.effects" not in modules and "engine.game.clock" not in modules, modules
+    tree = ast.parse(source)
+    out: list[str] = []
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Assign, ast.AugAssign)):
+        if isinstance(node, ast.Import):
+            out += [f"import {a.name}" for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            allowed = WALKER_IMPORTS.get(node.module or "", set())
+            out += [f"from {node.module} import {a.name}" for a in node.names
+                    if a.name not in allowed or a.asname]
+        elif isinstance(node, ast.Delete):
+            out.append(f"del: {ast.unparse(node)}")
+    # A state is any parameter annotated GameState, and any name assigned from one (an alias).
+    states: set[str] = set()
+    for fn in ast.walk(tree):
+        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            states |= {a.arg for a in fn.args.args + fn.args.kwonlyargs
+                       if a.annotation is not None and "GameState" in ast.unparse(a.annotation)}
+
+    def root(expr: ast.AST) -> str:
+        """The name an attribute/subscript chain hangs off (a call's result is not that name)."""
+        while isinstance(expr, (ast.Attribute, ast.Subscript)):
+            expr = expr.value
+        return expr.id if isinstance(expr, ast.Name) else ""
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for target in targets:
-                for sub in ast.walk(target):
-                    assert not (isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name)
-                                and sub.value.id == "state"), ast.unparse(node)
-                    assert not (isinstance(sub, ast.Subscript) and "state." in ast.unparse(sub)), ast.unparse(node)
+                if not isinstance(target, ast.Name) and root(target) in states:
+                    out.append(f"writes the state: {ast.unparse(node)}")
+            value = getattr(node, "value", None)
+            if isinstance(value, ast.Name) and value.id in states:
+                out.append(f"aliases the state: {ast.unparse(node)}")
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name) and func.id in WALKER_FORBIDDEN_CALLS:
+            out.append(f"calls {func.id}: {ast.unparse(node)}")
+        if isinstance(func, ast.Attribute):
+            base = root(func)
+            module = func.value.id if isinstance(func.value, ast.Name) else ""
+            if module in WALKER_CALLS and func.attr not in WALKER_CALLS[module]:
+                out.append(f"calls {module}.{func.attr}: {ast.unparse(node)}")
+            if base in states and func.attr != "get":
+                out.append(f"calls a method on the state: {ast.unparse(node)}")
+            if base == "importlib":
+                out.append(f"imports by name: {ast.unparse(node)}")
+    return out
+
+
+def test_the_walker_writes_no_state_of_its_own() -> None:
+    """garden_doors imports only what WALKER_IMPORTS allows, calls only WALKER_CALLS on the
+    engine, never writes, aliases or calls a method (but ``.get``) on a state, and never
+    deletes or reflects: a walk is cards answered, roads walked and overlay presses (§4.7)."""
+    source = (_ROOT / "tests" / "garden_doors.py").read_text(encoding="utf-8")
+    assert walker_violations(source) == []
+
+
+@pytest.mark.parametrize("back_door", [
+    "    director.begin(state, 'day_09_finale')\n",
+    "    state.flags.update({'mara_pact': True})\n",
+    "    del state.flags['mara_pact']\n",
+    "    setattr(state, 'location_id', 'gate_of_briars')\n",
+    "    s = state\n",
+    "    state.flags['mara_pact'] = True\n",
+], ids=["begin", "flags-update", "del", "setattr", "alias", "subscript"])
+def test_the_walker_guard_catches_a_back_door(back_door: str) -> None:
+    """The guard's canary: each back door, added to the walker's `_toward`, is reported."""
+    source = (_ROOT / "tests" / "garden_doors.py").read_text(encoding="utf-8")
+    anchor = "def _toward(state: GameState, goal: str) -> None:\n"
+    assert anchor in source
+    patched = source.replace(anchor, anchor + "    from engine.content import director\n" + back_door, 1)
+    assert walker_violations(patched), back_door
+    assert walker_violations(source) == []
 
 
 def test_no_door_card_offers_more_than_eight_beats() -> None:
