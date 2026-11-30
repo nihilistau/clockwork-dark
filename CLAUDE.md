@@ -300,8 +300,8 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   `refuse` renegotiations, `briar_witness` and `three_nights_or_truths`
   declared, three discharge cards). A LIVE thread is renegotiated or cut by
   the overlay's `renegotiate` and `cut` verbs since v0.27.0 T4 (`overlay_verbs:
-  true`; `intel_only`, the knife and `law` are reachable), though the client
-  does not press them until the Garden's UI task; `sovereign_word` never cuts
+  true`; `intel_only`, the knife and `law` are reachable), and the client
+  presses them since v0.27.0 T11; `sovereign_word` never cuts
   (it reads an undeclared `rank` track; docs/GOVERNANCE.md).
 - The Wicked Garden's gate clauses that no card-only walk can leave alone unmet at their door
   (v0.27.0 T9; `tests/garden_doors.py` `UNWALKABLE`, held in `tests/test_finales.py`'s
@@ -786,13 +786,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 - THE LONG CON has no stage, so on desktop the roll card's one line covers
   one log line for its 6 s (v0.21.0; Dev Story's engine skin has a stage, and
   its card sits on the plate, re-measured in the final fix wave).
-- NEON CITY's paper and The Wicked Garden's contracts overlay send the
-  player's words as typed text, which carries no intent, so no skill runs from
-  them and the prose can tell of a thing the save never did (a GOVERNANCE NOT
-  WIRED row names the files). The flagship's four overlays press intents since
-  v0.25.0 T11 (`GET /api/intents/overlay`, `overlay_action`); the others are the
-  v0.28.0 (NEON CITY) and v0.27.0 (Garden) overhauls' work. The flagship's
-  barter buys one thing a press (no multi-item bargain, a GOVERNANCE row).
+- NEON CITY's paper sends the player's words as typed text, which carries no
+  intent, so no skill runs from it and the prose can tell of a thing the save
+  never did (a GOVERNANCE NOT WIRED row names the files). The flagship's four
+  overlays press intents since v0.25.0 T11 (`GET /api/intents/overlay`,
+  `overlay_action`) and The Wicked Garden's contracts and mirror since v0.27.0
+  T11; NEON CITY's is the v0.28.0 overhaul's work. The flagship's barter buys
+  one thing a press (no multi-item bargain, a GOVERNANCE row).
 - A fire-once `when:` declared event inside one multi-day step:
   `engine/world/schedules.py::declared_events_due` evaluates a fire-once `when:` event
   against a multi-day step's end and appends it once per day crossed, `apply_events`

@@ -120,7 +120,7 @@ export default function EndingGallery({ endings = [], canSwear = true, onSwear, 
             <button
               type="button"
               className="btn btn--sm"
-              disabled={chosen.tier === "silhouette" || !canSwear}
+              disabled={!(chosen.swearable ?? (chosen.tier !== "silhouette" && canSwear))}
               onClick={() => onSwear?.(chosen.id)}
             >
               Swear toward this
@@ -129,6 +129,7 @@ export default function EndingGallery({ endings = [], canSwear = true, onSwear, 
               Look only
             </button>
           </div>
+          {chosen.swearWhy && <p className="gallery__why">{chosen.swearWhy}</p>}
           <p className="gallery__warn">
             {canSwear
               ? "Swearing bends the last day toward this and closes some of its opposites. Looking costs nothing."

@@ -23,16 +23,19 @@
  * band words a veiled meter uses, so there is nothing here to reverse into a
  * number.
  *
- * SWEARING IS AN ORDINARY TURN. `endings.set_intent` is an authored-content
- * effect kind: the mirror pool card is what calls it, and it refuses an
- * ineligible id. So this says what the player does and lets the scene resolve
- * it, exactly as every other action in this client does -- and the button goes
- * dead once the finale has committed, because a swear that cannot bend
- * anything is a fake card wearing a different hat.
+ * SWEARING IS AN INTENT (v0.27.0 section 7, rule 1). `swear` is pressed as `{action: "swear", target}`
+ * for an ending `GET /api/intents/overlay` lists (core's `useOverlayIntents`): the engine re-checks it under
+ * the turn lock and runs `endings.set_intent` before the narrator speaks, so the prose cannot tell of an oath
+ * the save never took. Unlike every other overlay verb it is let through while a dealt card owns the turn
+ * (it writes only the ending-intent track), so the button does not read `scene_owns_turn`. An ending the
+ * server does not list shows why: its lock reason, "already sworn", or that the water will not take an oath
+ * yet (before `mirror_shown`). The button goes dead once the finale has committed (`settled`). Looking stays
+ * local and spends nothing.
  */
 import React from "react";
 
 import Modal from "@core/parts/Modal.jsx";
+import { offerRow, overlayTurnKey, useOverlayIntents } from "@core/hooks/useOverlayIntents.js";
 import EndingGallery from "./EndingGallery.jsx";
 
 /**
@@ -50,7 +53,8 @@ const NO_TEASE = {
   silhouette: "An outline, and nothing behind it that you can reach from here.",
 };
 
-export default function GalleryOverlay({ state, busy, onAct, onClose }) {
+export default function GalleryOverlay({ state, sessionId, busy, onAct, onClose }) {
+  const { offer } = useOverlayIntents(sessionId, overlayTurnKey(state));
   const finale = state?.world?.endings || {};
   const rows = finale.gallery || [];
 
@@ -58,15 +62,31 @@ export default function GalleryOverlay({ state, busy, onAct, onClose }) {
   // and `tests/test_ui_contract.py` asserts this map covers exactly the keys
   // the server ships -- the same guard that caught EpilogueCard reading five
   // field names the server had never sent.
-  const endings = rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    tier: row.tier,
-    tease: row.tease || NO_TEASE[row.tier] || "",
-    lockReason: row.lock_reason,
-    gate: row.gate,
-    closeness: row.closeness,
-  }));
+  const listed = offer?.actions?.swear || [];
+  const sworn = finale.intent && finale.intent !== "none" ? finale.intent : "";
+  const oathOpen = listed.length > 0;
+
+  const endings = rows.map((row) => {
+    const swearable = Boolean(offerRow(offer, "swear", row.id)) && !finale.settled && !busy;
+    let swearWhy = "";
+    if (!swearable) {
+      if (finale.settled) swearWhy = "";
+      else if (row.id === sworn) swearWhy = "Already sworn.";
+      else if (!oathOpen && !sworn) swearWhy = "The water will not take an oath yet.";
+      else swearWhy = row.lock_reason ? "" : "Not on offer now.";
+    }
+    return {
+      id: row.id,
+      title: row.title,
+      tier: row.tier,
+      tease: row.tease || NO_TEASE[row.tier] || "",
+      lockReason: row.lock_reason,
+      gate: row.gate,
+      closeness: row.closeness,
+      swearable,
+      swearWhy,
+    };
+  });
 
   /**
    * Whether every door but the fail-forward is genuinely SHUT.
@@ -85,10 +105,8 @@ export default function GalleryOverlay({ state, busy, onAct, onClose }) {
 
   const swear = (id) => {
     const row = endings.find((e) => e.id === id);
-    onAct?.(
-      `I look into the water and swear toward ${row?.title || id}. ` +
-        `I say it aloud, knowing what it closes.`
-    );
+    if (!row?.swearable) return;
+    onAct?.({ action: "swear", target: id, label: `Swear: ${row.title || id}` });
     onClose?.();
   };
 
@@ -104,13 +122,18 @@ export default function GalleryOverlay({ state, busy, onAct, onClose }) {
             endings={endings}
             // Committed is committed. `settled` is the server's answer, not a
             // day number the client guessed at.
-            canSwear={!finale.settled && !busy}
+            canSwear={!finale.settled}
             onSwear={swear}
             // Looking is free and already local: the component opens its own
             // inspect panel, and spending a turn on it would make the honest
             // move the expensive one.
             onLook={undefined}
           />
+          {!oathOpen && !sworn && !finale.settled && (
+            <p className="gallery__forced">
+              Looking costs nothing, but the water will not take an oath yet.
+            </p>
+          )}
           {shut && (
             <p className="gallery__forced">
               Every other door is shut. What is left is the one that is always

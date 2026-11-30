@@ -247,7 +247,6 @@
   gap: var(--space-3);
   align-items: baseline;
   width: 100%;
-  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: var(--border-hair) solid transparent;
   border-left: 2px solid var(--wg-edge-soft);
@@ -257,19 +256,6 @@
   font-family: var(--font-ui);
   font-size: var(--text-base);
   text-align: left;
-  cursor: pointer;
-  transition: background var(--dur-base) var(--ease-quiet),
-    border-color var(--dur-base) var(--ease-quiet);
-}
-
-.term__pick:hover {
-  background: var(--state-hover-fill);
-}
-
-.term.is-picked .term__pick {
-  border-color: var(--wg-gold);
-  border-left-width: 3px;
-  background: var(--state-select-fill);
 }
 
 .term__tag {
@@ -297,11 +283,54 @@
    Refuse is never the button that fell off the edge. */
 .scroll__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  justify-content: center;
-  padding-top: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  list-style: none;
   border-top: var(--border-hair) solid var(--wg-edge-soft);
+}
+
+.scroll__move {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.scroll__move-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.scroll__move-label {
+  color: var(--text-body);
+  font-family: var(--font-ui);
+}
+
+.scroll__move-note,
+.scroll__why {
+  font-family: var(--font-narration);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.scroll__offers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overlay__hold {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-narration);
+  font-style: italic;
+  color: var(--text-candlelight);
 }
 
 /* ---------- vine meters ---------- */
@@ -762,6 +791,7 @@
   color: var(--text-narration);
 }
 
+.gallery__why,
 .gallery__reason {
   margin: 0;
   padding-left: var(--space-3);
