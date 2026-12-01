@@ -238,6 +238,7 @@
       "status": ["active", "discharged", "broken", "transformed"],
       "can_cut_with": ["mirror_glass_knife", "law", "death", "sovereign_word"]
     },
+    "known_thread_templates_note": "Declared in data/rules/threads.yaml (v0.27.0): obligation_gift (the Day 1 gift, obligation_gift_d1 here), hospitality_dawn, three_nights_or_truths, ashen_service_owed and briar_witness, each sealed by its card's beat. ashen_clasp_double_edge and collar_property_scent are named only.",
     "known_thread_templates": [
       "obligation_gift_d1",
       "hospitality_dawn",
@@ -329,6 +330,7 @@
         "gift_accepted",
         "gift_refused",
         "gift_renegotiated",
+        "service_named_owed",
         "extracted_costly_gift",
         "sophia_mark_social",
         "heard_ashen_rumor",
@@ -376,6 +378,7 @@
         "ashen_intimacy_d4",
         "name_partial_ashen",
         "labyrinth_assigned_d5",
+        "labyrinth_threshold_crossed",
         "labyrinth_ready",
         "labyrinth_completed",
         "labyrinth_heard_dead",
@@ -398,7 +401,8 @@
         "ashen_collection_due",
         "false_self_kissed",
         "mortalslip_used",
-        "petal_summon_used"
+        "petal_summon_used",
+        "mirror_shown"
       ],
       "finale": [
         "ending_gallery_unlocked",

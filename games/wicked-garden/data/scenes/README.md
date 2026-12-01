@@ -1,6 +1,17 @@
 # The Wicked Garden — day chapters
 
-Ten files, `day_00_prologue.yaml` … `day_09_finale.yaml`, one per Garden day.
+Ten days, `day_00_prologue.yaml` … `day_09_finale.yaml` (day 5 in two files),
+the labyrinth's interior, and since v0.27.0 the doors at the eight grounds
+(`the_gate_at_dawn.yaml`, `the_throne.yaml`, `the_soft_hours.yaml`, T6;
+`the_deep.yaml`, `the_spindle.yaml`, `the_pools.yaml`, `the_glade.yaml`,
+`the_ledger.yaml`, T7), the backstop (`the_garden_keeps_you.yaml`) and four
+court visits (`the_night_market.yaml`, `the_aviary.yaml`,
+`lior_at_the_water.yaml`, `the_gate_watch.yaml`, T7): small repeatable
+`priority: 1` decks, each a second writer of a flag an ending reads
+(`market_true_debt`, `mara_pact`, `met_lior`, `met_thornwake`), dealt on
+arrival before the finale while their person is there. A visit's one card
+carries no `when:` (a required card is dealt whatever its own says), so its
+deck's `when:` holds the place, the window, the person and the card's gates.
 They are the **ribcage** `Design_files/Wicked-Garden/docs/design/scenes/README.md:3`
 asks for: authored bone, improvised flesh. Nothing here is dialogue. Sophia is
 an agent with her own voice file and the day scripts tell her what the scene
@@ -93,12 +104,14 @@ this follows it rather than inventing a second convention.
 already reads that name and the existing gates are not being changed. The other
 four values of that enum use the ordinary `day7_sophia_terms_*` spelling.
 
-`ending_intent` and `ending_locked` are **not** written here at all. They are
-the engine's, through `endings.set_intent` and `endings.lock`, which refuse an
-ineligible id — the honesty rule Day 8 exists to enforce. Day 8's mirror card
-and Day 9's point-of-no-return card set `ending_sworn` and gate on
-`{ending: {eligible: ...}}` / `{ending: {locked: ...}}`; the write itself is a
-tool call, not an effect.
+`ending_intent` is **not** written by a card. It is the mirror overlay's
+`swear` verb (v0.27.0 E4), open once `mirror_shown` holds (every way through
+Day 8's mirror card writes it), which runs `endings.set_intent`: it refuses an
+ineligible id — the honesty rule Day 8 exists to enforce — and writes the
+ending's `closes:` as `ending_closed_*` flags, which E3a-E3c read. An ending is
+locked only at its **door**: a beat of a door card at its ground, `{type:
+ending_lock, ending: <id>}` then `{type: ending_module}`, offered only while
+`{ending: {eligible: <id>}}` holds (v0.27.0 T6, below).
 
 ---
 
@@ -113,6 +126,11 @@ was a different way for authored content to be invisible.
    validated, and were dealt by nothing. The labyrinth's chamber deck moved in
    beside them rather than teaching `load_deck` to take a list of directories —
    to this engine a day chapter and a chamber deck are the same kind of thing.
+   Since v0.27.0 T5 day 5 is three decks in order, each waiting for the one
+   before it: `day_05_labyrinth` (the entry, and the threshold, whose answer
+   writes `labyrinth_threshold_crossed`), `thorn_labyrinth` (the interior; dealt
+   on that flag) and `day_05_heart` (the rest of the day, its toll and its
+   night). `day_06_roots` follows `day_05_heart`.
    `tests/test_structural_systems.py` now reads the path from the manifest
    instead of repeating it, which is what let the drift go unnoticed.
 2. **`menu` and `sequence` are honoured.** `deck.chosen_beats()` resolves
@@ -128,26 +146,37 @@ was a different way for authored content to be invisible.
 4. **Epilogues** load through `paths.epilogues` and `engine/game/epilogue.py`,
    which joins the index to the prose, substitutes the time line from state, and
    appends the hollow clause past the declared debt threshold.
-5. **The finale can end the run, and the epilogue reaches the screen.**
-   `day_09_finale.yaml`'s `F3_point_of_no_return` declares `{type: ending_lock}`
-   with no id, so the ending is whatever the player earned — the intent sworn on
-   Day 8 if still eligible, else the best they can complete, else the
-   fail-forward. `epilogue.for_state()` fires on the lock (not on `resolve()`,
-   which always answers and would have shown an epilogue on turn one), rides
-   `turn_update` as an `ending` block, and the client swaps the play screen for
-   `core/screens/Ending.jsx` or this story's `EpilogueCard`.
+5. **The doors end the run, and the epilogue reaches the screen** (v0.27.0 T6,
+   spec §4). The finale hand (`day_09_finale`: dawn, approach, collision,
+   declarations, the tenth toll, the empty rooms, and `F3_point_of_no_return`,
+   now the threshold omen with no effect) locks nothing. Each ground is one
+   repeatable `priority: 1` deck dealt on arrival once the finale has been
+   played, holding one menu card whose beats are the endings that live there,
+   the fail-forward E4e (only while none of that ground's endings is open) and
+   `not_yet`: `the_gate_at_dawn` (E1a-E1d, E6c with Thornwake there, E6e with
+   Mara Quill there), `the_throne` (E2a-E2c, E3b, E5a, E5b), `the_soft_hours`
+   (E3a, E3c), and since v0.27.0 T7 `the_deep` (E4b and E5c, with Mother Briar
+   there), `the_spindle` (E6a with Ashen Vale there, E4c), `the_pools` (E6b, with
+   Lior there), `the_glade` (E4a, E4d) and `the_ledger` (E6d). A person-bound
+   door's card gives that person's hours, never their presence. Each beat locks its ending BY NAME, so no score and no id order
+   pick one. The backstop `the_garden_keeps_you` deals E4e from day 12 to a run
+   that walked past every door. `epilogue.for_state()` fires once the lock's
+   module has played (not on `resolve()`, which always answers and would have
+   shown an epilogue on turn one), rides `turn_update` as an `ending` block, and
+   the client swaps the play screen for `core/screens/Ending.jsx` or this
+   story's `EpilogueCard`.
 
    The three effect kinds are **authored-content-only**. A model composing a
    challenge mid-turn cannot reach any of them — same argument the bounder
    already made about `track`, that an ending set by a dice table is not a scene
    but a hijack.
-6. **Speak · Act · Seal plays between the two.** `F4_ending_module` declares
-   `{type: ending_module}`; it reads the locked ending's own `beats:`, bounds
-   them through the same clamps every other beat gets, and resolves each with
-   `deck.resolve_beat`. The epilogue waits for it — the lock is the *decision*
-   and the module is the *scene*, and returning the cards on the locking turn
-   skipped the last three beats of the story, including the Seal that writes the
-   gallery key and the New Game+ seed.
+6. **Speak · Act · Seal plays on the door's own beat.** After its lock, each
+   door beat declares `{type: ending_module}`; it reads the locked ending's own
+   `beats:`, bounds them through the same clamps every other beat gets, and
+   resolves each with `deck.resolve_beat`. The epilogue waits for it — the lock
+   is the *decision* and the module is the *scene* — and every Seal writes the
+   gallery key and the New Game+ seed (the finale's gallery card that did it
+   for all twenty-three is gone).
 7. **Both agents plan before either speaks.** `engine/agents/pipeline.py` runs
    plan → negotiate → commit ahead of narration, so this story's `negotiation:`
    table decides real turns: her private scene finishes over a world
@@ -163,8 +192,19 @@ Stated plainly, per AGENTS.md rule 9.
 1. **Six of the fourteen locations have no art plate**, including the entry
    `mortal_threshold`, so the opening screen draws a procedural placeholder.
    The generation prompts are in `../art/MISSING-PLATES.md`.
-2. **Some endings are never reached.** `scripts/simulate_decks.py --game
-   wicked-garden` (measured 2026-09-26) never reaches 7 of the 23 endings in
-   1000 runs -- E2b, E2c, E3a, E3b, E3c, E4d, E5a -- and 9 in 200. Every card
-   is dealt; no card is an orphan.
-3. **`day_09_finale` is dealt twice** (recorded in CLAUDE.md's deferred list).
+2. **Every ending is reached, and measured.** The deck walker
+   (`scripts/simulate_decks.py`) never reached 7 of the 23 endings (E2b, E2c,
+   E3a, E3b, E3c, E4d, E5a) while the endings hung on one finale hand; since
+   v0.27.0 each has a door, and it no longer measures this story (each chapter
+   follows the one before it, which `deck.draw` cannot pass).
+   `scripts/simulate_garden.py` plays it: every ending's policy reaches its
+   own ending in 40 of 40 runs but E2a's and E6a's (35), and
+   `tests/test_finales.py` walks each ending card-only. Four balance rows
+   missed and stay deferred by data (CLAUDE.md).
+3. **A clock's setpiece is a card of its own day** (v0.27.0 T2, and no longer
+   a gap): `D8_06_briar_threshold`, `D8_06b_sophia_unmasked`,
+   `D8_06c_ashen_collects` and `F5b_the_empty_rooms` are dealt in day 8's and
+   day 9's hands in their authored places, whenever their clocks fill, and
+   each day's deal keeps their promises (`day_09_finale` used to be dealt
+   twice). A clock's beat fires only at a walk or a night, so each setpiece
+   reads its clock (or the debt) as well as its beat's flag.

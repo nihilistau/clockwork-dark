@@ -26,7 +26,8 @@
  * desire, time_debt_mortal_days) are the ones the design set declares. A meter
  * it does not recognise still renders, as a vine with its own label.
  */
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import Meters from "@core/parts/Meters.jsx";
 import PaintFrame from "@core/parts/PaintFrame.jsx";
@@ -69,7 +70,61 @@ function OmenToast({ state }) {
   );
 }
 
-const initialState = { bands: {}, decade: 0, omen: null, seen: false };
+/**
+ * The night's line (spec 8.4), UNDER THE LOG. Core offers a plugin no log-line hook, so the plugin's Toast
+ * slot portals it into core's own `.think-area` (the grid track between the log and the choices, empty
+ * except while the model thinks): the line takes real room there, and no stage rule can hide it on a
+ * short screen. The place is looked up after mount, so a screen without one draws nothing.
+ */
+function NightLine({ night }) {
+  const [host, setHost] = useState(null);
+  useEffect(() => {
+    setHost(night ? document.querySelector(".think-area") : null);
+  }, [night]);
+  if (!night || !host) return null;
+  return createPortal(
+    <p className="night-line" role="status">
+      {NIGHT_LINE}
+    </p>,
+    host,
+  );
+}
+
+/** The Toast slot: the omen sting, and the night's line. */
+function GardenToast(props) {
+  return (
+    <>
+      <OmenToast {...props} />
+      <NightLine night={props.state.story?.night} />
+    </>
+  );
+}
+
+const initialState = { bands: {}, decade: 0, omen: null, seen: false, night: null };
+
+/** The line a night puts under the plate (spec 8.4): the plugin's own words, no number. */
+const NIGHT_LINE = "The Garden goes dark; ten days pass at home.";
+
+/**
+ * The night a turn carried, or null. Read from the turn's `tool_receipts`: the card skill's own receipt,
+ * whose result holds `night: {from_day, to_day, hours}` (director.resolve, v0.27.0 E1). Only that skill's
+ * receipt counts, as the server's `_night_fell` reads it, and a result still in JSON text is parsed.
+ */
+function nightOf(payload) {
+  for (const receipt of payload?.tool_receipts || []) {
+    if (!receipt || receipt.skill !== "resolve_scene_card") continue;
+    let result = receipt.result;
+    if (typeof result === "string") {
+      try {
+        result = JSON.parse(result);
+      } catch {
+        continue;
+      }
+    }
+    if (result && typeof result === "object" && result.night) return result.night;
+  }
+  return null;
+}
 
 /**
  * The omens, and the thresholds they are omens OF.
@@ -181,11 +236,15 @@ function reduce(slice, action, next) {
   const debt = Number(next.meters?.[HOURGLASS]?.value ?? 0);
   const decade = Math.floor(debt / 50);
   const omen = detect(slice, bands, decade);
+  // The night belongs to the turn that carried it: set by its turn_update, cleared by the next one, and
+  // left alone by every streamed delta in between.
+  const night = action.event === "turn_update" ? nightOf(action.payload) : slice.night ?? null;
+  const sameNight = (slice.night ?? null) === night || JSON.stringify(slice.night ?? null) === JSON.stringify(night);
 
-  if (slice.seen && !omen && decade === slice.decade && sameBands(slice.bands, bands)) {
+  if (slice.seen && !omen && decade === slice.decade && sameBands(slice.bands, bands) && sameNight) {
     return slice;
   }
-  return { bands, decade, omen: omen || slice.omen, seen: true };
+  return { bands, decade, omen: omen || slice.omen, seen: true, night: sameNight ? slice.night ?? null : night };
 }
 
 /**
@@ -358,7 +417,7 @@ export default {
    * own accessibility list says "disable pollen storms / flash omens", and a
    * full-screen flash is exactly the thing that hurts people.
    */
-  Toast: OmenToast,
+  Toast: GardenToast,
 
   /**
    * Analyst mode, and the only thing in this story that holds client state.

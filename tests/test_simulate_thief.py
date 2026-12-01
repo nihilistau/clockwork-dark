@@ -11,8 +11,9 @@ Three promises, each pinned here:
                  no policy is written twice.
     REPLAY       The same arguments print the same JSON, byte for byte (rule 4).
     NO DRIFT     Every path that ran before v0.18 -- no ``--game``, the
-                 flagship by name, a deck story -- prints exactly what it
-                 printed at the commit before the route landed. The golden
+                 flagship by name -- prints exactly what it printed at the
+                 commit before the route landed (the deck story's two Garden
+                 goldens left at v0.27.0 T1, with the Garden's walk). The golden
                  files under ``tests/fixtures/simulate/`` were captured there,
                  from the CLI's own stdout, by running this file as a script
                  (``python tests/test_simulate_thief.py --write-golden``). Re-run
@@ -51,12 +52,18 @@ _SIMULATE = _ROOT / "scripts" / "simulate.py"
 GOLDEN = Path(__file__).resolve().parent / "fixtures" / "simulate"
 
 #: golden file -> the argv that printed it. Small on purpose: a handful of
-#: turns per flagship policy, two Garden walks.
+#: turns per flagship policy. (The two Garden walks, `garden.json` and
+#: `garden.txt`, left at v0.27.0 T1: the deck walker no longer walks the Garden,
+#: whose chapters follow played flags -- tests/test_simulate_decks.py holds the
+#: refusal. Its doors harness's two drifter runs joined at T10.)
 GOLDEN_RUNS: dict[str, list[str]] = {
     "flagship_all.json": ["--turns", "12", "--seed", "7", "--policy", "all", "--json"],
     "flagship_cautious.txt": ["--turns", "12", "--seed", "7"],
-    "garden.json": ["--game", "wicked-garden", "--runs", "2", "--seed", "5", "--json"],
-    "garden.txt": ["--game", "wicked-garden", "--runs", "2", "--seed", "5"],
+    # The Garden's doors harness (v0.27.0 T10), recorded from its first run: two drifter seeds.
+    "garden_doors.json": ["--game", "wicked-garden", "--policy", "drifter", "--seeds", "2",
+                          "--seed", "5", "--json"],
+    "garden_doors.txt": ["--game", "wicked-garden", "--policy", "drifter", "--seeds", "2",
+                         "--seed", "5"],
 }
 
 #: The flagship by name must print what no ``--game`` prints.
@@ -256,10 +263,12 @@ def test_a_hue_policy_is_refused_for_the_flagship(capsys) -> None:
 @pytest.mark.parametrize("extra,flag", [(["--policy", "cautious"], "--policy"),
                                         (["--policy", "thief"], "--policy"),
                                         (["--days", "3"], "--days")])
-def test_the_deck_walker_refuses_what_it_would_ignore(capsys, extra: list[str],
-                                                      flag: str) -> None:
+def test_the_garden_route_refuses_what_it_would_ignore(capsys, extra: list[str],
+                                                       flag: str) -> None:
     """T1 left the deck route accepting any ``--policy`` and ignoring
-    ``--days``: a flag that changes nothing is refused, not swallowed."""
+    ``--days``: a flag that changes nothing is refused, not swallowed. Since
+    v0.27.0 T10 the Garden's route is its doors harness: a policy it does not
+    have, or a day budget it does not play, is refused naming the story."""
     from engine.games import registry
     from scripts import simulate
 
@@ -270,7 +279,26 @@ def test_the_deck_walker_refuses_what_it_would_ignore(capsys, extra: list[str],
         registry.deactivate()
     assert excinfo.value.code == 2
     err = capsys.readouterr().err
-    assert f"argument {flag}" in err and "deck" in err
+    assert f"argument {flag}" in err and "wicked-garden" in err
+
+
+def test_the_garden_dispatches_to_its_doors_harness(capsys) -> None:
+    """v0.27.0 T10: ``--game wicked-garden`` runs scripts/simulate_garden.py (T1 refused it with
+    exit 2 until the harness existed), ``--policy`` naming one of its policies and ``--seeds`` its
+    seeds from ``--seed``."""
+    from engine.games import registry
+    from scripts import simulate
+
+    try:
+        code = simulate.main(["--game", "wicked-garden", "--policy", "drifter", "--seeds", "2",
+                              "--seed", "5", "--json"])
+    finally:
+        registry.deactivate()
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["config"] == {"game": "wicked-garden", "seeds": [5, 6], "cap": 400,
+                                "policies": ["drifter"]}
+    assert report["policies"]["drifter"]["runs"] == 2
 
 
 def test_the_flagship_refuses_days(capsys) -> None:

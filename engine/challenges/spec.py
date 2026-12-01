@@ -233,9 +233,18 @@ ALLOWED_EFFECT_TYPES: frozenset[str] = frozenset(
 #: is one of the kinds ``ALLOWED_EFFECT_TYPES``' note keeps from a model-composed
 #: challenge on purpose (a dice table writing itself into memory as
 #: established truth), so authored content gets it here and a model never.
+#:
+#: ``thread`` (v0.27.0 E3) is an authored card keeping a bargain: sealing a
+#: template (through a renegotiation, or as a gift's auto-thread), discharging
+#: or cutting the live thread of one. It has no magnitude -- the template's own
+#: hooks carry the price -- and a dice table sealing the player into a contract
+#: is a hijack, so it is authored-only. This set also admits it in a thread's
+#: own hooks (``threads._bound_effects``); the validator refuses it there
+#: (``thread_effect_in_thread_hook``), so a break cannot seal another bargain
+#: from inside ``expire_due``.
 STRUCTURAL_EFFECT_TYPES: frozenset[str] = frozenset(
     {"ending_intent", "ending_lock", "ending_module", "quash_reports", "report",
-     "law_discharge", "law_unlink", "ledger_fact"}
+     "law_discharge", "law_unlink", "ledger_fact", "thread"}
 )
 
 #: Effect types an AUTHORED CHALLENGE -- a set-piece from the story's own

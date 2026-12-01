@@ -44,12 +44,45 @@
 # the flattened view now, inheriting from the class where a variant declares
 # none. `games/wicked-garden/data/scenes/day_09_finale.yaml` names the call.
 #
-# STILL UNRENDERED: no screen walks a finale's three beats yet.
+# WHERE THEY PLAY (v0.27.0, spec §4). Every ending is locked BY NAME on one
+# beat of one door card at its ground (`{type: ending_lock, ending: <id>}`, then
+# `{type: ending_module}` on the same beat), each beat offered only while its
+# ending is eligible (`{ending: {eligible: <id>}}` in the beat's `when:`):
+#
+#   the_gate_at_dawn  (gate_of_briars)  E1a E1b E1c E1d E6c E6e
+#   the_throne        (heart_grove)     E2a E2b E2c E3b E5a E5b
+#   the_soft_hours    (guest_house)     E3a E3c
+#   the_deep          (briar_deep)      E4b E5c
+#   the_spindle       (winter_spindle)  E6a E4c
+#   the_pools         (mirror_pools)    E6b
+#   the_glade         (feasting_glade)  E4a E4d
+#   the_ledger        (night_market)    E6d
+#   the_garden_keeps_you (anywhere, from day 12)  E4e, the backstop
+#
+# and E4e at every ground where nothing of that ground is open. The person-bound
+# doors also read `npc_here`: E6c (Thornwake) and E6e (Mara Quill) at the Gate,
+# E4b and E5c (Mother Briar) at the Deep, E6a (Ashen Vale) at the Spindle, E6b
+# (Lior) at the Pools. The finale hand
+# (`day_09_finale`) locks nothing: it ends at the threshold. No id-less lock is
+# left in the story (tests/test_wicked_garden_scenes.py holds it).
+#
+# EVERY CLAUSE HAS AN `id:` AND A `lock_reasons` SENTENCE (`<ending>_<what>`),
+# so the mirror's outline and the unearned-door tests speak the story's words,
+# never a rendered condition. Each variant's `tease:` is one sentence about the
+# SHAPE of its ending, shipped in the payload at every tier: it names no gate,
+# no person's hours and no number.
+#
+# SWEARING CLOSES (spec §4.4). The mirror overlay's `swear` (open once
+# `swear_when` holds) runs `ending_intent`; E1a's `closes:` writes
+# `ending_closed_E3a`..`E3c`, and those three variants read their own flag in
+# `completable:`, so an oath toward the door home shuts the kept endings' doors.
 #
 # WHAT A BEAT IS FOR HERE. Not prose. The Seal beat in particular is the moment
 # the epilogue card is chosen from, so it sets the flags the epilogue index and
-# the NG+ seeds read. Sophia's monologues are hers; these say what the scene
-# asks of her.
+# the NG+ seeds read: EVERY Seal writes `ending_gallery_unlocked` and
+# `ng_plus_seed_written` (the finale's gallery card that once wrote them for all
+# twenty-three is gone, v0.27.0). Sophia's monologues are hers; these say what
+# the scene asks of her.
 #
 # E6b, E6d and E6e were added at the same time. The design declares twenty-three
 # ending variants (08-ENDINGS-AND-PROGRESSION.md:119) and this table carried
@@ -57,14 +90,25 @@
 # Mara's spiral, and all three have epilogue cards already written. No existing
 # gate was changed.
 #
-# Version: v0.2.0 [2026-08-08]
+# Version: v0.3.0 [2026-11-30]
 
 version: 1
 
-# ALWAYS ELIGIBLE, by declaration. DAY-09-FINALE.md's failure policy is "never
-# softlock title": if nothing else qualifies, this carries the finale. It is in
-# the set because the story said so, not because the engine panicked -- E4e is a
-# real ending with real epilogue cards.
+# THE OATH OPENS AT THE MIRROR. The mirror overlay's `swear` verb (v0.27.0 E4) is
+# offered only once the water has shown the player what each ending is:
+# `mirror_shown`, written by every way through `D8_03_mirror_of_endings`
+# (day_08_mirrors.yaml) -- looking without swearing, swearing, and her at the
+# pool's edge, on its pass AND its fail, so a pick whose gate is false still
+# opens the oath. It stays open, between D8_03 and D8_07 inside the same hand
+# (`swear` is the one overlay verb a dealt card does not refuse) and after, until
+# a door locks an ending.
+swear_when: { flag: mirror_shown }
+
+# ALWAYS ELIGIBLE, by declaration. "Never softlock title": if nothing else
+# qualifies, this carries the end. It is in the set because the story said so,
+# not because the engine panicked -- E4e is a real ending with real epilogue
+# cards, with a door at every ground where nothing else of that ground is open,
+# and the backstop deck (the_garden_keeps_you) for a run that walks past them all.
 fail_forward: E4e
 
 classes:
@@ -74,17 +118,17 @@ classes:
     label: "The Door Home"
     requires:
       all:
-        - { id: autonomy, value: { name: autonomy, min: 55 } }
-        - { id: knowledge, value: { name: knowledge, min: 40 } }
-        - id: a_way_out
+        - { id: e1_autonomy, value: { name: autonomy, min: 55 } }
+        - { id: e1_knowledge, value: { name: knowledge, min: 40 } }
+        - id: e1_a_way_out
           any:
             - { flag: sophia_will_discuss_leave }
             - { has_item: briar_key }
             - { flag: leave_law_fragment }
     lock_reasons:
-      autonomy: "You have not kept enough of yourself to walk out with."
-      knowledge: "You do not know the shape of the door."
-      a_way_out: "There is no door yet — a law, a key, or her word."
+      e1_autonomy: "You have not kept enough of yourself to walk out with."
+      e1_knowledge: "You do not know the shape of the door."
+      e1_a_way_out: "There is no door yet — a law, a key, or her word."
     score:
       - { value: autonomy, at: 100, weight: 0.4 }
       - { value: knowledge, at: 100, weight: 0.3 }
@@ -92,11 +136,15 @@ classes:
     variants:
       E1a:
         label: "Tender release"
-        requires: { flag: sophia_will_discuss_leave }
+        tease: "A gate opened from the inside, by the one who kept it shut."
+        requires: { id: e1a_her_word, flag: sophia_will_discuss_leave }
         # HONESTY: she cannot let you go tenderly while she is being eaten.
-        completable: { none: [{ clock: { name: briar_hunger, full: true } }] }
+        completable: { id: e1a_not_while_eaten, none: [{ clock: { name: briar_hunger, full: true } }] }
         lock_reasons:
-          sophia_will_discuss_leave: "She has not agreed to discuss it."
+          e1a_her_word: "She has not agreed to discuss it."
+          e1a_not_while_eaten: "She cannot let you go gently while the roots are eating her."
+        # Swearing this one (the mirror's `swear`) writes `ending_closed_E3a`..`E3c`,
+        # and each of those three reads its own flag in `completable:` below.
         closes: [E3a, E3b, E3c]
         beats:
           - id: E1a_speak
@@ -133,7 +181,10 @@ classes:
 
       E1b:
         label: "Bargained exit"
-        requires: { any: [{ thread: { status: active, min_count: 1 } }, { has_item: briar_key }] }
+        tease: "A door bought outright, and the receipt carried home."
+        requires: { id: e1b_a_price, any: [{ thread: { status: active, min_count: 1 } }, { has_item: briar_key }] }
+        lock_reasons:
+          e1b_a_price: "Nothing you hold is worth a door: no bargain struck, no key."
         beats:
           - id: E1b_speak
             text: >-
@@ -170,12 +221,14 @@ classes:
 
       E1c:
         label: "Stolen exit"
+        tease: "Out through the thorns, without leave, and the Garden remembers the shape of you."
         requires:
           all:
-            - { has_item: iron_pin }
-            - { id: not_consenting, none: [{ flag: sophia_will_discuss_leave }] }
+            - { id: e1c_iron, has_item: iron_pin }
+            - { id: e1c_not_consenting, none: [{ flag: sophia_will_discuss_leave }] }
         lock_reasons:
-          not_consenting: "You cannot steal what is being offered."
+          e1c_iron: "You carry nothing cold enough to open a door she has not opened."
+          e1c_not_consenting: "You cannot steal what is being offered."
         beats:
           - id: E1c_speak
             text: >-
@@ -211,7 +264,10 @@ classes:
 
       E1d:
         label: "Hollow victory"
-        requires: { value: { name: time_debt_mortal_days, min: 100 } }
+        tease: "Home, by a road that took longer than it looked."
+        requires: { id: e1d_the_debt, value: { name: time_debt_mortal_days, min: 100 } }
+        lock_reasons:
+          e1d_the_debt: "The hourglass has not finished with the life you left yet."
         beats:
           - id: E1d_speak
             text: >-
@@ -241,26 +297,35 @@ classes:
                 effects:
                   - { type: flag, flag: mortal_life_unrecoverable }
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
   # ---------------------------------------------------------------------
   E2:
     label: "Equal & Eternal"
     requires:
       all:
-        - { id: favor, value: { name: favor, min: 70 } }
-        - { id: autonomy, value: { name: autonomy, min: 55 } }
-        - { id: seed, value: { name: equality_seed, min: 2 } }
-        - { id: not_thrall, none: [{ flag: thrall_mark_accepted }] }
-    # An equal cannot be property. A live thread tagged Body is a collar with
-    # better manners, and the coronation would be a lie the finale cannot tell.
+        - { id: e2_favor, value: { name: favor, min: 70 } }
+        - { id: e2_autonomy, value: { name: autonomy, min: 55 } }
+        - { id: e2_seed, value: { name: equality_seed, min: 2 } }
+        - { id: e2_not_thrall, none: [{ flag: thrall_mark_accepted }] }
+    # An equal cannot be property. The clause is "you wear the collar" (v0.27.0
+    # T9 fix round 2, the controller's ruling; docs/GOVERNANCE.md): it reads the
+    # gift itself, the Collar of Soft Thorns or the Thorn Ring, not the bond. A
+    # collar kept after its bond is discharged or broken is still worn -- the
+    # Garden's gift leaves its mark -- and a renegotiated bond keeps it bound.
+    # Only a cut takes it off (`threads.cut` removes the bound item), and the
+    # gift's own cutter is the mirror-glass knife.
     completable:
+      id: e2_no_collar
       none:
-        - { thread: { tag: Body, status: active } }
+        - { has_item: collar_soft_thorns }
+        - { has_item: thorn_ring }
     lock_reasons:
-      favor: "She is fond of you. Fond is not equal."
-      autonomy: "There is not enough of you left to stand beside her."
-      seed: "You have never once stood level with her in public."
-      not_thrall: "You took the mark."
+      e2_favor: "She is fond of you. Fond is not equal."
+      e2_autonomy: "There is not enough of you left to stand beside her."
+      e2_seed: "You have never once stood level with her in public."
+      e2_not_thrall: "You took the mark."
+      e2_no_collar: "You still wear her gift, and an equal wears no collar. Only a blade of mirror-glass takes it off."
     score:
       - { value: favor, at: 100, weight: 0.35 }
       - { value: autonomy, at: 100, weight: 0.35 }
@@ -268,6 +333,7 @@ classes:
     variants:
       E2a:
         label: "Coronation as Consort-Equal"
+        tease: "Two crowns on one throne, and neither of them given."
         beats:
           - id: E2a_speak
             text: >-
@@ -311,7 +377,10 @@ classes:
 
       E2b:
         label: "Wanderers of Between"
-        requires: { flag: abandon_seat }
+        tease: "An empty seat behind you, and a road that rearranges itself to keep up."
+        requires: { id: e2b_seat_abandoned, flag: abandon_seat }
+        lock_reasons:
+          e2b_seat_abandoned: "Nobody has said aloud that the Seat can be left."
         beats:
           - id: E2b_speak
             text: >-
@@ -346,7 +415,10 @@ classes:
 
       E2c:
         label: "Bittersweet"
-        requires: { flag: equality_cost_visible }
+        tease: "Level with her at last, and the price of it showing in the light."
+        requires: { id: e2c_cost_visible, flag: equality_cost_visible }
+        lock_reasons:
+          e2c_cost_visible: "The court has not yet seen what standing level costs her."
         beats:
           - id: E2c_speak
             text: >-
@@ -382,15 +454,15 @@ classes:
     label: "Beloved Thrall"
     requires:
       all:
-        - { id: favor, value: { name: favor, min: 75 } }
-        - { id: autonomy, value: { name: autonomy, max: 40 } }
-        - { id: desire, value: { name: desire, min: 60 } }
-        - { id: consent, flag: thrall_consent }
+        - { id: e3_favor, value: { name: favor, min: 75 } }
+        - { id: e3_autonomy, value: { name: autonomy, max: 40 } }
+        - { id: e3_desire, value: { name: desire, min: 60 } }
+        - { id: e3_consent, flag: thrall_consent }
     lock_reasons:
-      favor: "She does not want you enough to keep you."
-      autonomy: "You are still too much your own."
-      desire: "There is no heat in it."
-      consent: "It has not been asked and answered."
+      e3_favor: "She does not want you enough to keep you."
+      e3_autonomy: "You are still too much your own."
+      e3_desire: "There is no heat in it."
+      e3_consent: "It has not been asked and answered."
     score:
       - { value: favor, at: 100, weight: 0.3 }
       - { value: desire, at: 100, weight: 0.3 }
@@ -398,6 +470,11 @@ classes:
     variants:
       E3a:
         label: "Soft paradise"
+        tease: "Kept, and the keeping feels exactly like being loved."
+        # An oath sworn toward the door home (E1a's `closes:`) shuts this one.
+        completable: { id: e3a_not_forsworn, none: [{ flag: ending_closed_E3a }] }
+        lock_reasons:
+          e3a_not_forsworn: "You swore yourself to another way out at the water, and this room heard."
         beats:
           - id: E3a_speak
             text: >-
@@ -427,10 +504,16 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E3b:
         label: "Display thrall"
-        requires: { flag: public_seal }
+        tease: "Hers in front of everyone, and everyone is made to watch."
+        requires: { id: e3b_public_seal, flag: public_seal }
+        completable: { id: e3b_not_forsworn, none: [{ flag: ending_closed_E3b }] }
+        lock_reasons:
+          e3b_public_seal: "She has never asked for you in front of the court."
+          e3b_not_forsworn: "You swore yourself to another way out at the water, and the court heard."
         beats:
           - id: E3b_speak
             text: >-
@@ -460,10 +543,16 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E3c:
         label: "Dreaming thrall"
-        requires: { value: { name: autonomy, max: 25 } }
+        tease: "A name worn soft as petals, and a sleep that does not need to end."
+        requires: { id: e3c_drifted, value: { name: autonomy, max: 25 } }
+        completable: { id: e3c_not_forsworn, none: [{ flag: ending_closed_E3c }] }
+        lock_reasons:
+          e3c_drifted: "You are still awake enough to notice the sweetness."
+          e3c_not_forsworn: "You swore yourself to another way out at the water, and the dream heard."
         beats:
           - id: E3c_speak
             text: >-
@@ -508,7 +597,10 @@ classes:
     variants:
       E4a:
         label: "Sophia's grief-feast"
-        requires: { value: { name: favor, min: 70 } }
+        tease: "Her appetite and her grief at one table, and the table set for one."
+        requires: { id: e4a_her_fondness, value: { name: favor, min: 70 } }
+        lock_reasons:
+          e4a_her_fondness: "She is not fond enough of you to grieve what she takes."
         beats:
           - id: E4a_speak
             text: >-
@@ -538,10 +630,14 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E4b:
         label: "Mother Briar roots you"
-        requires: { clock: { name: briar_hunger, full: true } }
+        tease: "Down, and then further down, until the Garden is the one breathing."
+        requires: { id: e4b_the_roots_full, clock: { name: briar_hunger, full: true } }
+        lock_reasons:
+          e4b_the_roots_full: "The roots are hungry. They are not yet starving."
         beats:
           - id: E4b_speak
             text: >-
@@ -571,10 +667,14 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E4c:
         label: "Ashen winter-kill"
-        requires: { flag: ashen_victory }
+        tease: "Frost in a month that should not hold it, and a rose kept inside the ice."
+        requires: { id: e4c_winter_won, flag: ashen_victory }
+        lock_reasons:
+          e4c_winter_won: "Winter has not won the field. Not yet, not here."
         beats:
           - id: E4c_speak
             text: >-
@@ -604,10 +704,14 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E4d:
         label: "Feast table"
-        requires: { flag: public_feast_humiliation }
+        tease: "A long table, every guest polite, and a chair crowned in roses."
+        requires: { id: e4d_the_table_set, flag: public_feast_humiliation }
+        lock_reasons:
+          e4d_the_table_set: "Nobody has set a place for you at the long table."
         beats:
           - id: E4d_speak
             text: >-
@@ -637,10 +741,12 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       # No requires. The declared fail_forward, and the reason there is one.
       E4e:
         label: "Willing dissolution"
+        tease: "Into the soil awake, and calm about it."
         beats:
           - id: E4e_speak
             text: >-
@@ -676,15 +782,15 @@ classes:
     label: "Usurper / Sovereign"
     requires:
       all:
-        - { id: knowledge, value: { name: knowledge, min: 70 } }
-        - { id: autonomy, value: { name: autonomy, min: 60 } }
-        - { id: key, any: [{ has_item: briar_key }, { flag: briar_deal_struck }] }
-        - { id: ambition, flag: ambition_declared }
+        - { id: e5_knowledge, value: { name: knowledge, min: 70 } }
+        - { id: e5_autonomy, value: { name: autonomy, min: 60 } }
+        - { id: e5_key, any: [{ has_item: briar_key }, { flag: briar_deal_struck }] }
+        - { id: e5_ambition, flag: ambition_declared }
     lock_reasons:
-      knowledge: "You do not know enough of the laws to break them properly."
-      autonomy: "A Seat is not taken by someone who is already sitting on the floor."
-      key: "The Deep has not opened for you."
-      ambition: "You have never once reached for it."
+      e5_knowledge: "You do not know enough of the laws to break them properly."
+      e5_autonomy: "A Seat is not taken by someone who is already sitting on the floor."
+      e5_key: "The Deep has not opened for you."
+      e5_ambition: "You have never once reached for it."
     score:
       - { value: knowledge, at: 100, weight: 0.5 }
       - { value: autonomy, at: 100, weight: 0.25 }
@@ -692,7 +798,10 @@ classes:
     variants:
       E5a:
         label: "Rule beside a humbled Sophia"
-        requires: { flag: spare_sophia }
+        tease: "Two crowns, one of them taken, and the other let to stay."
+        requires: { id: e5a_mercy_declared, flag: spare_sophia }
+        lock_reasons:
+          e5a_mercy_declared: "You have not offered her mercy where the court could hear it."
         beats:
           - id: E5a_speak
             text: >-
@@ -733,10 +842,14 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E5b:
         label: "Rule alone"
-        requires: { flag: remove_sophia }
+        tease: "One throne, one figure, and the court keeping its distance."
+        requires: { id: e5b_removal_declared, flag: remove_sophia }
+        lock_reasons:
+          e5b_removal_declared: "You have not said aloud what becomes of her."
         beats:
           - id: E5b_speak
             text: >-
@@ -767,10 +880,14 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E5c:
         label: "The Garden's mouth"
-        requires: { clock: { name: briar_hunger, min: 4 } }
+        tease: "The Seat taken, and something older speaking with your voice."
+        requires: { id: e5c_the_roots_rising, clock: { name: briar_hunger, min: 4 } }
+        lock_reasons:
+          e5c_the_roots_rising: "The roots have not risen far enough to want a mouth."
         beats:
           - id: E5c_speak
             text: >-
@@ -809,13 +926,14 @@ classes:
     variants:
       E6a:
         label: "Ashen Vale's winter consort"
+        tease: "A larger cage with thinner air, and terms that never improve."
         requires:
           all:
-            - { id: route, value: { name: ashen_route, min: 2 } }
-            - { id: price, any: [{ has_item: ashen_passport }, { thread: { source: ashen_vale, status: active } }] }
+            - { id: e6a_route, value: { name: ashen_route, min: 2 } }
+            - { id: e6a_price, any: [{ has_item: ashen_passport }, { thread: { source: ashen_vale, status: active } }] }
         lock_reasons:
-          route: "Winter has not taken enough interest in you."
-          price: "There is no passport and no debt — nothing for him to collect."
+          e6a_route: "Winter has not taken enough interest in you."
+          e6a_price: "There is no passport and no debt — nothing for him to collect."
         beats:
           - id: E6a_speak
             text: >-
@@ -845,19 +963,21 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       # ADDED v0.2.0. The design declares five E6 variants; this table had two.
       # Gated on what the scenes actually produce: you kissed a better version
       # of yourself in Lior's water, and Lior collects.
       E6b:
         label: "Lior's mirrored legion"
+        tease: "Many of you, smiling out of time with one another."
         requires:
           all:
-            - { id: lior, flag: met_lior }
-            - { id: false_self, flag: false_self_kissed }
+            - { id: e6b_lior, flag: met_lior }
+            - { id: e6b_false_self, flag: false_self_kissed }
         lock_reasons:
-          lior: "You never paid the pools enough attention for them to want you."
-          false_self: "You never kissed the better version of yourself."
+          e6b_lior: "You never paid the pools enough attention for them to want you."
+          e6b_false_self: "You never kissed the better version of yourself."
         beats:
           - id: E6b_speak
             text: >-
@@ -887,10 +1007,14 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       E6c:
         label: "Thornwake's lawbound squire"
-        requires: { flag: thornwake_squire_offered }
+        tease: "Chalk, iron rules and thankless hours: safety, with a scar."
+        requires: { id: e6c_the_offer, flag: thornwake_squire_offered }
+        lock_reasons:
+          e6c_the_offer: "Nobody has offered you an oath to the Seat rather than to the one who sits on it."
         beats:
           - id: E6c_speak
             text: >-
@@ -921,13 +1045,15 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       # ADDED v0.2.0. The side-bargain apocalypse: nobody in it is powerful.
       E6d:
         label: "Night Market true debt"
-        requires: { id: ledger, flag: market_true_debt }
+        tease: "Stall lights, a counter, and a ledger read aloud by something small."
+        requires: { id: e6d_ledger, flag: market_true_debt }
         lock_reasons:
-          ledger: "You never bought anything you could not pay for."
+          e6d_ledger: "You never bought anything you could not pay for."
         beats:
           - id: E6d_speak
             text: >-
@@ -957,15 +1083,17 @@ classes:
               on_pass:
                 effects:
                   - { type: flag, flag: ending_gallery_unlocked }
+                  - { type: flag, flag: ng_plus_seed_written }
 
       # ADDED v0.2.0. Only where the Aviary conversation actually happened.
       # Half rescue, half a way of hurting Sophia by breaking her toy, and Mara
       # is honest about the second half.
       E6e:
         label: "Mara's mortal revenge spiral"
-        requires: { id: mara, flag: mara_pact }
+        tease: "A hand from the other side, and getting out is not the same as winning."
+        requires: { id: e6e_mara, flag: mara_pact }
         lock_reasons:
-          mara: "Nobody on the other side is reaching for you."
+          e6e_mara: "Nobody on the other side is reaching for you."
         beats:
           - id: E6e_speak
             text: >-

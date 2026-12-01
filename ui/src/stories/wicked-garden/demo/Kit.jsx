@@ -219,7 +219,7 @@ export default function Kit() {
 
         <Section
           title="ContractScroll"
-          note="Mark a clause to renegotiate that clause; renegotiate with nothing marked to reopen the whole hand. Silver ink is Ashen Vale's; gold is the Garden's own."
+          note="Each move is its own button, live only where the server lists it; the rest say why. Silver ink is Ashen Vale's; gold is the Garden's own."
         >
           <ContractScroll
             title="The Guest-Right of the Heart Grove"
@@ -227,9 +227,12 @@ export default function Kit() {
             preamble="Read it. I would rather you understood it than agreed to it."
             terms={TERMS}
             seal="a word, said aloud, in your own voice"
-            onAccept={(t) => setAnswer(`accepted${t ? ` (marked: ${t})` : ""}`)}
-            onRenegotiate={(t) => setAnswer(`renegotiating ${t || "the whole hand"}`)}
-            onRefuse={() => setAnswer("refused cleanly")}
+            moves={[
+              { key: "d", kind: "discharge", verb: "Settle", label: "Pay what it asks, and be done.", live: true },
+              { key: "r", kind: "renegotiate", verb: "Renegotiate", label: "Pay in kind", live: true },
+              { key: "c", kind: "cut", verb: "Cut", label: "with the law", live: false, why: "Not in reach now." },
+            ]}
+            onPress={(m) => setAnswer(`${m.verb}: ${m.label}`)}
           />
           <ContractScroll
             title="Passage, Of A Sort"
@@ -241,7 +244,6 @@ export default function Kit() {
               { id: "silence", tag: "Silence", text: "You did not hear it from him.", cost: "binding" },
             ]}
             seal="a coin, halved"
-            onRenegotiate={(t) => setAnswer(`renegotiating ${t || "the whole hand"}`)}
           />
         </Section>
 

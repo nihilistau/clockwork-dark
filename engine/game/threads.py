@@ -216,6 +216,15 @@ def is_declared() -> bool:
     return bool(load_rules())
 
 
+def overlay_verbs_open() -> bool:
+    """Whether the story opts its bargains into the overlay (v0.27.0 E4, spec 6.4): its
+    ``threads.yaml`` declares ``overlay_verbs: true``. Absent, or no threads: the thread verbs list
+    no rows, so no other story's overlay lists move."""
+    if not is_declared():
+        return False
+    return load_rules().get("overlay_verbs") is True
+
+
 def templates() -> dict[str, Any]:
     return load_rules().get("templates") or {}
 
@@ -617,6 +626,7 @@ def accept_gift(
     negotiated: bool = False,
     name: str = "",
     ledger: Optional[Any] = None,
+    by: str = "engine",
 ) -> dict[str, Any]:
     """
     Take a gift. Without negotiating, that is a contract.
@@ -629,6 +639,8 @@ def accept_gift(
             granted either way; only the obligation differs.
         name: Display name for the inventory entry.
         ledger: Optional StoryLedger.
+        by: Writer id for the item and the ``on_seal`` effects (v0.27.0 E3: the
+            authored ``thread`` effect passes its own, so the ACL applies).
 
     Returns:
         Receipt with the item effect, the thread (or None), and ``obligated``.
@@ -637,6 +649,7 @@ def accept_gift(
         state,
         {"type": "item", "item_id": item_id, "qty": 1, "name": name or item_id},
         ledger=ledger,
+        by=by,
     )
 
     if negotiated:
@@ -664,7 +677,7 @@ def accept_gift(
         }
 
     proposal.terms = proposal.terms or f"an unnamed debt to {from_id}"
-    sealed = seal(state, proposal, sealed_by="gift", ledger=ledger)
+    sealed = seal(state, proposal, sealed_by="gift", ledger=ledger, by=by)
     thread = sealed.get("thread")
     if isinstance(thread, dict):
         bind_item(state, item_id, thread["id"])
@@ -801,6 +814,12 @@ def _struck(state: GameState, template_id: str, raw: dict[str, Any]) -> bool:
         if not repeatable or thread.get("status") == STATUS_ACTIVE:
             return True
     return False
+
+
+def struck(state: GameState, template_id: str) -> bool:
+    """Public ``_struck`` for the authored ``thread`` effect (v0.27.0 E3): once a run, or open."""
+    raw = templates().get(template_id)
+    return isinstance(raw, dict) and _struck(state, template_id, raw)
 
 
 def template_key_problems(raw: Any) -> list[str]:
@@ -1212,6 +1231,43 @@ def can_cut(state: GameState, thread_id: str, using: str, *, ledger: Optional[An
     return True, ""
 
 
+def cutter_words(using: str) -> str:
+    """
+    A cutter as the prose may say it (v0.27.0 T14): an item cutter by its display name, any other
+    (a law, a word) by its id spelt as words -- ``"the Mirror-glass Knife"``, ``"the law"``. Never
+    the raw id: it reaches the narration input (``prompts._sum_cut``) and a refusal's reason.
+    """
+    rules = cutters().get(str(using)) or {}
+    if str(rules.get("kind")) == "item":
+        from engine.game import inventory
+
+        return f"the {inventory.name_of(str(using))}"
+    return f"the {str(using).replace('_', ' ')}" if using else "that"
+
+
+def cut_refusal(state: GameState, thread_id: str, using: str, *, ledger: Optional[Any] = None) -> str:
+    """
+    Why ``using`` will not cut ``thread_id``, in words for the prose ("" when it would cut).
+
+    ``can_cut``'s own reasons name ids (they are log lines too, and other callers read them); this
+    is the same verdict worded for a player (v0.27.0 T14, review finding 2): the overlay's refusal
+    and ``cut_thread``'s both read it, so a stale cut reaches the prose with no id in it (rule 1).
+    """
+    ok, _reason = can_cut(state, thread_id, using, ledger=ledger)
+    if ok:
+        return ""
+    thread = get(state, thread_id)
+    words = cutter_words(using)
+    if thread is None or thread.get("status") != STATUS_ACTIVE:
+        return "There is no live bargain there."
+    if using not in (thread.get("can_cut_with") or []) or (cutters() and using not in cutters()):
+        return f"{words[0].upper()}{words[1:]} will not cut that bargain."
+    rules = cutters().get(using) or {}
+    if str(rules.get("kind")) == "item" and not any(entry.id == using for entry in state.inventory):
+        return f"You are not carrying {words}."
+    return str(rules.get("denied_text") or f"{words[0].upper()}{words[1:]} cannot be invoked here and now.")
+
+
 def cut(
     state: GameState,
     thread_id: str,
@@ -1384,6 +1440,7 @@ __all__ = [
     "STATUS_BROKEN",
     "STATUS_DISCHARGED",
     "STATUS_TRANSFORMED",
+    "REFUSED_ONCE",
     "Offer",
     "accept_gift",
     "active",
@@ -1405,9 +1462,11 @@ __all__ = [
     "item_threads",
     "load_rules",
     "offer",
+    "overlay_verbs_open",
     "renegotiate",
     "seal",
     "strike_refusal",
+    "struck",
     "summary",
     "template_key_problems",
     "templates",

@@ -1,0 +1,85 @@
+# The Spindle -- the doors that belong to the Winter Spindle (v0.27.0, spec §4.2).
+# ==========================================================================
+# Winter ends at winter's own house. One card, its beats the endings that live
+# here:
+#   E6a winter_consort (Ashen Vale here)   E4c winter_kill
+#   E4e let_it_have_you (only while neither is open)   not_yet
+# Each ending's beat is offered only while that ending is eligible (`{ending:
+# {eligible: <id>}}`) and, for the consort, while `npc_here` places Ashen Vale at
+# the Spindle; each locks its ending BY NAME and plays its module on the same
+# beat. REPEATABLE, draw 0, priority 1: dealt on arrival once the finale has been
+# played, and "Not yet" is never the last chance (`director.rearm`). His routine
+# keeps him at the Spindle 09:00-12:00, and leaves only his cold there 03:00-08:00
+# (`available: false`, data/world/npc_schedules.yaml); on days 10 and 11 a
+# declared event keeps him here at every hour (data/world/schedules.yaml,
+# `winter_waits_at_the_spindle`). The card's text gives those hours, never his
+# presence.
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_spindle
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { at_location: winter_spindle }
+
+cards:
+  - id: W1_the_held_moths
+    required: true
+    tags: [menu, setpiece, gm]
+    title: "The Moths Held in the Air"
+    text: >-
+      INTENT: the Winter Spindle, where the moths hang still and the silence is
+      kept the way a room is kept for a guest. Winter's terms are very clear and
+      never improve.
+      Ashen Vale keeps the Spindle through the late morning; before dawn only
+      the cold he leaves is here, the exact shape of him and nobody in it; on the
+      two days after the last day he waits here at every hour. Outside those
+      hours he is not here, and the narration does not put him here.
+      CONSTRAINT: offer only what is open to this player now. Whatever is
+      chosen here ends the story, and winter does not pretend otherwise.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: winter_consort
+        label: "Take winter's hand"
+        when:
+          all:
+            - { ending: { eligible: E6a } }
+            - { npc_here: ashen_vale }
+        text: "A gloved hand, a larger cage with thinner air, and terms read out once and never revised. The story ends in his keeping."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E6a }
+              - { type: ending_module }
+
+      - id: winter_kill
+        label: "Let the frost take the roses"
+        when: { ending: { eligible: E4c } }
+        text: "Winter has the field, and the frost comes into the Garden in a month that should not hold it. The story ends inside the ice."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4c }
+              - { type: ending_module }
+
+      - id: let_it_have_you
+        label: "Stop resisting"
+        when:
+          none:
+            - { ending: { eligible: E6a } }
+            - { ending: { eligible: E4c } }
+        text: "Nothing at the Spindle is open to you, and the held moths notice that before you do. The story ends in the soil."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You stand among the held moths and do not choose, and the cold lets you go."

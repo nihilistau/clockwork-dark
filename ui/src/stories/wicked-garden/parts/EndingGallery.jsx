@@ -93,6 +93,11 @@ export default function EndingGallery({ endings = [], canSwear = true, onSwear, 
           </h3>
           <p className="gallery__tease">{chosen.tease}</p>
 
+          {/* Where it is taken: named for an ending already open to you, so you know where to walk. */}
+          {chosen.tier === "unlocked" && chosen.ground && (
+            <p className="gallery__ground">It is taken at {chosen.ground}.</p>
+          )}
+
           {chosen.tier !== "unlocked" && (
             <p className="gallery__reason">
               {chosen.lockReason || "Something you have not done yet."}
@@ -120,7 +125,7 @@ export default function EndingGallery({ endings = [], canSwear = true, onSwear, 
             <button
               type="button"
               className="btn btn--sm"
-              disabled={chosen.tier === "silhouette" || !canSwear}
+              disabled={!(chosen.swearable ?? (chosen.tier !== "silhouette" && canSwear))}
               onClick={() => onSwear?.(chosen.id)}
             >
               Swear toward this
@@ -129,6 +134,7 @@ export default function EndingGallery({ endings = [], canSwear = true, onSwear, 
               Look only
             </button>
           </div>
+          {chosen.swearWhy && <p className="gallery__why">{chosen.swearWhy}</p>}
           <p className="gallery__warn">
             {canSwear
               ? "Swearing bends the last day toward this and closes some of its opposites. Looking costs nothing."

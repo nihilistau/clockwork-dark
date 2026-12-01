@@ -1,0 +1,132 @@
+# The Gate at Dawn -- the doors that belong to the Gate of Briars (v0.27.0, spec §4.2).
+# ==========================================================================
+# The only way out, and the place three endings of the door home share with the
+# knight who guards it and the mortal pulling from the other side. One card, its
+# beats the endings that live here:
+#   E1a tender_release   E1b bargained_exit   E1c stolen_exit   E1d hollow_victory
+#   E6c the_squires_oath (Thornwake here)     E6e marras_hand (Mara Quill here)
+#   E4e let_it_have_you  (only while none of the six is open)    not_yet
+# Each ending's beat is offered only while that ending is eligible (`{ending:
+# {eligible: <id>}}`, so a door and its gate cannot drift apart) and, where the
+# ending is a person's, while `npc_here` places them at the Gate. Each locks its
+# ending BY NAME and plays its module on the same beat, so the hand ends there.
+# REPEATABLE, draw 0, priority 1: dealt on arrival once the finale has been
+# played (it outranks the backstop), and "Not yet" is never the last chance --
+# the deck re-arms when the player walks out (`director.rearm`). On days 10 and
+# 11 a declared event keeps Thornwake and Mara Quill at the Gate at every hour
+# (data/world/schedules.yaml, `the_gate_keeps_its_watch`).
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_gate_at_dawn
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { at_location: gate_of_briars }
+
+cards:
+  - id: G1_the_arch
+    required: true
+    tags: [menu, setpiece, gm]
+    title: "The Arch, and What Waits on Either Side"
+    text: >-
+      INTENT: the way out, at the hour it is open. The arch remembers every way
+      a mortal has ever left through it, and the roses on it are listening.
+      Thornwake keeps his watch under this arch at dawn and from nightfall, and
+      Mara Quill comes to the membrane in the afternoons; on the two days after
+      the last day both keep the Gate at every hour. Outside those hours neither
+      is here, and the narration does not put them here.
+      CONSTRAINT: offer only what is open to this player now. Whatever is
+      chosen here is irreversible, and the arch does not pretend otherwise.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: tender_release
+        label: "Go, with her leave"
+        when: { ending: { eligible: E1a } }
+        text: "She lets you go, and makes it look like a gift she chose to give."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E1a }
+              - { type: ending_module }
+
+      - id: bargained_exit
+        label: "Pay for the door"
+        when: { ending: { eligible: E1b } }
+        text: "The price is named out loud at the arch, and whoever holds it is paid in front of everyone."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E1b }
+              - { type: ending_module }
+
+      - id: stolen_exit
+        label: "Iron to the thorns, and run"
+        when: { ending: { eligible: E1c } }
+        text: "Cold iron against the briars, without anyone's leave, and the thorns take their toll on the way through."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E1c }
+              - { type: ending_module }
+
+      - id: hollow_victory
+        label: "Walk out into what is left"
+        when: { ending: { eligible: E1d } }
+        text: "The door was never the hard part. What is waiting on the other side has had a long time to change."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E1d }
+              - { type: ending_module }
+
+      - id: the_squires_oath
+        label: "Take Thornwake's oath"
+        when:
+          all:
+            - { ending: { eligible: E6c } }
+            - { npc_here: thornwake }
+        text: "The knight of the thorn holds out the helm, and the law holds out the rest."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E6c }
+              - { type: ending_module }
+
+      - id: marras_hand
+        label: "Take Mara's hand"
+        when:
+          all:
+            - { ending: { eligible: E6e } }
+            - { npc_here: mara_quill }
+        text: "A hand through the membrane, from the wrong side, holding on badly and not letting go."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E6e }
+              - { type: ending_module }
+
+      - id: let_it_have_you
+        label: "Stop resisting"
+        when:
+          none:
+            - { ending: { eligible: E1a } }
+            - { ending: { eligible: E1b } }
+            - { ending: { eligible: E1c } }
+            - { ending: { eligible: E1d } }
+            - { ending: { eligible: E6c } }
+            - { ending: { eligible: E6e } }
+        text: "Nothing at the arch is open to you, and the Garden notices that before you do."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You stand at the arch and do not choose, and the arch lets you."

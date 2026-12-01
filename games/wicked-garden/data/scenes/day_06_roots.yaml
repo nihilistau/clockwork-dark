@@ -26,15 +26,31 @@ id: day_06_roots
 
 draw: 2
 
-# WHEN THIS DAY IS DEALT. The scene director (engine/content/director.py)
-# deals the first deck whose `when` passes and that has not been dealt yet,
-# so this line is what makes the day decks reachable by PLAYING rather than
-# only by scripts/simulate_decks.py. Without it nothing ever dealt them, and
-# this game's only `ending_lock` sits on a card in day_09_finale.
+# WHEN THIS DAY IS DEALT. A chapter follows the chapter before it, not the
+# clock (v0.27.0): this one waits for `deck_played_day_05_heart`, which the
+# scene director (engine/content/director.py) writes when it deals that day's
+# second half. A dealt hand owns every turn until it finishes, so this deals
+# only once day_05_heart is done -- after its night and the morning that
+# follows it.
 #
-# `min_day` is the existing quest predicate -- scheduling a deck costs no
-# new grammar.
-when: { min_day: 6 }
+# THE SECOND BRANCH is a v0.26.0 save that finished the old whole day 5: it
+# has `deck_played_day_05_labyrinth` and never crossed the threshold flag, so
+# it goes straight to this day (no toll paid twice). For a new run the branch
+# is true only between day_05_labyrinth's deal and D5_01's answer, when a
+# dealt hand owns the turn and nothing can deal.
+when:
+  any:
+    - { flag: deck_played_day_05_heart }
+    - all:
+        - { flag: deck_played_day_05_labyrinth }
+        - none:
+            - { flag: labyrinth_threshold_crossed }
+
+# THE NIGHT (v0.27.0 E1, spec §6.1). When this hand finishes on its own -- no
+# death, no ending played -- the director moves the clock to 08:00 the next
+# day through `clock.advance_time`, and the turn that carried the night deals
+# nothing more: the morning is the player's own turn before the next chapter.
+on_finish: { advance_to_hour: 8 }
 
 cards:
 
@@ -318,13 +334,10 @@ cards:
     required: true
     tags: [menu, setpiece, gm]
     title: "Choose What You Will Feed Me"
-    # RUNTIME (moved out of the text in v0.17.0, AGENTS.md rule 1): the beats
-    # set flags and values; no card effect touches a thread. NOT WIRED
-    # (docs/GOVERNANCE.md): the `briar_witness` thread meant to record an
-    # Ambition spoken aloud, so she can quote it back in the finale. It is
-    # not declared in threads.yaml -- it is named only in
-    # data/canon/state-dictionary.json -- so the `bargain` verb cannot offer
-    # it and nothing else seals it.
+    # RUNTIME (v0.27.0, spec §5.3): `feed_her_ambition` seals `briar_witness`
+    # (threads.yaml) through the `thread` effect, recording the Ambition
+    # spoken aloud so she can quote it back in the finale; it never falls
+    # due. The other beats set flags and values.
     text: >-
       INTENT: the bargain-lite. Not a contract -- an arrangement, offered the
       way a landlord offers terms. Desire, fear, ambition, or nothing.
@@ -362,6 +375,7 @@ cards:
               - { type: flag, flag: ambition_declared }
               - { type: value, name: knowledge, delta: 4 }
               - { type: value, name: briar_hunger, delta: 1 }
+              - { type: thread, op: seal, template: briar_witness }
 
       - id: refuse_to_feed_her
         text: >-

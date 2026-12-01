@@ -98,7 +98,7 @@ CANON = GARDEN / "data" / "canon"
 DESIGN = _ROOT / "Design_files" / "Wicked-Garden" / "docs" / "design"
 HAVE_DESIGN = DESIGN.is_dir()
 
-#: The ten day chapters, in order. Named rather than globbed: a suite that
+#: The ten day chapters, in order (day 5 is two files since v0.27.0 T5). Named rather than globbed: a suite that
 #: globs cannot fail when a day goes missing, and "Day 6 is not authored" is
 #: precisely the kind of thing this has to be able to say.
 DAY_FILES = [
@@ -108,6 +108,9 @@ DAY_FILES = [
     "day_03_heat",
     "day_04_ashen",
     "day_05_labyrinth",
+    # v0.27.0 T5: day 5 split around the interior deck; the second half (the heart
+    # trial's variants, the exit, the aftermath, the toll and the day's pool) is its own file.
+    "day_05_heart",
     "day_06_roots",
     "day_07_reckoning",
     "day_08_mirrors",
@@ -247,8 +250,15 @@ def test_every_day_loads_through_the_deck_loader(garden: GameState) -> None:
     # The days plus the labyrinth's chamber deck, which moved in beside them:
     # `paths.decks` is one flat directory, and to this engine a day chapter and
     # a chamber deck are the same kind of thing. Asserted exactly rather than as
-    # a superset so a stray file in here is a failure and not a shrug.
-    assert deck_module.deck_ids() == sorted([*DAY_FILES, "thorn_labyrinth"])
+    # a superset so a stray file in here is a failure and not a shrug. v0.27.0
+    # T6: the ground decks and the backstop joined them; T7: the other five
+    # grounds and the four court visits (tests/test_wicked_garden_doors.py holds
+    # their shapes since T9).
+    grounds = ["the_gate_at_dawn", "the_throne", "the_soft_hours",
+               "the_deep", "the_spindle", "the_pools", "the_glade", "the_ledger"]
+    visits = ["the_night_market", "the_aviary", "lior_at_the_water", "the_gate_watch"]
+    assert deck_module.deck_ids() == sorted(
+        [*DAY_FILES, "thorn_labyrinth", *grounds, "the_garden_keeps_you", *visits])
     for name in DAY_FILES:
         loaded = deck_module.load_deck(name)
         assert loaded is not None, name
@@ -346,6 +356,8 @@ def test_every_day_charges_its_toll() -> None:
     inside the Clearing of the Lost, which is why this asserts "at least one".
     """
     for name, doc in _scene_docs().items():
+        if name == "day_05_labyrinth":
+            continue        # v0.27.0 T5: day 5's frame; its toll is `day_05_heart`'s `day5_toll`
         tolls = [
             node
             for node in _walk(doc)
@@ -1247,51 +1259,39 @@ def test_the_epilogue_waits_for_the_lock_and_then_for_the_module(
     assert rendered.card_m and rendered.card_g and rendered.time_line
 
 
-def test_the_finales_own_beat_ends_the_run(garden: GameState) -> None:
+def test_a_doors_own_beat_ends_the_run(garden: GameState) -> None:
     """
-    The whole chain, driven from the authored file rather than from a call.
+    The whole chain, driven from an authored door rather than from a call.
 
-    F3_point_of_no_return declares `{type: ending_lock}` with no id; the effect
-    dispatcher resolves what the run earned, `endings.lock` refuses anything
-    that cannot complete, and `epilogue.for_state` turns the locked id into the
-    two cards the turn payload carries. Every one of those existed and none of
-    them were connected: the finale named `endings.lock` in prose and no Python
-    anywhere called it, so the last screen of the story was unreachable by
-    playing.
+    Since v0.27.0 T6 every ending is locked BY NAME on a door beat, and the
+    module plays on the same beat (the finale's id-less lock and its module
+    card are gone). The backstop's one beat, E4e, is eligible from a blank
+    state: the lock, Speak · Act · Seal, and the two epilogue cards, in one
+    resolve. `epilogue.for_state` turns the locked id into the cards.
     """
     card = next(
         c
-        for c in deck_module.load_deck("day_09_finale").cards
-        if c.id == "F3_point_of_no_return"
+        for c in deck_module.load_deck("the_garden_keeps_you").cards
+        if c.id == "K1_the_garden_keeps_you"
     )
     assert epilogue_module.for_state(garden) is None
 
-    deck_module.resolve_card(garden, card, chosen="confirm_the_ending")
+    deck_module.resolve_card(garden, card)
 
     locked_id = endings_module.locked(garden)
-    assert locked_id != endings_module.NONE_ID, "the finale's own beat did not lock"
-
-    # NOT over yet. The lock is the decision; Speak/Act/Seal is the scene, and
-    # showing the cards here would swap the screen out from under the last three
-    # beats of the story.
-    assert epilogue_module.for_state(garden) is None
-
-    module = next(
-        c
-        for c in deck_module.load_deck("day_09_finale").cards
-        if c.id == "F4_ending_module"
-    )
-    deck_module.resolve_card(garden, module, chosen="run_the_locked_module")
-
+    assert locked_id == endings_module.fail_forward_id(), locked_id
+    assert endings_module.module_ran(garden) == locked_id
     rendered = epilogue_module.for_state(garden)
     assert rendered is not None, "the module played and the epilogue still did not arrive"
     assert rendered.ending_id == locked_id
     assert rendered.card_m and rendered.card_g
+    assert garden.flags.get("ending_gallery_unlocked") and garden.flags.get("ng_plus_seed_written")
 
-    # Both cards refuse a replay, so a reconnect or a re-resolved turn cannot
+    # A replay refuses both, so a reconnect or a re-resolved turn cannot
     # rewrite the ending or award Seal's flags twice.
-    deck_module.resolve_card(garden, card, chosen="confirm_the_ending")
-    deck_module.resolve_card(garden, module, chosen="run_the_locked_module")
+    replay = deck_module.resolve_card(garden, card)
+    refused = [e for b in replay for e in b.effects]
+    assert refused and all(e.get("ok") is False for e in refused), refused
     assert endings_module.locked(garden) == locked_id
     assert endings_module.module_ran(garden) == locked_id
 
@@ -1301,8 +1301,8 @@ def test_the_module_plays_the_endings_own_three_beats(garden: GameState) -> None
     Speak, then Act, then Seal -- the authored beats, in authored order.
 
     Sixty-nine beats across twenty-three endings were reachable and never run:
-    `F4_ending_module` described the call in prose and no effect invoked it, so
-    a finale went from the point of no return straight to the cards. Seal is
+    the finale's module card described the call in prose and no effect invoked
+    it, so a finale went from the point of no return straight to the cards. Seal is
     where `ending_gallery_unlocked` and `ng_plus_seed_written` are set, so
     skipping it silently cost the gallery and the New Game+ seed too.
     """

@@ -53,9 +53,11 @@ stream, so the same seed replays the same run and the policy's draws cannot
 shift the engine's.
 
 Usage:
-    python scripts/simulate_decks.py --game wicked-garden --runs 200
-    python scripts/simulate.py --game wicked-garden --runs 200   # same thing
-    python scripts/simulate_decks.py --game wicked-garden --json > decks.json
+    python scripts/simulate_decks.py --game <deck-story> --runs 200
+    python scripts/simulate.py --game <deck-story> --runs 200   # same thing
+    python scripts/simulate_decks.py --game <deck-story> --json > decks.json
+
+(wicked-garden is refused: scripts/simulate_garden.py plays it, ``GARDEN_REFUSAL``.)
 
 Version: v0.1.0 [2026-08-14]
 """
@@ -681,6 +683,18 @@ def _render(report: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
+#: The shipped deck story this walker does not walk (v0.27.0 T1), and why. Its chapters are dealt
+#: on played flags and end with a night (`director.ensure_scene`'s E1 seam), which `deck.draw`
+#: never passes, so a walk would deal the prologue and stop. Refused here; its doors harness is
+#: scripts/simulate_garden.py (v0.27.0 T10).
+GARDEN_SLUG = "wicked-garden"
+GARDEN_REFUSAL = (
+    "wicked-garden is not walked by the deck walker: its chapters follow played flags and end "
+    "with a night, which deck.draw cannot pass. Measure it with scripts/simulate_garden.py "
+    "(or scripts/simulate.py --game wicked-garden)."
+)
+
+
 def simulate_deck_story(
     *,
     slug: str = "",
@@ -704,10 +718,21 @@ def simulate_deck_story(
     Returns:
         Report dict, as produced by :func:`summarize`.
     """
+    if slug == GARDEN_SLUG:
+        raise ValueError(GARDEN_REFUSAL)
     if slug:
         from engine.games.registry import activate
 
         activate(slug)
+    else:
+        from engine.games.registry import active_slug
+
+        try:
+            current = active_slug()
+        except Exception:  # noqa: BLE001 -- an anonymous story (the tests' scaffold)
+            current = ""
+        if current == GARDEN_SLUG:
+            raise ValueError(GARDEN_REFUSAL)
 
     results = [
         DeckWalk(seed + index, thread_rate=thread_rate, max_days=max_days).run()
@@ -754,6 +779,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="Emit JSON, not prose.")
     args = parser.parse_args(argv)
+    if args.game == GARDEN_SLUG:
+        print(GARDEN_REFUSAL, file=sys.stderr)
+        return 2
 
     report = simulate_deck_story(
         slug=args.game,

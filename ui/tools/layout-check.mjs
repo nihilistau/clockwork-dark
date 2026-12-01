@@ -223,7 +223,11 @@ export function unreachableInDialog() {
 }
 
 /** Overlays opened and probed per story run (v0.25.0 §8): each by its key, gated like a dialog. */
-export const OVERLAY_PROBES = { "clockwork-dark": ["i", "b", "n", "e"] };
+export const OVERLAY_PROBES = {
+  "clockwork-dark": ["i", "b", "n", "e"],
+  // The Garden's three (v0.27.0 T12): the court, the contracts and the mirror pool.
+  "wicked-garden": ["c", "b", "m"],
+};
 
 /**
  * Each of the story's probed overlays, opened by its key from the play screen: a dialog must open, no

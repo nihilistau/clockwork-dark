@@ -1,0 +1,64 @@
+# The Ledger -- the door that belongs to the Night Market (v0.27.0, spec §4.2).
+# ==========================================================================
+# The market's ledger ends at the market's counter. One card, its beats the
+# endings that live here:
+#   E6d true_debt
+#   E4e let_it_have_you (only while it is not open)   not_yet
+# The debt's beat is offered only while E6d is eligible (`{ending: {eligible:
+# E6d}}`); the Market keeps no person (its stalls are the scene), so no beat
+# reads presence. It locks E6d BY NAME with its module on the same beat.
+# REPEATABLE, draw 0, priority 1: dealt on arrival once the finale has been
+# played, and "Not yet" is never the last chance (`director.rearm`). The
+# Market's visit before the finale is a separate deck (`the_night_market.yaml`).
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_ledger
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { at_location: night_market }
+
+cards:
+  - id: L1_the_counter
+    required: true
+    tags: [menu, setpiece, gm]
+    title: "The Counter, and the Ledger Read Aloud"
+    text: >-
+      INTENT: the Night Market of Little Hungers after the last day, stall
+      lights and a counter, and the ledger open on it. Nobody here is powerful,
+      and every small purchase has been compounding in a currency the player
+      cannot count.
+      CONSTRAINT: offer only what is open to this player now. Whatever is
+      chosen here ends the story, and the Market does not pretend otherwise.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: true_debt
+        label: "Hear the ledger read out"
+        when: { ending: { eligible: E6d } }
+        text: "Something small reads the ledger aloud, every warm hour and every name bought on credit, and the sum is you. The story ends behind the counter."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E6d }
+              - { type: ending_module }
+
+      - id: let_it_have_you
+        label: "Stop resisting"
+        when:
+          none:
+            - { ending: { eligible: E6d } }
+        text: "Nothing at the counter is open to you, and the stalls notice that before you do. The story ends in the soil."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You walk the stalls and buy nothing, and the Market lets you, for tonight."

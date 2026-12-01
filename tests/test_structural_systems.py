@@ -411,7 +411,8 @@ def test_offer_writes_nothing_until_it_is_sealed(garden: GameState) -> None:
 
     threads.seal(garden, proposal)
     assert len(threads.active(garden)) == 1
-    assert garden.meters["favor"] == 21
+    # 15 + 14: obligation_gift's on_seal favour rose from +6 to +14 at v0.27.0 T3 (spec §10.4).
+    assert garden.meters["favor"] == 29
 
 
 def test_terms_offer_the_renegotiations_before_the_seal(garden: GameState) -> None:
@@ -459,8 +460,10 @@ def test_renegotiating_into_no_contract_is_a_real_outcome(garden: GameState) -> 
     assert result["ok"] is False
     assert result["outcome"] == threads.OUTCOME_NONE
     assert garden.threads == []
-    assert garden.meters["autonomy"] == 76
-    assert garden.meters["favor"] == 7
+    # 70 + 8, favour untouched: refuse's on_seal became autonomy +8 at v0.27.0 T3 (was +6 and
+    # favour -8; spec §10.4: refuse_cleanly's band already prices the favour).
+    assert garden.meters["autonomy"] == 78
+    assert garden.meters.get("favor", 15) == 15
 
 
 def test_renegotiation_can_be_gated_and_is_refused_not_granted(
@@ -671,6 +674,8 @@ def test_threads_mirror_into_the_ledger_as_promises(garden: GameState) -> None:
     assert len(ledger.open_promises()) == 1
     assert "sophia" in ledger.relations
 
+    # The gift's debt is settled only as the named service (`discharge_requires`, v0.27.0 T4).
+    garden.flags.update({"service_named_owed": True, "deck_played_day_04_ashen": True})
     threads.discharge(garden, threads.active(garden)[0]["id"], ledger=ledger)
     assert ledger.promises[0].status == "kept"
 
@@ -873,6 +878,13 @@ def test_the_ending_predicate_lets_a_scene_read_the_finale_state(
 # ---------------------------------------------------------------------------
 
 
+def _into_the_labyrinth(state: GameState) -> None:
+    """v0.27.0 T5: `thorn_labyrinth` is dealt by its `when:` (day 5's middle), so a test that draws it
+    directly sets the two flags that `when:` reads, through the one writer (a stated bridge)."""
+    for flag in ("deck_played_day_05_labyrinth", "labyrinth_threshold_crossed"):
+        effects.apply_effect(state, {"type": "flag", "flag": flag, "value": True})
+
+
 def test_the_required_spine_is_always_dealt_and_costs_no_draw_slot(
     garden: GameState,
 ) -> None:
@@ -882,6 +894,7 @@ def test_the_required_spine_is_always_dealt_and_costs_no_draw_slot(
     Required cards come first in authored order, which is the ordering an author
     writing L0 / L3 / L5 down the page expects.
     """
+    _into_the_labyrinth(garden)
     hand = deck_module.draw(garden, "thorn_labyrinth")
     ids = [c.id for c in hand.cards]
 
@@ -891,6 +904,7 @@ def test_the_required_spine_is_always_dealt_and_costs_no_draw_slot(
 
 def test_a_card_is_gated_by_the_shared_predicate_grammar(garden: GameState) -> None:
     """The Winter Mouth needs a passport, deep winter, or being properly lost."""
+    _into_the_labyrinth(garden)
     hand = deck_module.draw(garden, "thorn_labyrinth", count=0, mark_drawn=False)
     assert hand.rejected["CC_winter_mouth"] == "conditions not met"
 
@@ -912,6 +926,7 @@ def test_the_same_seed_lays_out_the_same_labyrinth(garden: GameState) -> None:
 
 
 def test_a_once_card_is_not_dealt_twice_on_one_save(garden: GameState) -> None:
+    _into_the_labyrinth(garden)
     hand = deck_module.draw(garden, "thorn_labyrinth", count=8)
     assert "CA_gallery_of_almost_lovers" in [c.id for c in hand.cards]
 
@@ -1288,6 +1303,7 @@ def test_a_discharged_thread_leaves_the_payload(garden: GameState) -> None:
     """The scroll is the LIVE hand, not a history of everything ever signed."""
     threads.accept_gift(garden, "living_silk", from_id="sophia")
     thread_id = garden.to_client_dict()["threads"][0]["id"]
+    garden.flags.update({"service_named_owed": True, "deck_played_day_04_ashen": True})
     threads.discharge(garden, thread_id, why="paid")
     assert garden.to_client_dict()["threads"] == []
 
@@ -1316,13 +1332,10 @@ def test_the_declared_row_contract_matches_what_is_actually_sent(
         assert set(row) <= set(endings.CLIENT_ROW_KEYS), f"undeclared key in {row['id']}"
         sent |= set(row)
 
-    # `tease` is the one key no shipped story declares, so it cannot be proved
-    # through content. It is proved through the flattener instead, which is the
-    # honest way to hold a contract nothing exercises yet -- and it is listed
-    # in docs/STATE.md's NOT WIRED table for the same reason.
-    assert set(endings.CLIENT_ROW_KEYS) - sent == {"tease"}
-    flattened = endings.declared()
-    assert "tease" in flattened[next(iter(flattened))]
+    # Every listed key is reached from content: since v0.27.0 T6 every Garden
+    # variant declares a `tease`, so `tease` is proved here too (it was the one
+    # key no shipped story declared, held through the flattener alone).
+    assert set(endings.CLIENT_ROW_KEYS) - sent == set()
 
 
 def test_the_fail_forward_is_never_drawn_as_out_of_reach(garden: GameState) -> None:

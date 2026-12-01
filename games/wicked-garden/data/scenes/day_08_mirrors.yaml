@@ -8,13 +8,12 @@
 # is shown that cannot complete tomorrow. That is not a thing this file
 # implements -- it is a thing this file must not work around.
 #
-# SO THE MIRROR CARD DOES NOT COMPUTE ANYTHING. It calls the engine.
-# `endings.recompute(state)` produces the eligible list and the scores and
-# COMMITS them to `ending_eligible` / `ending_scores`, which Day 9 reads.
-# `endings.set_intent(state, id)` refuses an ineligible id and honours the
-# `closes:` list. Neither can be expressed as a beat effect -- `track` is
-# deliberately outside `spec.ALLOWED_EFFECT_TYPES` -- so these are TOOL CALLS
-# the runtime makes when the beat resolves, and the beats below say so.
+# SO THE MIRROR CARD DOES NOT COMPUTE ANYTHING. The engine does: the mirror
+# overlay shows `endings.to_client` (every ending's tier, tease and lock reason),
+# and its `swear` verb (v0.27.0 E4) runs `ending_intent`, which refuses an
+# ineligible id and honours the `closes:` list. `D8_03` opens that verb by
+# writing `mirror_shown` (endings.yaml `swear_when`) on every way through it.
+# Nothing here locks: the doors at the grounds do, after the last day.
 #
 # SWEARING IS POWERFUL AND LOOKING IS VALID. A player who inspects every card
 # and swears nothing walks into Day 9 with more freedom, not less. Nothing here
@@ -26,15 +25,19 @@ id: day_08_mirrors
 
 draw: 2
 
-# WHEN THIS DAY IS DEALT. The scene director (engine/content/director.py)
-# deals the first deck whose `when` passes and that has not been dealt yet,
-# so this line is what makes the day decks reachable by PLAYING rather than
-# only by scripts/simulate_decks.py. Without it nothing ever dealt them, and
-# this game's only `ending_lock` sits on a card in day_09_finale.
-#
-# `min_day` is the existing quest predicate -- scheduling a deck costs no
-# new grammar.
-when: { min_day: 8 }
+# WHEN THIS DAY IS DEALT. A chapter follows the chapter before it, not the
+# clock (v0.27.0): this one waits for `deck_played_day_07_reckoning`, which the
+# scene director (engine/content/director.py) writes when it deals that day.
+# A dealt hand owns every turn until it finishes, so this deals only once
+# day_07_reckoning is done -- after its night and the morning that follows it, where
+# that chapter ends with one.
+when: { flag: deck_played_day_07_reckoning }
+
+# THE NIGHT (v0.27.0 E1, spec §6.1). When this hand finishes on its own -- no
+# death, no ending played -- the director moves the clock to 08:00 the next
+# day through `clock.advance_time`, and the turn that carried the night deals
+# nothing more: the morning is the player's own turn before the next chapter.
+on_finish: { advance_to_hour: 8 }
 
 cards:
 
@@ -121,13 +124,12 @@ cards:
     required: true
     tags: [menu, setpiece, gm]
     title: "The Mirror of Endings"
-    # RUNTIME: call `endings.recompute(state)` before narrating this card. It
-    # writes `ending_eligible` and `ending_scores`, which Day 9 takes as its
-    # prerequisite. Nothing here computes eligibility by hand.
+    # The petal cards are the mirror overlay's (`endings.to_client`, recomputed on
+    # every payload). Nothing here computes eligibility by hand.
     text: >-
       INTENT: the eligible endings shown as clear petal cards, the ineligible
       ones as silhouettes with the lock reasons `endings.yaml` authored. This is
-      a PREVIEW, not a commitment; Day 9 commits.
+      a PREVIEW, not a commitment; the doors at the grounds commit, after the last day.
       CONSTRAINT: Sophia may appear at the pool edge if favour is high or the
       compass is the dual path -- *if you pick the door, look at me while you do
       it.* Ashen appears on the winter road -- *if you pick the rose, remember
@@ -143,14 +145,21 @@ cards:
             effects:
               - { type: value, name: knowledge, delta: 5 }
               - { type: value, name: autonomy, delta: 3 }
+              # `mirror_shown` opens the mirror overlay's `swear` (endings.yaml
+              # `swear_when`, v0.27.0). Every way through this card writes it --
+              # each beat's pass, and the gated beat's fail -- because whichever the
+              # player takes, the water has been looked into.
+              - { type: flag, flag: mirror_shown }
 
       - id: swear_the_reflection
-        # RUNTIME: call `endings.set_intent(state, <id>)`. It refuses anything
-        # not in the eligible set and applies the ending's `closes:` list as
-        # `ending_closed_*` flags. The buff toward the sworn path is the
-        # equality seed and the knowledge below.
+        # THE OATH ITSELF is the mirror overlay's `swear` (v0.27.0 E4): it runs
+        # `ending_intent` through `apply_effect`, which refuses anything not in the
+        # eligible set and writes the ending's `closes:` list as `ending_closed_*`
+        # flags (E1a's shut E3a-E3c's doors, endings.yaml). This beat is the
+        # player's resolve to swear; `mirror_shown` opens the verb.
         text: >-
-          The cost of swearing is that some reflections go dark and stay dark.
+          Make up your mind to swear, here at the water. The oath is spoken to the
+          mirror, and its cost is that some reflections go dark and stay dark.
         gate:
           when: { ending: { eligible: E4e } }
           on_pass:
@@ -158,6 +167,7 @@ cards:
               - { type: flag, flag: ending_sworn }
               - { type: value, name: knowledge, delta: 4 }
               - { type: value, name: autonomy, delta: 2 }
+              - { type: flag, flag: mirror_shown }
 
       - id: she_is_at_the_edge_of_the_pool
         text: >-
@@ -172,6 +182,12 @@ cards:
             effects:
               - { type: value, name: favor, delta: 4 }
               - { type: value, name: sophia_break, delta: 1 }
+              - { type: flag, flag: mirror_shown }
+          # A gate whose `when:` is false runs its `on_fail` (engine/content/deck.py):
+          # she is not at the pool, and the water has still been looked into.
+          on_fail:
+            effects:
+              - { type: flag, flag: mirror_shown }
 
   - id: D8_04_false_self
     required: true
@@ -199,16 +215,17 @@ cards:
               - { type: value, name: desire, delta: 6 }
 
       - id: shatter_it_with_the_knife
-        # RUNTIME: this beat moves two values and cuts nothing. NOT WIRED
-        # (docs/GOVERNANCE.md): the seeded cut it was written for,
-        # `threads.cut_arbitrary(state, using="mirror_glass_knife")` in
-        # engine/game/threads.py, which would free the Vale's service or break
-        # her gift with equal probability. It has no production caller, nor
-        # does `threads.cut`, so threads.yaml's `cutters` block only filters
-        # what a thread's `can_cut_with` may list; no thread is ever cut.
+        # RUNTIME: this beat moves two values and cuts NO thread, by ruling
+        # (v0.27.0, spec §5.3): this is the false self's scene, not a
+        # contract's. The knife cuts a contract only from the contracts
+        # overlay (v0.27.0 T4); `threads.cut_arbitrary`, the seeded cut this
+        # beat was first written for, keeps no production caller. Its text
+        # says so (T3 fix round 1): it promises no cut, and the knife is kept.
         text: >-
-          The mirror-glass knife cuts a bargain when it cuts the glass, and the
-          player does not choose which one.
+          The mirror-glass knife goes into the glass and the better version of
+          you goes out of it, in pieces. It cuts a reflection, not a promise:
+          every bargain you carry is still yours, and the knife is still in
+          your hand.
         gate:
           when: { has_item: mirror_glass_knife }
           on_pass:
@@ -361,8 +378,10 @@ cards:
       asking the price.
       CONSTRAINT: fires only where the break actually happened --
       `sophia_mask_slipped`, which clocks.yaml sets when the clock reaches its
-      ceiling; on every other run this card deals and stays silent, like the
-      Deep's mouth above it. Menace, not heat: nothing is taken tonight, and
+      ceiling, or the clock itself at its ceiling, read here as well because a
+      clock's beat fires only at a walk or a night, never inside this hand; on
+      every other run this card deals and stays silent, like the Deep's mouth
+      above it. Menace, not heat: nothing is taken tonight, and
       that is the frightening part. Nothing she says may be false.
       MENU -- resolve exactly one beat.
     beats:
@@ -371,7 +390,10 @@ cards:
           Look at what she is until she puts the shape back on. Knowledge no
           court tutor would sell, at the price of having seen it.
         gate:
-          when: { flag: sophia_mask_slipped }
+          when:
+            any:
+              - { flag: sophia_mask_slipped }
+              - { clock: { name: sophia_break, full: true } }
           on_pass:
             effects:
               - { type: value, name: knowledge, delta: 6 }
@@ -383,7 +405,10 @@ cards:
           of court theatre never produced, and she will keep it longer than any
           vow sworn at the pools.
         gate:
-          when: { flag: sophia_mask_slipped }
+          when:
+            any:
+              - { flag: sophia_mask_slipped }
+              - { clock: { name: sophia_break, full: true } }
           on_pass:
             effects:
               - { type: value, name: favor, delta: 8 }
@@ -398,7 +423,9 @@ cards:
         gate:
           when:
             all:
-              - { flag: sophia_mask_slipped }
+              - any:
+                  - { flag: sophia_mask_slipped }
+                  - { clock: { name: sophia_break, full: true } }
               - { value: { name: knowledge, min: 40 } }
           on_pass:
             effects:
@@ -423,8 +450,10 @@ cards:
       should have stayed shut. Cold keeps its invoices.
       CONSTRAINT: fires only where the collection is actually due --
       `ashen_collection_due`, which clocks.yaml sets when the pressure fills
-      over an active Vale thread; on every other run this card deals and stays
-      silent, like the Deep's mouth and the mask above it. He is never rescue
+      over an active Vale thread, or that full clock over that live thread,
+      read here as well because a clock's beat fires only at a walk or a
+      night, never inside this hand; on every other run this card deals and
+      stays silent, like the Deep's mouth and the mask above it. He is never rescue
       and never cruelty for its own sake: this is a creditor, collecting.
       MENU -- resolve exactly the beat the player chose.
     # RUNTIME (an author's note, moved out of the text in v0.17.0: the
@@ -440,7 +469,12 @@ cards:
           fingerprints -- winter's errands are all shaped like small
           betrayals of somebody.
         gate:
-          when: { flag: ashen_collection_due }
+          when:
+            any:
+              - { flag: ashen_collection_due }
+              - all:
+                  - { clock: { name: ashen_pressure, full: true } }
+                  - { thread: { source: ashen_vale, status: active } }
           on_pass:
             effects:
               - { type: value, name: knowledge, delta: 5 }
@@ -453,7 +487,12 @@ cards:
           broken invoice is entered in a ledger that does not forgive, and the
           frost starts filling again before the sentence is finished.
         gate:
-          when: { flag: ashen_collection_due }
+          when:
+            any:
+              - { flag: ashen_collection_due }
+              - all:
+                  - { clock: { name: ashen_pressure, full: true } }
+                  - { thread: { source: ashen_vale, status: active } }
           on_pass:
             effects:
               - { type: value, name: autonomy, delta: 6 }
@@ -574,10 +613,9 @@ cards:
               - { type: value, name: time_debt_mortal_days, delta: 10, why: "day 8 toll" }
 
       - id: the_gallery_opens
-        # RUNTIME: `endings.recompute(state)` once more, after the day's writes.
-        # Day 9 takes `ending_eligible` as its prerequisite and recomputes if
-        # missing, but arriving with a stale list is how a finale offers a card
-        # the morning invalidated.
+        # No list is carried forward to go stale: eligibility is computed on every
+        # payload (`endings.to_client`) and read afresh by each door's beat-level
+        # `when:` at the moment the player stands at its ground.
         gate:
           on_pass:
             effects:

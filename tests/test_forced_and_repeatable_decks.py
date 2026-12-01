@@ -29,6 +29,12 @@ WHAT THESE TESTS HOLD.
   while the thief is in the Snuffs is neither dealt nor retired, deals once
   they reach Gallows Green, and an arrest on fair day deals the interrogation
   meanwhile. If the event lapses first, the fair is never dealt.
+- A forced CARD keeps its chapter (v0.27.0 E2): it waits for its deck's own
+  ``when:`` and never deals into a played deck; it keeps its authored place
+  in the hand; a deal retires every card in it a clock beat names (listed in
+  ``state.scene["retired"]``, never the forced card itself, which
+  ``state.scene["forced_card"]`` names); the guard retires a promise left
+  behind a played one-shot deck; ``abandon`` clears exactly those flags.
 - The shipped deck stories deal byte-identically: a fixed director walk of
   the-long-con, wicked-garden and dev-story, recorded at b59a3ea (before this
   change), replays to the same hands and the same played flags.
@@ -523,12 +529,29 @@ SHIPPED_WALKS = [
     (
         "wicked-garden",
         {},
-        # day_09_finale twice: its forced card comes due after the scheduled
-        # deal. Pre-existing, one-shot per id, and recorded as it was.
         ["day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat",
-         "day_04_ashen", "day_05_labyrinth", "day_06_roots", "day_07_reckoning",
-         "day_08_mirrors", "day_09_finale", "day_09_finale"],
-        "980349ba972d5c8fb4cf3f85fe75f13b731c45f61082cb6cb4dc9ba965d25b46",
+         "day_04_ashen", "day_05_labyrinth", "thorn_labyrinth", "day_05_heart",
+         "day_06_roots", "day_07_reckoning", "day_08_mirrors", "day_09_finale",
+         "the_garden_keeps_you"],
+        # RE-RECORDED at v0.27.0 T1, and why: the chapters follow played flags
+        # and end with a night (`on_finish`), so the walk's 8-hour steps no
+        # longer decide when each is dealt. The deck sequence is unchanged; the
+        # rest of the record (each deal's day, its hand) is the night's.
+        # RE-RECORDED at v0.27.0 T2, and why: a clock's card is retired by its
+        # chapter's deal and waits for its deck, so `day_09_finale` is dealt
+        # once. (Until T2 it was dealt twice: F5b's forced card came due after
+        # the scheduled deal and was re-dealt as a one-card hand.) Day 8's and
+        # day 9's deals now write `scene_played_` for the four clock cards.
+        # RE-RECORDED at v0.27.0 T3: three discharge cards open days 1, 3 and 4
+        # (`D1_00_dawn_keeps_its_word`, `D3_00_three_nights_kept`,
+        # `D4_00_the_service_rendered`). The deck sequence is unchanged.
+        # RE-RECORDED at v0.27.0 T5: day 5 splits around the labyrinth; the slots are events.
+        # The interior (`thorn_labyrinth`) and the day's second half (`day_05_heart`) are now
+        # dealt between `day_05_labyrinth` and `day_06_roots`, each on its predecessor's flag.
+        # RE-RECORDED at v0.27.0 T6: the finale ends at the threshold and no longer locks; F4
+        # and F6 are gone. The walk never leaves the Garden's entry, so no ground's door is
+        # dealt, and the backstop `the_garden_keeps_you` is dealt on day 12 and locks E4e.
+        "38431bb38ef58676816121c6859acb1149bb499c8f2978bb068316e920578369",
     ),
     (
         "the-long-con",
@@ -600,7 +623,16 @@ SHIPPED_REPEATABLE = {("hue-and-cry", "interrogation"), ("hue-and-cry", "lantern
                       ("clockwork-dark", "the_bakehouse"), ("clockwork-dark", "nessas_drawings"),
                       ("clockwork-dark", "the_naming"), ("clockwork-dark", "the_village_meeting"),
                       ("clockwork-dark", "the_levy_table"), ("clockwork-dark", "the_ninth_pin"),
-                      ("clockwork-dark", "the_inward_road")}
+                      ("clockwork-dark", "the_inward_road"),
+                      # v0.27.0 T6: the Garden's first three grounds' doors (§4.2; the backstop is not).
+                      ("wicked-garden", "the_gate_at_dawn"), ("wicked-garden", "the_throne"),
+                      ("wicked-garden", "the_soft_hours"),
+                      # v0.27.0 T7: the other five grounds' doors (§4.2) and the four court visits (§5.5).
+                      ("wicked-garden", "the_deep"), ("wicked-garden", "the_spindle"),
+                      ("wicked-garden", "the_pools"), ("wicked-garden", "the_glade"),
+                      ("wicked-garden", "the_ledger"), ("wicked-garden", "the_night_market"),
+                      ("wicked-garden", "the_aviary"), ("wicked-garden", "lior_at_the_water"),
+                      ("wicked-garden", "the_gate_watch")}
 
 
 def test_only_the_shipped_repeatable_decks_opt_in() -> None:
@@ -727,11 +759,13 @@ def _clear_story() -> None:
 
 
 def test_a_card_forced_repeatable_deck_is_dealt_once_per_event(tmp_path: Path) -> None:
-    """The reviewer's probe: a repeatable deck whose `when:` never holds, with
-    one of its CARDS forced by an event. The forced-card path ignores the
-    deck's `when:`, so the card deals; the event is its trigger, and while
-    the event stands the deck stays spent -- one deal, not one a turn."""
-    deck = _deck("brawl", when={"flag": "never_set"}, repeatable=True)
+    """The reviewer's probe, under v0.27.0 E2's rule: a repeatable deck with
+    one of its CARDS forced by an event. A forced card waits for its deck's
+    own `when:` (it ignored it before v0.27.0), so nothing deals while the
+    `when:` is false; once it holds the card deals in its deck's hand, forced,
+    and while the event stands the deck stays spent -- one deal, not one a
+    turn, though the `when:` keeps holding."""
+    deck = _deck("brawl", when={"flag": "crowd_gathered"}, repeatable=True)
     events = {"events": {"market_day": {"on_day": 2, "duration_days": 1,
                                         "forces_scene": "brawl_card"}}}
     _one_story(tmp_path, {"brawl": deck}, events)
@@ -739,7 +773,13 @@ def test_a_card_forced_repeatable_deck_is_dealt_once_per_event(tmp_path: Path) -
         state = _world([])
         _to_day(state, 2)
         dealt = []
-        for _ in range(5):
+        for _ in range(2):
+            dealt += _turn(state)
+            clock_module.advance_time(state, 1)
+        assert dealt == [], dealt
+        apply_effect(state, {"type": "flag", "flag": "crowd_gathered", "value": True})
+        assert director.due(state) == ("brawl", "brawl_card", "forced")
+        for _ in range(4):
             dealt += _turn(state)
             clock_module.advance_time(state, 1)
         assert dealt == ["brawl"], dealt
@@ -782,3 +822,220 @@ def test_a_clock_forced_repeatable_deck_never_re_arms(tmp_path: Path) -> None:
         assert dealt == ["omen"], dealt
     finally:
         _clear_story()
+
+
+# -- a forced card keeps its chapter (v0.27.0 E2, spec §6.2) ---------------------------------------
+#
+# The Garden's four clock beats name CARDS of day 8 and day 9. A card a clock may force is retired
+# by its chapter's deal (filled or not), a forced card waits for its deck's own `when:` and never
+# deals into a played deck, the guard retires a promise a v0.26.0 save left pending behind a played
+# chapter, and `abandon` clears exactly what the deal wrote.
+
+
+def _garden_state() -> Any:
+    from engine.game.procgen import new_game_state
+    from engine.games import registry
+
+    registry.activate("wicked-garden")
+    return new_game_state(seed=7, location_id=registry.get("wicked-garden").entry_location)
+
+
+def _play_flags_through(state: Any, last: str) -> None:
+    """Mark the chapters before ``last`` played, through the one writer (a test bridge, stated)."""
+    from engine.game.effects import apply_effect
+
+    order = ["day_00_prologue", "day_01_guest", "day_02_laws", "day_03_heat", "day_04_ashen",
+             "day_05_labyrinth", "day_06_roots", "day_07_reckoning", "day_08_mirrors",
+             "day_09_finale"]
+    for deck_id in order[: order.index(last)]:
+        apply_effect(state, {"type": "flag", "flag": f"deck_played_{deck_id}", "value": True})
+
+
+def test_a_clock_card_filled_early_waits_for_its_chapter_and_is_dealt_in_order() -> None:
+    from engine.content import director
+    from engine.game import clocks
+    from engine.game.clock import advance_time
+    from engine.game.effects import apply_effect
+    from engine.games import registry
+
+    try:
+        state = _garden_state()
+        _play_flags_through(state, "day_05_labyrinth")
+        apply_effect(state, {"type": "value", "name": "sophia_break", "set": 5, "why": "test"})
+        advance_time(state, 1)
+        assert "D8_06b_sophia_unmasked" in clocks.forced_scenes(state)
+        receipts = director.ensure_scene(state)
+        assert not receipts or receipts[0]["args"]["deck_id"] != "day_08_mirrors", receipts
+        director.end(state)
+        _play_flags_through(state, "day_08_mirrors")
+        receipts = director.ensure_scene(state)
+        assert receipts[0]["args"]["deck_id"] == "day_08_mirrors"
+        assert state.scene["card_ids"][0] == "D8_01_summons"          # authored order (I8)
+        assert "D8_06b_sophia_unmasked" in state.scene["card_ids"]
+        assert "D8_06b_sophia_unmasked" not in clocks.forced_scenes(state)
+        # The forced card's promise is kept by begin's `source == "forced"` branch, never listed in
+        # `retired`; the other two clock cards are retired by the deal (plan review I5).
+        assert state.scene["source"] == "forced"
+        assert state.scene["forced_card"] == "D8_06b_sophia_unmasked"
+        assert {"D8_06_briar_threshold", "D8_06c_ashen_collects"} <= set(state.scene["retired"])
+        assert "D8_06b_sophia_unmasked" not in state.scene["retired"]
+    finally:
+        registry.deactivate()
+
+
+def test_a_clock_that_fills_after_its_chapter_forces_nothing() -> None:
+    from engine.content import director
+    from engine.game import clocks
+    from engine.game.clock import advance_time
+    from engine.game.effects import apply_effect
+    from engine.games import registry
+
+    try:
+        state = _garden_state()
+        _play_flags_through(state, "day_08_mirrors")
+        director.ensure_scene(state)          # day 8 dealt: its three clock cards retired
+        director.end(state)
+        apply_effect(state, {"type": "value", "name": "sophia_break", "set": 5, "why": "test"})
+        advance_time(state, 1)
+        assert clocks.forced_scenes(state) == []
+    finally:
+        registry.deactivate()
+
+
+def test_a_lost_day_eight_is_not_dealt_its_card_alone_again(caplog) -> None:
+    from engine.content import director
+    from engine.game import clocks
+    from engine.game.clock import advance_time
+    from engine.game.effects import apply_effect
+    from engine.games import registry
+
+    director._WARNED_FORCED = None     # warn-once state outlives a test in a worker (plan review Minor 5)
+    try:
+        state = _garden_state()
+        apply_effect(state, {"type": "flag", "flag": "deck_played_day_08_mirrors", "value": True})
+        apply_effect(state, {"type": "value", "name": "sophia_break", "set": 5, "why": "test"})
+        advance_time(state, 1)
+        receipts = director.ensure_scene(state)
+        assert all(r["args"]["deck_id"] != "day_08_mirrors" for r in receipts)
+        assert "D8_06b_sophia_unmasked" not in clocks.forced_scenes(state)
+        assert "retired" in caplog.text
+    finally:
+        registry.deactivate()
+
+
+def test_abandon_clears_the_promises_the_deal_retired() -> None:
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _garden_state()
+        _play_flags_through(state, "day_08_mirrors")
+        director.ensure_scene(state)
+        retired = list(state.scene["retired"])
+        assert director.abandon(state) == "unspent"
+        assert not any(state.flags.get(f"scene_played_{c}") for c in retired)
+    finally:
+        registry.deactivate()
+
+
+def test_abandon_on_a_forced_deal_clears_the_forced_card_not_the_first_card() -> None:
+    """Authored order puts D8_01 first, so `card_ids[0]` is not the forced card (plan review Minor 4)."""
+    from engine.content import director
+    from engine.game import clocks
+    from engine.game.clock import advance_time
+    from engine.game.effects import apply_effect
+    from engine.games import registry
+
+    try:
+        state = _garden_state()
+        _play_flags_through(state, "day_08_mirrors")
+        apply_effect(state, {"type": "value", "name": "sophia_break", "set": 5, "why": "test"})
+        advance_time(state, 1)
+        director.ensure_scene(state)
+        assert state.scene["source"] == "forced" and state.scene["card_ids"][0] == "D8_01_summons"
+        retired = list(state.scene["retired"])
+        assert director.abandon(state) == "unspent"
+        assert not state.flags.get("scene_played_D8_06b_sophia_unmasked")
+        assert "D8_06b_sophia_unmasked" in clocks.forced_scenes(state)      # the promise is pending again
+        assert not any(state.flags.get(f"scene_played_{c}") for c in retired)
+    finally:
+        registry.deactivate()
+
+
+def test_the_setpieces_read_their_clocks_in_the_hand() -> None:
+    from engine.content import director
+    from engine.game.effects import apply_effect
+    from engine.games import registry
+
+    try:
+        state = _garden_state()
+        _play_flags_through(state, "day_08_mirrors")
+        director.ensure_scene(state)
+        apply_effect(state, {"type": "value", "name": "sophia_break", "set": 5, "why": "test"})
+        while director.current_card(state).id != "D8_06b_sophia_unmasked":
+            director.resolve(state, chosen=director.options(state)[0]["id"])
+        receipt = director.resolve(state, chosen="hold_still_and_witness")
+        assert receipt["beats"][0]["passed"] is True, receipt
+    finally:
+        registry.deactivate()
+
+
+def _hand_at(last: str, card_id: str, *, deck_id: str) -> Any:
+    """A Garden run with the chapters before ``last`` played, its hand dealt and answered (first
+    offered beat) up to ``card_id``, which is current."""
+    from engine.content import director
+
+    state = _garden_state()
+    _play_flags_through(state, last)
+    director.ensure_scene(state)
+    assert state.scene["deck_id"] == deck_id, state.scene
+    for _ in range(64):
+        card = director.current_card(state)
+        assert card is not None, f"{card_id} never came up"
+        if card.id == card_id:
+            return state
+        director.resolve(state, chosen=director.options(state)[0]["id"])
+    raise AssertionError(f"{card_id} never came up")
+
+
+def _player_flags_cleared(state: Any, *flags: str) -> None:
+    for flag in flags:
+        assert not state.flags.get(flag), flag
+
+
+@pytest.mark.parametrize("thread_live,passes", [(False, False), (True, True)])
+def test_winter_collects_in_the_hand_only_over_a_live_debt(thread_live: bool, passes: bool) -> None:
+    """D8_06c reads the full clock AND an active Vale thread (v0.27.0 T2 fix round 1, review M3): a
+    full `ashen_pressure` with no debt stays silent; over a sealed `ashen_service_owed` it speaks."""
+    from engine.content import director
+    from engine.game import threads
+    from engine.games import registry
+
+    try:
+        state = _hand_at("day_08_mirrors", "D8_06c_ashen_collects", deck_id="day_08_mirrors")
+        _player_flags_cleared(state, "ashen_collection_due")
+        apply_effect(state, {"type": "value", "name": "ashen_pressure", "set": 5, "why": "test"})
+        if thread_live:
+            threads.seal(state, threads.offer(state, "ashen_service_owed", source="ashen_vale"))
+        receipt = director.resolve(state, chosen="carry_winters_errand")
+        assert receipt["beats"][0]["passed"] is passes, receipt
+    finally:
+        registry.deactivate()
+
+
+@pytest.mark.parametrize("debt,passes", [(99, False), (100, True)])
+def test_the_empty_rooms_read_the_debt_in_the_hand(debt: int, passes: bool) -> None:
+    """F5b reads the debt at one hundred as well as `mortal_life_unrecoverable` (v0.27.0 T2 fix
+    round 1, review M3): the toll one card before charges the debt, not the clock."""
+    from engine.content import director
+    from engine.games import registry
+
+    try:
+        state = _hand_at("day_09_finale", "F5b_the_empty_rooms", deck_id="day_09_finale")
+        _player_flags_cleared(state, "mortal_life_unrecoverable")
+        apply_effect(state, {"type": "value", "name": "time_debt_mortal_days", "set": debt,
+                             "why": "test"})
+        receipt = director.resolve(state, chosen="resolve")     # a sequence card: one "go on"
+        assert receipt["beats"][0]["passed"] is passes, receipt
+    finally:
+        registry.deactivate()

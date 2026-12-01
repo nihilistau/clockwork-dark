@@ -1,0 +1,120 @@
+# The Throne -- the doors that belong to the Heart Grove (v0.27.0, spec §4.2).
+# ==========================================================================
+# Peerage, the public seal and usurpation are court acts, and the court keeps
+# them at the Seat. One card, its beats the endings that live here:
+#   E2a coronation   E2b wanderers   E2c bittersweet   E3b display
+#   E5a rule_beside_her   E5b rule_alone
+#   E4e let_it_have_you (only while none of the six is open)   not_yet
+# Sophia is an agent, not a scheduled person, so no beat reads her presence:
+# her terms reach these doors through the flags their gates read. Each ending's
+# beat is offered only while that ending is eligible (`{ending: {eligible:
+# <id>}}`), and locks it BY NAME with its module on the same beat. Where two
+# are open at once (E2a beside E2b, say) the player chooses; nothing is decided
+# by a score. REPEATABLE, draw 0, priority 1: dealt on arrival once the finale
+# has been played, and "Not yet" is never the last chance (`director.rearm`).
+#
+# Version: v0.1.0 [2026-11-30]
+
+id: the_throne
+draw: 0
+priority: 1
+repeatable: true
+
+when:
+  all:
+    - { flag: deck_played_day_09_finale }
+    - { at_location: heart_grove }
+
+cards:
+  - id: T1_the_seat
+    required: true
+    tags: [menu, setpiece, gm]
+    title: "The Seat, and Who Sits in It"
+    text: >-
+      INTENT: the Heart Grove with the court assembled whether or not anyone
+      summoned it, and the Seat at the centre of the roses. What is decided here
+      is decided in public, and the court will remember the grammar of it.
+      CONSTRAINT: offer only what is open to this player now. Whatever is
+      chosen here is irreversible, and the court does not pretend otherwise.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: coronation
+        label: "Take the second crown"
+        when: { ending: { eligible: E2a } }
+        text: "Two crowns on one throne, and an oath in which nothing is given and everything is exchanged."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E2a }
+              - { type: ending_module }
+
+      - id: wanderers
+        label: "Leave the Seat together"
+        when: { ending: { eligible: E2b } }
+        text: "The peer oath, and then the empty Seat behind the two of you, in that order."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E2b }
+              - { type: ending_module }
+
+      - id: bittersweet
+        label: "Stand level, and let it show"
+        when: { ending: { eligible: E2c } }
+        text: "Level with her at last, in front of everyone, and what it costs her is plain on the floor of the court."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E2c }
+              - { type: ending_module }
+
+      - id: display
+        label: "Say the word in front of them all"
+        when: { ending: { eligible: E3b } }
+        text: "The ritual word, at volume, with the court as witness rather than audience."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E3b }
+              - { type: ending_module }
+
+      - id: rule_beside_her
+        label: "Take the Seat, and spare her"
+        when: { ending: { eligible: E5a } }
+        text: "The Seat taken, and the one who held it let to stay beside it, humbled and still speaking."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E5a }
+              - { type: ending_module }
+
+      - id: rule_alone
+        label: "Take the Seat, alone"
+        when: { ending: { eligible: E5b } }
+        text: "The naming, complete enough to hold, and one figure on the throne with the court at a distance."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E5b }
+              - { type: ending_module }
+
+      - id: let_it_have_you
+        label: "Stop resisting"
+        when:
+          none:
+            - { ending: { eligible: E2a } }
+            - { ending: { eligible: E2b } }
+            - { ending: { eligible: E2c } }
+            - { ending: { eligible: E3b } }
+            - { ending: { eligible: E5a } }
+            - { ending: { eligible: E5b } }
+        text: "Nothing at the Seat is open to you, and the roses around it notice that before you do."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: E4e }
+              - { type: ending_module }
+
+      - id: not_yet
+        label: "Not yet"
+        text: "You stand before the Seat and do not choose, and the court lets you, for now."

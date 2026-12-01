@@ -25,6 +25,10 @@ does with her hands and her weight and her attention; never put words in her.
   unpaid at dawn. The Garden keeps accounts whether or not anyone says so.
 - Iron is rude. Salt is rude. Both work.
 - Every soul here is an adult and has been for a very long time.
+- Every ending is reached at its ground: the Gate of Briars, the Heart Grove,
+  the Guest House of Soft Hours, Mother Briar's Deep, the Winter Spindle, the
+  Mirror Pools, the Feasting Glade and the Night Market.
+- A day ends with a night, and the toll is charged before morning.
 
 ## CHOICES
 

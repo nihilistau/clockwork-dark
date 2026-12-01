@@ -755,8 +755,8 @@ export default function App({ story }) {
           // an overlay's act buttons are turns too, and `send` would drop a
           // press made offline without a word.
           busy={!controlsLive(state)}
-          // A string is typed text (NEON CITY's paper, the Garden's contracts:
-          // theirs are the v0.28.0 and v0.27.0 overhauls'); an `{action,
+          // A string is typed text (NEON CITY's paper: the v0.28.0 overhaul's
+          // to change); an `{action,
           // target}` is an intent the server checks (v0.25.0 §7.4).
           onAct={(act) =>
             routeOverlayAct(act, {

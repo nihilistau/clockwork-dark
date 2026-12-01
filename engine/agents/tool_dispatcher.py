@@ -156,7 +156,10 @@ def execute_intent(
         return []
 
     if overlay:
-        if intents_module.scene_owns_turn(engine.state):
+        exempt = parsed["action"] in intents_module.OVERLAY_DURING_CARD and intents_module.card_alone_owns_turn(
+            engine.state
+        )
+        if intents_module.scene_owns_turn(engine.state) and not exempt:
             # What is in front of the player comes first (spec §7.1): refused in
             # the engine's words, as the turn's receipt, and the scene untouched.
             return [intents_module.refusal(parsed, intents_module.OVERLAY_SCENE_REFUSAL)]

@@ -28,15 +28,19 @@ id: day_07_reckoning
 
 draw: 2
 
-# WHEN THIS DAY IS DEALT. The scene director (engine/content/director.py)
-# deals the first deck whose `when` passes and that has not been dealt yet,
-# so this line is what makes the day decks reachable by PLAYING rather than
-# only by scripts/simulate_decks.py. Without it nothing ever dealt them, and
-# this game's only `ending_lock` sits on a card in day_09_finale.
-#
-# `min_day` is the existing quest predicate -- scheduling a deck costs no
-# new grammar.
-when: { min_day: 7 }
+# WHEN THIS DAY IS DEALT. A chapter follows the chapter before it, not the
+# clock (v0.27.0): this one waits for `deck_played_day_06_roots`, which the
+# scene director (engine/content/director.py) writes when it deals that day.
+# A dealt hand owns every turn until it finishes, so this deals only once
+# day_06_roots is done -- after its night and the morning that follows it, where
+# that chapter ends with one.
+when: { flag: deck_played_day_06_roots }
+
+# THE NIGHT (v0.27.0 E1, spec §6.1). When this hand finishes on its own -- no
+# death, no ending played -- the director moves the clock to 08:00 the next
+# day through `clock.advance_time`, and the turn that carried the night deals
+# nothing more: the morning is the player's own turn before the next chapter.
+on_finish: { advance_to_hour: 8 }
 
 cards:
 
@@ -540,9 +544,9 @@ cards:
     tags: [sequence, toll, gm]
     title: "Eighty Days Gone"
     text: >-
-      INTENT: the bill, plus the clocks. Eight Garden days. Advance the two
-      loudest clocks by one -- the design's rule, and it is the mechanism by
-      which Day 8 arrives already under pressure rather than needing an excuse.
+      INTENT: the bill, plus the clock. Eight Garden days. Advance the winter
+      road by one -- the mechanism by which Day 8 arrives already under
+      pressure rather than needing an excuse.
       CONSTRAINT: at 5/5 any clock forces its setpiece, and `clocks.yaml` owns
       what that setpiece is. Do not narrate a clock filling without running what
       it declares.
@@ -554,11 +558,13 @@ cards:
               - { type: value, name: time_debt_mortal_days, delta: 10, why: "day 7 toll" }
 
       - id: the_clocks_advance
-        text: "The two loudest, by one. Read them; do not choose them."
+        text: "The winter road, by one. Read it; do not choose it."
         gate:
           on_pass:
             effects:
-              - { type: value, name: briar_hunger, delta: 1, why: "day 7 pressure" }
+              # Briar's hunger no longer winds here (v0.27.0 T10, lever 7, spec §10.3): the
+              # drifter filled it in 42.5% of 40 runs (band 10-40%), 22.5% without this wind;
+              # no ending's policy changed a run (E4b's and E5c's still fill it; fix round 1).
               - { type: value, name: ashen_pressure, delta: 1, why: "day 7 pressure" }
 
   # =====================================================================

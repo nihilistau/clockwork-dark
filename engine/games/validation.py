@@ -49,7 +49,7 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Iterator, Optional, Union
+from typing import Any, Callable, Iterable, Iterator, Optional, Union
 
 import yaml
 
@@ -82,8 +82,14 @@ ENGINE_BANDS = frozenset({"trivial", "easy", "standard", "hard", "severe", "lege
 ENGINE_EVIL_PHASES = frozenset({"dormant", "stirring", "spreading", "consuming"})
 
 #: Flags the ENGINE writes, by prefix. Content never spells these out; a scan
-#: that meets one must not report it as unresolvable.
-ENGINE_FLAG_PREFIXES: tuple[str, ...] = ("deck_drawn_", "ending_closed_")
+#: that meets one must not report it as unresolvable. ``deck_played_<deck id>``
+#: is the director's own spent-deck flag (``director.PLAYED_FLAG_PREFIX``,
+#: written on every deal): since v0.27.0 a chapter may wait for the one before
+#: it with ``when: {flag: deck_played_<previous>}``. A READ of one is held to a
+#: deck the story ships (``check_decks_and_structures``), so a misspelt chapter
+#: gate is an error, not an exemption.
+PLAYED_FLAG_PREFIX = "deck_played_"
+ENGINE_FLAG_PREFIXES: tuple[str, ...] = ("deck_drawn_", "ending_closed_", PLAYED_FLAG_PREFIX)
 
 #: Flags the ENGINE reads, by prefix: content writes them and nothing in
 #: content need gate on them, so a write-only one is not dead weight.
@@ -130,6 +136,9 @@ class Issue:
     ref_id: str
     message: str
     severity: str = "error"
+    #: A stable name for the finding, for the checks that give one (v0.27.0 E1:
+    #: ``check_deck_calendar_keys_in``). Empty for every older check.
+    code: str = ""
 
     def __str__(self) -> str:
         return f"[{self.severity}] {self.source}: {self.ref_id} -- {self.message}"
@@ -1474,6 +1483,7 @@ class StoryValidator:
                 self._check_beat_shapes(source, card_id, card)
 
         self._check_forced_scenes(known_decks, known_cards)
+        self.issues.extend(check_deck_calendar_keys_in(self._dir("decks"), rel=self._rel))
 
         # Thread templates' optional keys (v0.15: `repeatable`, `broken_text`).
         threads_path = self._file("threads")
@@ -1482,9 +1492,34 @@ class StoryValidator:
             from engine.game.threads import template_key_problems
 
             source = self._rel(threads_path)  # type: ignore[arg-type]
+            if "overlay_verbs" in threads_doc and not isinstance(threads_doc["overlay_verbs"], bool):
+                self._add(source, "overlay_verbs",
+                          "threads_overlay_verbs_type: `overlay_verbs` must be true or false "
+                          "(it opts the contracts overlay's four verbs in, v0.27.0)")
             for template_id, raw in (threads_doc.get("templates") or {}).items():
                 for problem in template_key_problems(raw):
                     self._add(source, str(template_id), problem)
+                # No `thread` effect inside a thread's own hooks (v0.27.0 E3, spec §6.3):
+                # `STRUCTURAL_EFFECT_TYPES` admits it in every authored bounder, and a break
+                # sealing another bargain from inside `expire_due` is no shape a story wants.
+                variants = raw.get("renegotiations") if isinstance(raw, dict) else None
+                bodies = ([(str(template_id), raw)] if isinstance(raw, dict) else []) + [
+                    (f"{template_id}/{vid}", vraw)
+                    for vid, vraw in (variants.items() if isinstance(variants, dict) else [])
+                ]
+                for ref, body in bodies:
+                    if not isinstance(body, dict):
+                        continue
+                    for hook in ("on_seal", "on_discharge", "on_break"):
+                        rows = body.get(hook)
+                        for row in rows if isinstance(rows, list) else []:
+                            if isinstance(row, dict) and str(row.get("type") or "").strip().lower() == "thread":
+                                self.issues.append(Issue(
+                                    source, ref,
+                                    f"`{hook}` holds a `thread` effect; a bargain's own hooks "
+                                    "may not seal, discharge or cut another bargain",
+                                    code="thread_effect_in_thread_hook",
+                                ))
 
         # Clock table: every clock it drives must be declared in state.yaml as
         # a clock. A clock the schema does not declare is a write the store
@@ -1535,8 +1570,22 @@ class StoryValidator:
         # `magpies_hoard_complete`, read by The Legend. Writers only, too.
         written |= self._collection_flags_written()
 
+        # A deck's played flag is the director's to write, but only for a deck
+        # that exists: a gate on `deck_played_<id>` naming no deck in
+        # `paths.decks` never opens (v0.27.0 T1 fix round 1), so the prefix
+        # exempts only the ids the story ships (`load_deck` reads by filename).
+        deck_files = {path.stem for path in _yaml_files(self._dir("decks"))}
         for source, doc in docs.items():
             for flag in sorted(flags_read(doc)):
+                if flag.startswith(PLAYED_FLAG_PREFIX) and flag not in canon and flag not in written:
+                    deck_id = flag[len(PLAYED_FLAG_PREFIX):]
+                    if deck_id not in deck_files:
+                        self.issues.append(Issue(
+                            source, flag,
+                            f"names no deck in paths.decks ({deck_id!r}); this gate can never open",
+                            code="deck_played_unknown",
+                        ))
+                    continue
                 if flag in canon or flag in written or engine_owned_flag(flag):
                     continue
                 self._add(
@@ -2817,6 +2866,13 @@ class StoryValidator:
                     self._add(source, str(ending_id), "duplicate ending id")
                 variants.add(str(ending_id))
 
+        if doc.get("swear_when") is not None:
+            from engine.game import quests as quests_module
+
+            problem = quests_module.condition_problem(doc.get("swear_when"), where="`swear_when`")
+            if problem:
+                self._add(source, "swear_when", problem)
+
         fail_forward = str(doc.get("fail_forward") or "").strip()
         if not fail_forward:
             self._add(
@@ -3630,6 +3686,50 @@ def check_recipe_row(
     return issues
 
 
+def check_deck_calendar_keys_in(
+    folder: Optional[Path], *, rel: Optional[Callable[[Path], str]] = None
+) -> list[Issue]:
+    """
+    A deck's calendar keys (v0.27.0 E1): ``on_finish`` and ``priority``.
+
+    ``on_finish`` must be a mapping whose only key is an integer ``advance_to_hour``
+    in 0-23 (the night a finished hand ends with, ``director._night``); ``priority``
+    an integer, never a boolean (``director.due``'s order). The loader drops a bad
+    value silently -- no night, priority 0 -- so the author hears it here.
+    """
+    issues: list[Issue] = []
+    for path in _yaml_files(folder):
+        data = _read_yaml(path)
+        if not isinstance(data, dict):
+            continue
+        source = rel(path) if rel is not None else path.name
+        deck_id = str(data.get("id") or path.stem)
+        if "on_finish" in data:
+            spec = data["on_finish"]
+            hour = spec.get("advance_to_hour") if isinstance(spec, dict) else None
+            if not (isinstance(hour, int) and not isinstance(hour, bool) and 0 <= hour <= 23):
+                issues.append(Issue(
+                    source, deck_id,
+                    f"on_finish must be a mapping with an integer advance_to_hour in 0-23, "
+                    f"got {spec!r}",
+                    code="deck_on_finish_hour",
+                ))
+            if isinstance(spec, dict):
+                for key in sorted(str(k) for k in spec if k != "advance_to_hour"):
+                    issues.append(Issue(
+                        source, deck_id, f"on_finish has an unknown key {key!r}",
+                        code="deck_on_finish_key",
+                    ))
+        if "priority" in data:
+            value = data["priority"]
+            if not isinstance(value, int) or isinstance(value, bool):
+                issues.append(Issue(
+                    source, deck_id, f"priority must be an integer, got {value!r}",
+                    code="deck_priority_type",
+                ))
+    return issues
+
+
 # ---------------------------------------------------------------------------
 # Entry points
 # ---------------------------------------------------------------------------
@@ -3687,6 +3787,7 @@ __all__ = [
     "canon_dictionary_path",
     "canon_flags",
     "canon_location_ids",
+    "check_deck_calendar_keys_in",
     "check_economy_data",
     "check_recipe_row",
     "clock_refs",

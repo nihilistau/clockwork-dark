@@ -169,7 +169,12 @@ def test_hue_and_cry_declares_its_seven_panels_with_no_advisory() -> None:
     validator.check_ui_panels()
     assert validator.issues == []
     declaring = sorted(slug for slug, m in discover().items() if (m.extras.get("ui") or {}).get("panels"))
-    assert declaring == ["hue-and-cry"]
+    # The Garden joined at v0.27.0 T12 (spec §8.2): the people strip, the agents' argument and the roll card.
+    assert declaring == ["hue-and-cry", "wicked-garden"]
+    garden = StoryValidator(discover()["wicked-garden"])
+    garden.check_ui_panels()
+    assert garden.issues == []
+    assert discover()["wicked-garden"].extras["ui"]["panels"] == ["people", "negotiation", "rolls"]
 
 
 def test_an_empty_panel_list_is_declared_and_accepted() -> None:

@@ -1,0 +1,133 @@
+{
+  "config": {
+    "game": "wicked-garden",
+    "seeds": [
+      5,
+      6
+    ],
+    "cap": 400,
+    "policies": [
+      "drifter"
+    ]
+  },
+  "policies": {
+    "drifter": {
+      "target": "",
+      "runs": 2,
+      "own": 0.0,
+      "other": 1.0,
+      "none": 0.0,
+      "endings": {
+        "E2a": 1,
+        "E4e": 1
+      },
+      "turns_median": 125.0,
+      "days_median": 10.0,
+      "clocks_full": {
+        "briar_hunger": 0.0,
+        "sophia_break": 0.0,
+        "ashen_pressure": 0.0,
+        "mortal_collapse": 1.0
+      },
+      "clocks_day_median": {
+        "briar_hunger": null,
+        "sophia_break": null,
+        "ashen_pressure": null,
+        "mortal_collapse": 10.0
+      },
+      "threads": {
+        "ashen_service_owed/": {
+          "sealed": 1,
+          "cut_law": 1,
+          "runs": 1
+        },
+        "hospitality_dawn/": {
+          "sealed": 1,
+          "discharged": 1,
+          "runs": 1
+        },
+        "obligation_gift/costly_gift": {
+          "sealed": 1,
+          "cut_law": 1,
+          "runs": 1
+        },
+        "obligation_gift/service_named": {
+          "sealed": 1,
+          "transformed": 1,
+          "runs": 1
+        },
+        "three_nights_or_truths/": {
+          "sealed": 1,
+          "discharged": 1,
+          "runs": 1
+        }
+      },
+      "forced_hands": 0,
+      "forced_alone": 0,
+      "forced_outside_chapter": 0,
+      "guard_retired": 0,
+      "visits_dealt": 0,
+      "visits_not_due_person_away": 0,
+      "door_arrivals": 0,
+      "door_person_away": 0,
+      "swore": 0,
+      "uniform_share": 0.613,
+      "backstop": 0.0,
+      "binding": {
+        "E1a:e1a_her_word": 2,
+        "E1b:e1b_a_price": 2,
+        "E1c:e1c_iron": 1,
+        "E2b:e2b_seat_abandoned": 2,
+        "E2c:e2c_cost_visible": 1,
+        "E4b:e4b_the_roots_full": 2,
+        "E4c:e4c_winter_won": 2,
+        "E4d:e4d_the_table_set": 2,
+        "E6b:e6b_lior": 1,
+        "E6c:e6c_the_offer": 2,
+        "E6d:e6d_ledger": 2,
+        "E6e:e6e_mara": 2
+      },
+      "echo_runs": 1.0
+    }
+  },
+  "union": {
+    "E2a": 1,
+    "E4e": 1
+  },
+  "coverage": {
+    "cards": 150,
+    "answered": 120,
+    "never": [
+      "CB_feast_that_walks",
+      "CC_winter_mouth",
+      "CF_bloom_ambush",
+      "DX_ashen_at_the_pool",
+      "DX_ashen_follow_up_moth",
+      "DX_elias_at_the_end",
+      "DX_labyrinth_edge_chase",
+      "DX_lior_in_the_water",
+      "DX_lior_puddle",
+      "DX_mara_at_the_membrane",
+      "DX_mara_silhouette",
+      "DX_mara_speaks",
+      "DX_root_heartbeat",
+      "DX_rootlings",
+      "DX_serve_at_the_throne",
+      "DX_the_hundred_day_line",
+      "DX_the_lovers_ring",
+      "DX_thornwake_freezes_it",
+      "DX_thornwake_present",
+      "DX_use_the_mortalslip",
+      "DX_wine_from_a_minor_lord",
+      "K1_the_garden_keeps_you",
+      "M1_the_black_water",
+      "PX_the_mortal_window",
+      "S1_the_soft_hours",
+      "V1_the_ledger",
+      "V2_her_letter",
+      "V3_the_price_of_looking",
+      "V4_ask_the_way_home",
+      "W1_the_held_moths"
+    ]
+  }
+}

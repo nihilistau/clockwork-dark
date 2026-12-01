@@ -410,10 +410,10 @@ def test_activation_repoints_every_content_system(garden: Any) -> None:
 
     from engine.world import schedules as schedules_module
 
-    # The three world-event slots are the ENGINE's ids, so the Garden keeps
-    # their names and fills them with its own content -- which makes the
-    # location, not the key, the thing worth asserting.
-    assert schedules_module.load_schedules()["caravan_arrival"]["location_id"] == "night_market"
+    # The Garden's three world events are declared `events:` since v0.27.0 T5, under the ids
+    # the old slots had, filled with its own content -- the location, not the key, is the thing
+    # worth asserting.
+    assert schedules_module.load_schedules()["events"]["caravan_arrival"]["location_id"] == "night_market"
     rumor_ids = {r["id"] for r in schedules_module.load_rumors()["rumors"]}
     assert "the_law_of_tens_is_not_a_metaphor" in rumor_ids
     assert "brass_lamb" not in rumor_ids

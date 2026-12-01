@@ -10,11 +10,11 @@
 # If this file needed an engine change to work, the engine is still shaped like
 # the flagship. It did not.
 #
-# Version: v0.1.0 [2026-08-08]
+# Version: v0.2.0 [2026-12-01]
 
 id: wicked-garden
 title: "The Wicked Garden"
-version: "0.1.0"
+version: "0.2.0"
 engine_requires: ">=0.2.0"
 
 blurb: >-
@@ -27,8 +27,14 @@ blurb: >-
 # the fallback exists for scratch stories, not shipped ones: a story the repo
 # ships says which skin it wears rather than relying on its directory being
 # named after one.
+#
+# The panels (v0.27.0, spec §8.2) are the engine's, enabled by data: `people` (who is here:
+# the Gate's knight, the Pools' fae, in the stage beside Sophia's portrait), `negotiation`
+# (the agents' argument) and `rolls` (the roll card). Not the wanted poster, the job panel or
+# the casing board: this story declares no law, jobs or premises.
 ui:
   plugin: wicked-garden
+  panels: [people, negotiation, rolls]
 
 # ---------------------------------------------------------------------------
 # Which scene serves this story, declared rather than inherited.
@@ -50,7 +56,9 @@ settings:
   world:
     # A Garden day is a chapter, not a commute. The flagship's two hours per
     # turn is tuned for a story where you walk between villages; here the day
-    # advances when a chapter ends, and the night toll is the thing that costs.
+    # advances when a chapter ends -- each day deck's `on_finish: {
+    # advance_to_hour: 8 }` is the night that moves the clock to the next
+    # morning (v0.27.0) -- and the night toll is the thing that costs.
     # Time passing on its own would charge the player ten mortal days for
     # thinking.
     tick_hours: 0.0

@@ -1,82 +1,112 @@
 # ============================================================
 # World events in the Garden.
 #
-# Read by engine/world/schedules.py through `paths.world_schedules`.
+# Read by engine/world/schedules.py through `paths.world_schedules`
+# (games/wicked-garden/game.yaml declares it).
 #
-# !! REQUIRES A MANIFEST LINE THAT DOES NOT EXIST YET !!
-# games/wicked-garden/game.yaml does not declare `paths.world_schedules`, so
-# today the engine loads Edgewood's -- a tinker caravan arriving at
-# `tinker_caravan`, a militia press at `edgewood_square`, neither of which is a
-# place in this graph. Adding
-# `world_schedules: "games/wicked-garden/data/world/schedules.yaml"` is the
-# wiring.
+# Since v0.27.0 (T5, spec 5.6) every event here is a DECLARED event under
+# `events:` (v0.25.0 E1): rolled once per in-game day crossed inside
+# `clock.advance_time`, on its own `event.<id>` stream, so a rate no longer
+# depends on how a day was cut into wall-clock ticks. Before, the three were
+# the engine's legacy slots (`caravan_arrival`, `tinker_camp`, `militia_press`,
+# top-level keys with `npc_id` and `goods`), which roll only on the background
+# world tick -- a tick that never runs in a turn-based play session -- so none
+# of them ever fired. The ids are the same: `npc_schedules.yaml`'s
+# `event_activities` rows name them. `goods` is gone: nothing read it, and
+# this story prices every item at `value: 0` and declares no `paths.economy`.
 #
-# ------------------------------------------------------------
-# THE THREE KEYS ARE THE ENGINE'S, NOT THE FICTION'S
-# ------------------------------------------------------------
-# `caravan_arrival`, `tinker_camp` and `militia_press` are HARDCODED lookups in
-# engine/world/schedules.py (WorldSim.check_caravan, check_tinker,
-# check_militia). They are the engine's three event slots -- a trader arrives,
-# a camp settles, an authority sweeps -- and a story gets to say what fills
-# them, not what they are called.
+# The rates are the first values (nothing measured them in play; the balance
+# pass at v0.27.0 T10 is the first measurement).
 #
-# The Brass Coast renamed its three (`factor_arrival`, `low_water_spring`,
-# `bell_watch`) and in doing so wrote three blocks the simulator will never
-# find, because the simulator asks for the engine's names and gets `{}`. Its
-# events run on the hardcoded defaults instead, which point at Edgewood. That
-# was an existing defect in the second story that used to ship here, noted so
-# this file does not repeat it. That story has since been deleted.
+# THE DOOR PEOPLE KEEP TO THEIR GROUNDS on days 10 and 11 (spec 5.6). Four
+# FIRE-ONCE events (the `when:` form: no `probability_per_day`, so no draw and
+# no stream; that form reads no `min_day:` key, so the day is a predicate
+# inside the `when:`) place Thornwake and Mara Quill at the Gate, Ashen Vale
+# at the Spindle, Lior at the Pools and Mother Briar in the Deep for exactly
+# days 10 and 11. `npc_sim.resolve_npc` puts an event's `npc_ids` at its
+# `location_id` and reports them available whatever their routine says, so
+# the person a door waits for is there at every hour. Day 8's deck is dealt on
+# day 9 and the night after it rolls into day 10, where the four fire; the
+# finale deals at 08:00 that day.
 #
-# So: engine ids on the left, the Garden's own names in the comments.
-#
-# `goods` lists are INERT TODAY. They feed a vendor's stock through the economy
-# loader, and this story declares no `paths.economy` and prices every item at
-# `value: 0` on purpose (there is no coin here; the market trades in years and
-# syllables). The lists are written accurately anyway so that the day a barter
-# surface exists, what the stalls carry is already decided and is not whatever
-# was convenient that afternoon.
-#
-# Version: v0.1.0 [2026-08-08]
+# Version: v0.2.0 [2026-11-30]
 # ============================================================
 
-# THE NIGHT MARKET OPENS.
-# The engine's "a trader arrives" slot. Little Hungers set up between two
-# hedges that were not two hedges yesterday, and stay for a night or two.
-caravan_arrival:
-  min_day: 2
-  probability_per_day: 0.14
-  duration_days: 2
-  npc_id: lior
-  location_id: night_market
-  goods:
-    - nightbloom_wine
-    - kiss_petal
-    - salt_circle_chalk
-    - frost_thread
+events:
 
-# A COURT OF LITTLE HUNGERS.
-# The engine's "a camp settles" slot. A knot of minor Fae holding their own
-# small court under a hedge, selling nothing and offering everything.
-tinker_camp:
-  probability_per_week: 0.25
-  duration_days: 3
-  npc_id: bloomkin_generic
-  location_id: feasting_glade
-  goods:
-    - black_honey
-    - mirror_chip
+  # THE NIGHT MARKET OPENS. Little Hungers set up between two hedges that were
+  # not two hedges yesterday, and stay for a night or two.
+  #
+  # STOPS AT DAY 7'S DEAL. `deck_played_day_07_reckoning` is written on day 8,
+  # so the last draw is at the roll into day 8 and the caravan is active on
+  # days 8-9 at most. Day 8 is dealt on day 9, AFTER the roll into day 9: a
+  # caravan allowed to draw there would be active on day 10, and
+  # `npc_sim._active_event` takes the FIRST active event naming a person, so
+  # Lior would stand at the Market while the finale's door for him waits at the
+  # Pools (spec 5.6, plan review I3).
+  caravan_arrival:
+    probability_per_day: 0.14
+    min_day: 2
+    when: { none: [{ flag: deck_played_day_07_reckoning }] }
+    duration_days: 2
+    location_id: night_market
+    npc_ids: [lior]
+    text: "Two hedges that were not two hedges yesterday lean together, and between them the stalls are lit: Lior is quoting prices in years and syllables."
 
-# THE BORDER WALKED.
-# The engine's "an authority sweeps" slot. Thornwake takes the watch along the
-# arch in a line, counting mortals. Gated on awareness rather than on days,
-# because he does it when the Garden has started leaking, and the only thing
-# that raises awareness in this story is how deep the player has gone.
-militia_press:
-  min_awareness: 25
-  probability_per_day: 0.06
-  duration_days: 1
-  npc_id: thornwake
-  location_id: gate_of_briars
+  # A COURT OF LITTLE HUNGERS. A knot of minor Fae holding their own small
+  # court under a hedge, selling nothing and offering everything. (The
+  # authored 0.25 a week, as a day's chance.)
+  tinker_camp:
+    probability_per_day: 0.04
+    duration_days: 3
+    location_id: feasting_glade
+    npc_ids: [bloomkin_generic]
+    text: "A hedge that was not there yesterday has a small court under it, and every member of the court is smiling at you."
+
+  # THE BORDER WALKED. Thornwake takes the watch along the arch in a line,
+  # counting mortals. Gated on awareness rather than on days, because he does
+  # it when the Garden has started leaking, and the only thing that raises
+  # awareness in this story is how deep the player has gone. His own ground is
+  # the Gate, so a press on day 10 or 11 still places him where the door
+  # people's event does.
+  militia_press:
+    probability_per_day: 0.06
+    when: { min_awareness: 25 }
+    duration_days: 1
+    location_id: gate_of_briars
+    npc_ids: [thornwake]
+    text: "Thornwake walks the arch in a line with the watch behind him, counting mortals and writing none of it down."
+
+  # ----------------------------------------------------------
+  # THE DOOR PEOPLE'S GROUNDS, days 10 and 11 (fire-once).
+  # ----------------------------------------------------------
+  the_gate_keeps_its_watch:
+    when: { all: [{ flag: deck_played_day_08_mirrors }, { min_day: 10 }] }
+    duration_days: 2
+    location_id: gate_of_briars
+    npc_ids: [thornwake, mara_quill]
+    text: "The roses on the gate have shut their mouths. Thornwake stands under the arch, and Mara Quill is beside him with a paper bird she has not let go of."
+
+  winter_waits_at_the_spindle:
+    when: { all: [{ flag: deck_played_day_08_mirrors }, { min_day: 10 }] }
+    duration_days: 2
+    location_id: winter_spindle
+    npc_ids: [ashen_vale]
+    text: "The moths at the Spindle hang in the air, held. Ashen Vale is among them, perfectly still, in a silence kept ready for somebody."
+
+  the_water_holds_still:
+    when: { all: [{ flag: deck_played_day_08_mirrors }, { min_day: 10 }] }
+    duration_days: 2
+    location_id: mirror_pools
+    npc_ids: [lior]
+    text: "No ripple crosses the Pools. Lior sits at the water's edge with his ledger shut, waiting for someone who will ask the price."
+
+  the_deep_comes_up:
+    when: { all: [{ flag: deck_played_day_08_mirrors }, { min_day: 10 }] }
+    duration_days: 2
+    location_id: briar_deep
+    npc_ids: [mother_briar]
+    text: "The roots in the Deep have come up through the floor to listen. Mother Briar is where they meet."
 
 # The legacy flat pool. The loader still reads this list as a fallback when the
 # gated pool is unavailable; the pool that actually gets used is

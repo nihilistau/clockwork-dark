@@ -371,11 +371,27 @@ does not list, but do not let it be pressed, and say why where you can. The
 flagship's barter, pack, recipes and notice board are the worked example
 (`ui/src/stories/clockwork-dark/`, `parts/ActionButton.jsx`). A string still
 declares no intent, so an overlay that sends words moves nothing in the save
-(NEON CITY's paper and The Wicked Garden's contracts overlay still do: a
-docs/GOVERNANCE.md NOT WIRED row). Since v0.25.0 a plugin may also export
+(NEON CITY's paper still does: a docs/GOVERNANCE.md NOT WIRED row; The
+Wicked Garden's contracts and mirror overlays press intents since v0.27.0 T11). Since v0.25.0 a plugin may also export
 `EndingArt({ending})`, which core's ending screen draws for the
 `gallery_unlock` block in place of its "Added to the gallery" line (the
 flagship's draws the ending's `gallery` plate).
+
+**Five more overlay verbs, opt-in (v0.27.0).** `OVERLAY_ACTIONS` also holds
+`bargain` (strike a template), `discharge` (settle a live thread),
+`renegotiate` (`thread_id/variant_id`: `threads.transform`), `cut`
+(`thread_id/cutter`: `threads.cut`) and `swear` (an ending id: the
+`ending_intent` effect). They list rows only where the story asks: the four
+thread verbs where `threads.yaml` declares `overlay_verbs: true` at its top
+level (a boolean, checked by the validator), `swear` where `endings.yaml`
+declares `swear_when:` (a condition from the shared grammar; the endings that
+are eligible then, the fail-forward left out, nothing locked yet). Every other
+story's five lists are `[]`. `renegotiate` never lists a variant that declares
+`outcome: none` (a `refuse`: ending a sealed bargain is a cut), and the skill
+refuses one before it writes. `swear` is the one verb a dealt card does not
+refuse (`OVERLAY_DURING_CARD`): it writes only the ending-intent track, so a
+card alone owning the turn is left as it was and executed past; a
+set-piece, an encounter, a job or a scene still refuses it.
 
 **Borrowing does not lend overlays, and that is deliberate.** An overlay looks
 like a visual slot and is not — it is a whole screen written against one
@@ -667,14 +683,38 @@ What cuts across:
   beat the session's ledger, so the fact lands, and a gate on `disposition`
   can hold. HUE & CRY's accusation remembers who the Magpie is this way.
 - A clock's `forces_scene` names a deck by its filename id (or a single card
-  by its card id, which is placed first in the hand). A forced scene naming
-  nothing is a promise with no scene behind it, and the validator says so. A
+  by its card id: since v0.27.0 it keeps its authored place when its deck's
+  draw holds it, and is placed first only when the draw would not). A forced
+  scene naming nothing is a promise with no scene behind it, and the
+  validator says so. A
   declared world event may force one too — `forces_scene:` on an entry of the
   `world_schedules` `events:` block (§3.7) — and it is kept by the same
   director through the same query (`clocks.forced_scenes`). The difference is
   lifetime: a clock beat's promise stands for the rest of the run, an event's
   only while the event is active, so a player who takes no turn during its
   window never sees it.
+- **A clock's beats fire only inside `clock.advance_time`** (a ruling, not
+  debt, v0.27.0): a walk, a stretch of hours, or a chapter's night
+  (`on_finish`). A card's `value` effect on a clock moves the number and
+  fires nothing, and only the `card` verb moves while a hand is dealt, so a
+  clock filled by an earlier card of a hand fires its beat (its flags,
+  rumours, text and `forces_scene`) after that hand. A setpiece card that
+  must show in the same hand reads the clock itself (`{clock: {name: X,
+  full: true}}`, or the value that winds it) beside the beat's durable flag
+  (`any:`): the Garden's `D8_06b`, `D8_06c` and `F5b` do.
+- **A card a clock may force is retired by its chapter's deal** (v0.27.0
+  E2). When a deck is dealt, every card in the hand that some clock beat's
+  `forces_scene` names (`clocks.card_promises`, the clock table only) has its
+  promise kept (`scene_played_<card>`), filled or not, and the hand records
+  them in `state.scene["retired"]`; a beat that fires later forces nothing,
+  though its flags, rumours and text still land. A forced CARD waits for its
+  deck: it is never dealt while the deck's own `when:` is false or into a
+  deck already played, and is dealt in that deck's hand when the deck comes
+  due (`state.scene["forced_card"]` names it). A promise found pending
+  behind a played one-shot deck is retired with one warning, never dealt
+  alone: in shipped content only a save from before v0.27.0 reaches that,
+  and a declared event forcing a card of a played one-shot deck is retired
+  the same way.
 - **A forced deck waits for its own `when:`** (v0.17). A deck that is
   forced (by a clock beat or an event) and also declares a top-level `when:`
   is dealt only while that `when:` holds. Until then it WAITS: it is neither
@@ -687,14 +727,14 @@ What cuts across:
   they happen to stand. Because a `when:` also SCHEDULES a deck on its own,
   put the event in it too (`event_active: <event id>`), or the deck deals
   whenever the rest of its `when:` holds, fair or no fair. A forced single
-  CARD ignores its deck's `when:` and is placed in the hand as before. A
+  CARD waits for its deck's `when:` the same way since v0.27.0 (above). A
   `repeatable` deck forced AS A DECK by a declared world event and gated on
   its own `when:` re-arms on that `when:` alone, not on the event (still
   active when the player walks off the green): so HUE & CRY's fair is dealt
   again on each return to the Green, with `once` on every card that must not
   repeat (`data/scenes/fair_day.yaml`). The event stays the trigger for a
-  row that forces a single card (which deals whatever the `when:` says, so
-  it must hold the deck spent while its event stands), and a clock beat's
+  row that forces a single card (which deals once the deck's `when:` holds,
+  so it must hold the deck spent while its event stands), and a clock beat's
   row, which is permanent, never lets its deck re-arm at all.
 - **A card that takes hp can kill, on that card** (v0.17). When a card's
   beats lower hp to the death threshold, `encounter.check_death` runs on that
@@ -762,6 +802,46 @@ What cuts across:
   test_every_deck_is_due_only_when_a_card_can_be_dealt` holds the shape. The
   cost is that the two copies must move together: change a card's `when:`
   and change its line in the tail.
+- **A chapter may end with a night: `on_finish: { advance_to_hour: H }`**
+  (v0.27.0). When a hand of a deck that carries it finishes on its own -- its
+  last card answered, not cut short by a death or by a card that played an
+  ending -- the director moves the clock to the next `H:00` strictly after
+  now (24 hours at the hour itself) through `clock.advance_time`, the one
+  writer of time, so every hour-driven system (clocks, survival, schedules)
+  sees the night pass. The card's receipt carries
+  `night: {from_day, to_day, hours}`; no receipt sentence reads it yet
+  (`engine/agents/prompts.py::summarise_receipt`, NOT WIRED as of v0.27.0
+  T1), so a story says so in its storyteller prompt (The Wicked Garden's
+  does, since v0.27.0 T7: "A day ends with a night, and the toll is charged
+  before morning."). The only key
+  is `advance_to_hour`, an integer 0-23; the validator refuses anything else
+  (`validation.check_deck_calendar_keys_in`: `deck_on_finish_hour`,
+  `deck_on_finish_key`). The Wicked Garden's day decks are the example: each
+  ends with `on_finish: { advance_to_hour: 8 }` (all but `day_05_labyrinth`
+  and the finale, `day_09_finale`: day 5 is split since v0.27.0 T5 and its
+  night falls after `day_05_heart`; the labyrinth's own deck,
+  `thorn_labyrinth`, carries none either), and the next chapter waits for the previous
+  one's played flag (`when: { flag: deck_played_day_00_prologue }`), not for
+  a day number, so the calendar is the chapters' own. A gate on
+  `deck_played_<id>` must name a deck the story ships: a misspelt id is an
+  error (`deck_played_unknown`), since that gate would never open. The night
+  is one `advance_time` call and its receipt carries no `death`: in a story
+  with survival, hp lost to the night's hunger is that hour's death, not the
+  card's (the Garden keeps no hunger; no other story declares `on_finish`).
+- **The morning after a night is the player's.** The turn whose card receipt
+  carries a `night` deals no further deck (`director.ensure_scene(...,
+  deal=False)`, passed by `run_turn` from that turn's own receipts), so the
+  player gets one turn of their own -- to walk, eat, rest or talk -- before
+  the next chapter is dealt on the turn after. Nothing is saved for it: a
+  save and a resume between the two turns change nothing. It gates no verb
+  and no rest (AGENTS.md rule 6); it only holds back a deal for one turn.
+- **`priority:` orders decks due on the same turn** (v0.27.0). When more
+  than one unplayed deck's `when:` holds, the director deals the one with the
+  highest integer `priority`, then the first by id; a deck that does not say
+  has priority 0, which is the id order every story had. Give a short visit
+  (`priority: 1`) a higher number than the chapter it should come before.
+  It must be an integer, never a boolean (`deck_priority_type`); it orders
+  only scheduled deals -- a filled clock's forced scene still comes first.
 
 ### 3.4 Clocks and threads
 
@@ -769,15 +849,48 @@ What cuts across:
 predicates, threshold beats, and `forces_scene`. Wound from
 `clock.advance_time`, so they move even for a player who sleeps through the
 week. `paths.threads` → `engine/game/threads.py`: contracts with a lifecycle —
-offer → terms → renegotiate → seal → discharge/break/expire. No card effect
-seals a thread, and nothing in `engine/agents` does either: the **player**
-does, with the `bargain` verb (`strike_bargain`,
-`engine/skills/builtin/scenes.py`), on a turn no card holds. It seals the
-template **as written** — the renegotiate step is **NOT WIRED**
-(`threads.renegotiate`/`transform` have no production caller; see
-docs/GOVERNANCE.md), so a template's `renegotiations:` block is never reached
-in play. Because the walker plays cards rather than verbs, it seals threads
-itself (§5.2). A template may declare
+offer → terms → renegotiate → seal → discharge/break/expire. Two writers
+seal a thread, and nothing in `engine/agents` does. The **player** does, with
+the `bargain` verb (`strike_bargain`, `engine/skills/builtin/scenes.py`), on
+a turn no card holds; it seals the template **as written**. And an authored
+**card** does, with the `thread` effect (v0.27.0), which also reaches a
+template's `renegotiations:`:
+
+```yaml
+- { type: thread, op: seal, template: obligation_gift }                          # offer + seal
+- { type: thread, op: seal, template: obligation_gift, variant: costly_gift }    # offer, renegotiate, seal
+- { type: thread, op: gift, item_id: collar_soft_thorns, name: "Collar of Soft Thorns", from: sophia }
+- { type: thread, op: discharge, template: hospitality_dawn }                    # the newest live one
+- { type: thread, op: cut, template: hospitality_dawn, using: law }              # the newest live one
+```
+
+It is **authored-only** (`spec.STRUCTURAL_EFFECT_TYPES`: a model-composed
+challenge has it dropped) and counts as one of a beat's four effects. A card
+seal ignores the template's own `requires:` (that window is for the verb) and
+honours once-a-run and a variant's `requires:`. `op: gift` grants the item
+under `name` and seals `gift_obligation.template` with it (an item taken
+unasked is a contract). A renegotiated thread keeps its BASE template id (the
+variant is recorded only in its `negotiated` list), so `discharge` and `cut`
+name the base template; there is no variant selector -- to tell a variant's
+thread apart, have the variant's `on_seal` set a flag (the Garden's
+`service_named_owed`). A seal of an `outcome: none` variant applies its
+`on_seal` and seals nothing (`ok: true, outcome: none`) -- and strikes
+nothing, so a later card seal of the base template is still open (only the
+template's `requires:` keeps the verb off it). Every refusal -- an
+undeclared template, a variant whose `requires` fails, a template already
+struck, no live thread, a cut the cutter cannot make, an unknown `op` -- is a
+receipt with `ok: false` and the reason; the narration input carries it as a
+REFUSED line under the card's result (`engine/agents/prompts.py::_refused_card_effects`,
+which does this for any beat effect refused with a reason, but not for a
+`value` held at its bound: autonomy -5 at 0 happened, the engine only clamped it,
+v0.27.0 T14); a story with no
+`paths.threads` refuses it ("this story keeps no bargains"). The validator
+refuses a `thread` effect inside a template's or variant's own
+`on_seal`/`on_discharge`/`on_break` (`thread_effect_in_thread_hook`). The
+Wicked Garden's cards are the worked example. A live thread is renegotiated
+or cut from the contracts overlay (v0.27.0 T4; §2.5's five verbs,
+`overlay_verbs: true`). Because the walker plays cards
+rather than verbs, it seals threads itself (§5.2). A template may declare
 `discharge_requires:` — a condition from the shared grammar, e.g.
 `{min_gold: 12}` — and until it holds the `discharge` verb does not offer the
 thread and settling it is refused: a bribe whose `on_discharge` pays the
@@ -858,14 +971,16 @@ and it cannot be walked through twice (a locked run never locks again).
 whose beats carry an `ending_lock` anywhere is not dealt once the run's
 ending is locked -- `{ending: {eligible: <id>}}` reads the gate, not the
 lock, so without this a re-offered door came back after the story had
-ended. A required card is the spine and is dealt regardless (the Garden's
-finale spine is re-dealt after its lock, by design). A deck whose own `when:`
+ended. A required card is the spine and is dealt regardless (a required
+backstop that locks, the Garden's `the_garden_keeps_you`, is dealt to a harness
+that plays on past a lock, and its lock is refused). A deck whose own `when:`
 reads an ending's eligibility may therefore come due and deal nothing after
 the lock (spent, as any deck with no eligible card).
 **A card that locks the ending AND plays its module ends its hand**
 (`director.resolve`, v0.17): nothing after it in that hand is presented. A
-finale that locks on one card and plays the module on a later one (the
-Garden's F3/F4, epilogue cards after) runs on as before. Cards come one at a
+finale that locks on one card and plays the module on a later one runs on as
+before (no shipped story does, since v0.27.0 T6: the Garden's finale ends at
+the threshold and its doors lock and play on one beat). Cards come one at a
 time, so two doors in one hand is a choice the player cannot see: when two
 endings can be open at once, offer both as beats of ONE card (HUE & CRY's
 badge card: take the badge, or `clear_my_name`, the second gated on its own
@@ -4196,7 +4311,9 @@ of a clock that actually ticks — is its module docstring, and AGENTS.md rule
 numbers the moment such a harness exists.
 
 **Deck stories:** `scripts/simulate_decks.py` (or `simulate.py --game`, same
-thing) walks the real loaders through the same entry points the scene uses —
+thing; since v0.27.0 not for The Wicked Garden, whose chapters follow played
+flags -- a `when: {flag: deck_played_<id>}` the walker's `deck.draw` cannot
+pass -- and which `scripts/simulate_garden.py` measures) walks the real loaders through the same entry points the scene uses —
 deal, resolve, clocks, threads, the finale chain, the epilogue — with a
 seeded policy over every choice point and no model anywhere. Read the
 **acceptance block** at the bottom first:
@@ -4310,7 +4427,7 @@ to the wrong ending.
 
 | Where | What it teaches |
 |---|---|
-| `games/dev-story/` | **The full worked example.** One small working instance of every subsystem — thirteen locations, eight scheduled NPCs, a two-agent pipeline, a clock that forces a scene, a thread with renegotiations (declared only: renegotiation is NOT WIRED, §3.4), three gated endings and their epilogues — each file annotated at a depth a template cannot afford. When a mechanism is unclear, it is running here with the lights on. |
+| `games/dev-story/` | **The full worked example.** One small working instance of every subsystem — thirteen locations, eight scheduled NPCs, a two-agent pipeline, a clock that forces a scene, a thread with renegotiations (declared only: no dev-story card seals one; a card's `thread` effect can, §3.4), three gated endings and their epilogues — each file annotated at a depth a template cannot afford. When a mechanism is unclear, it is running here with the lights on. |
 | `games/wicked-garden/` | **The deck exemplar**, full scale. Its `data/scenes/README.md` is the deck grammar's reference treatment; its `data/canon/` established the dictionary shape; its manifest shows the "what this story deliberately does not ship" comment style. |
 | `games/clockwork-dark/` | **The graph exemplar**, full scale. The travel graph, arcs, encounters, the livelihood economy, doom — 5,300 lines of the shape the engine's clock was tuned for. |
 | `games/read-receipts/` | **The phone exemplar** (`paths.social`, §3.15): the flat, the building, the street and the city (28 locations: `travel`, and `do` and `go` in its narrated world turn), no plot, no ending (`endless: true`); a seeded population the engine runs, two dating apps, messaging on the engine's clock, relationships, media, meet-ups and two games, voiced by `prompts/texter.md`. Every data file's header documents its keys and the measured rows its numbers move. |

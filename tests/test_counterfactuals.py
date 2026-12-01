@@ -525,7 +525,7 @@ def test_an_epilogue_with_nothing_kept_has_no_key() -> None:
     assert "counterfactuals" not in epilogue.render(state, "the_hearth_holds").to_dict()
 
 
-@pytest.mark.parametrize("slug", ["hue-and-cry", "wicked-garden", "the-long-con", "dev-story", "neon-city"])
+@pytest.mark.parametrize("slug", ["hue-and-cry", "the-long-con", "dev-story", "neon-city"])
 def test_an_epilogue_with_no_block_has_no_key(slug: str) -> None:
     from engine.game import epilogue
     from engine.game.procgen import new_game_state
@@ -534,3 +534,30 @@ def test_an_epilogue_with_no_block_has_no_key(slug: str) -> None:
     for ending in epilogue.declared():
         rendered = epilogue.render(new_game_state(seed=1), ending)
         assert rendered is None or "counterfactuals" not in rendered.to_dict()
+
+
+def test_the_garden_opts_in_and_renders_a_kept_ending_line() -> None:
+    from engine.game import counterfactuals, epilogue
+    from engine.game.effects import apply_effect
+    from engine.game.procgen import new_game_state
+    from engine.games import validation
+
+    registry.activate("wicked-garden")
+    sp = counterfactuals.spec()
+    assert sp and (sp["horizon_days"], sp["max_alternatives"], sp["max_shown"]) == (1, 2, 2)
+    assert set(sp["text"]) == {"ending_closer", "ending_further", "thread"}
+    problems = [i for i in validation.validate_story("wicked-garden") if "counterfactuals" in str(i)]
+    assert problems == []
+    state = new_game_state(seed=5)
+    row = {"turn": 4, "day": 3, "horizon_days": 1, "projection": "engine", "score": 5,
+           "taken": {"action": "card", "target": "a", "label": "Take the door"},
+           "not_taken": {"action": "card", "target": "b", "label": "Keep to the hedge"},
+           "deltas": [{"signal": "ending_closer", "id": "E1a", "taken": 0.1, "not_taken": 0.4,
+                       "text": "She Opened the Gate"}]}
+    apply_effect(state, {"type": "counterfactual", "op": "keep", "receipt": row})
+    rendered = epilogue.render(state, "E1a").to_dict()
+    order = rendered["order"]
+    assert order.index("counterfactuals") == order.index("echoes") + 1
+    assert len(rendered["counterfactuals"]) == 1
+    assert rendered["counterfactuals"][0].startswith("Had you chosen “Keep to the hedge” instead, ")
+    assert rendered["counterfactuals"][0].endswith("by day 4.")

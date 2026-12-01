@@ -26,13 +26,16 @@ draw: 2
 
 # WHEN THIS DAY IS DEALT. The scene director (engine/content/director.py)
 # deals the first deck whose `when` passes and that has not been dealt yet,
-# so this line is what makes the day decks reachable by PLAYING rather than
-# only by scripts/simulate_decks.py. Without it nothing ever dealt them, and
-# this game's only `ending_lock` sits on a card in day_09_finale.
-#
-# `min_day` is the existing quest predicate -- scheduling a deck costs no
-# new grammar.
+# so this line is what makes the day decks reachable by PLAYING. The prologue
+# is the first chapter and is due from the start (`min_day` is the existing
+# quest predicate); every later chapter follows the one before it.
 when: { min_day: 0 }
+
+# THE NIGHT (v0.27.0 E1, spec §6.1). When this hand finishes on its own -- no
+# death, no ending played -- the director moves the clock to 08:00 the next
+# day through `clock.advance_time`, and the turn that carried the night deals
+# nothing more: the morning is the player's own turn before the next chapter.
+on_finish: { advance_to_hour: 8 }
 
 cards:
 
@@ -179,6 +182,10 @@ cards:
       `entry_mode_*` flag; nothing later in the game should ever see two.
     beats:
       - id: enter_as_guest
+        # RUNTIME (v0.27.0): seals `hospitality_dawn` (threads.yaml) through the
+        # `thread` effect -- a guest under the roof until dawn, due in a day.
+        # Day 1's D1_00 keeps it the next morning; unkept, it breaks at the
+        # roll into day 3.
         text: >-
           The recommended first crossing. Fed stories, fruit and her interest,
           on terms nobody wrote down.
@@ -188,6 +195,7 @@ cards:
               - { type: flag, flag: entry_mode_guest }
               - { type: value, name: favor, delta: 8 }
               - { type: value, name: corruption, delta: 2 }
+              - { type: thread, op: seal, template: hospitality_dawn }
 
       - id: enter_as_claimed
         # NOTE: the design also lists Corruption +5 here; four effects is the
@@ -205,14 +213,10 @@ cards:
               - { type: value, name: desire, delta: 10 }
 
       - id: bargain_at_the_threshold
-        # RUNTIME (moved out of the text in v0.17.0, AGENTS.md rule 1): this
-        # beat sets a flag and values; no card effect touches a thread. What
-        # IS wired: `hospitality_dawn` (threads.yaml, no `requires`) is
-        # struck by the player's `bargain` verb on any turn no card holds,
-        # settled by `discharge`, and broken when it falls due. NOT WIRED
-        # (docs/GOVERNANCE.md): `three_nights_or_truths` is not declared in
-        # threads.yaml -- it is named only in data/canon/state-dictionary.json
-        # -- so nothing can strike it.
+        # RUNTIME (v0.27.0): seals `three_nights_or_truths` (threads.yaml)
+        # through the `thread` effect -- three nights or three truths, due in
+        # three days. Day 3's D3_00 keeps it on the morning after the third
+        # night; unkept, it breaks when it falls due.
         text: >-
           Speak terms. She adores people who think ink can leash a rose.
         gate:
@@ -221,6 +225,7 @@ cards:
               - { type: flag, flag: entry_mode_bargain }
               - { type: value, name: knowledge, delta: 4 }
               - { type: value, name: favor, delta: 4 }
+              - { type: thread, op: seal, template: three_nights_or_truths }
 
       - id: refuse_entry
         text: >-
