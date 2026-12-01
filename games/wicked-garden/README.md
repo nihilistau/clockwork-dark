@@ -65,6 +65,9 @@ courtiers, 22 item plates and a still. `data/art/MISSING-PLATES.md` lists
 what is missing, with prompts (`scripts/art_missing.py --game wicked-garden`
 regenerates it).
 
+The overhaul's 31-plate art pack was **not made** (the owner deferred it on
+2026-12-01): the Garden keeps these plates and the procedural fallbacks.
+
 ## Sounds
 
 Heard in the browser (v0.24.0, `data/sounds/sounds.yaml`; glints and paper). The files are the engine's; each sound has a synthesised fallback. One action makes one sound.
@@ -110,6 +113,10 @@ From CLAUDE.md's "Deliberately deferred" list:
   lock (band 130-240); and nothing ever cuts a thread with the mirror-glass
   knife. The story ships no `skills.yaml`, so its three `hard` checks play as
   `standard`. CLAUDE.md has each row.
+- **No live play.** No model has narrated a Garden turn (the owner deferred
+  it on 2026-12-01); the story's prose, night and morning lines and doors are
+  verified by tests and the doors harness only. The 31-plate art pack is
+  deferred too (see Art).
 - **`mortal_threshold`, the entry location, has no plate on purpose.** It
   hosts the ten-card prologue, so a new player sees no scene art until the
   prologue ends. Six of the fourteen places have no plate.

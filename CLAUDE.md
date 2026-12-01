@@ -10,31 +10,35 @@ release to release.
 
 ## Status
 
-**v0.26.0** (engine correctness and tools, the owner's triage of an outside review: negations and third-party checks scoped to the clause, intent options ranked before the cap, a test suite that runs in 39.5 minutes where v0.25.0's took 93.0, counterfactual echoes in epilogues, the turn journal, checkpoints, branch and what-if with Studio's Runs tab, a per-model compliance record and report, and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs) is the current release, after **v0.25.0** (The Clockwork Dark's overhaul: four people placed, two secret places, every road banded, the eight endings each locked at a door by a card dealt where its person is, fourteen decks and 34 cards carrying the critical path, Sera's levy and Sergeant Venn's bargain, overlays that press engine intents, a 47-plate art pack made on Forge Neo, the doors harness and its balance pass, and live play on LM Studio, T16), **v0.24.1** (a repair: the GOVERNANCE file check left the gitignored `config/local.yaml` out, found by CI on Linux) and **v0.24.0** (sound effects for the engine and every story, READ RECEIPTS' morning after and four more life-event decks, and v0.23.0's deferred tail); v0.27.0, The Wicked Garden's overhaul, is next (CHANGELOG.md has every release since 0.4.0;
+**v0.27.0** (The Wicked Garden's overhaul: each day ends in a night and a morning of your own, forced cards that keep their chapter, the bargains struck and renegotiated by cards and the contracts overlay, the labyrinth dealt, all 23 endings locked at doors, four court visits, counterfactual echoes, a doors harness and balance pass, the overlays' verbs, and the people strip, ending plate and night line; its 31-plate art pack and live play were deferred by the owner on 2026-12-01) is the current release, after **v0.26.0** (engine correctness and tools, the owner's triage of an outside review: negations and third-party checks scoped to the clause, intent options ranked before the cap, a test suite that runs in 39.5 minutes where v0.25.0's took 93.0, counterfactual echoes in epilogues, the turn journal, checkpoints, branch and what-if with Studio's Runs tab, a per-model compliance record and report, and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs), **v0.25.0** (The Clockwork Dark's overhaul: four people placed, two secret places, every road banded, the eight endings each locked at a door by a card dealt where its person is, fourteen decks and 34 cards carrying the critical path, Sera's levy and Sergeant Venn's bargain, overlays that press engine intents, a 47-plate art pack made on Forge Neo, the doors harness and its balance pass, and live play on LM Studio, T16), **v0.24.1** (a repair: the GOVERNANCE file check left the gitignored `config/local.yaml` out, found by CI on Linux) and **v0.24.0** (sound effects for the engine and every story, READ RECEIPTS' morning after and four more life-event decks, and v0.23.0's deferred tail); v0.28.0, NEON CITY's overhaul, is next (CHANGELOG.md has every release since 0.4.0;
 each story's own changes are in `games/<slug>/CHANGELOG.md`).
 
-**Windows, v0.26.0 (`scripts/run_tests.py full --limit-minutes 240`, measured 2026-11-30 at
-the release): 9332 passed, 29 skipped, 0 failed in 39.5 min** (v0.25.0: 93.0 min; parallel phase
-8820 passed, 14 skipped in 28.7 min, v0.25.0's 82.4; serial phase 512 passed, 15 skipped, 1 failed in
-10.6 min). The one failure, `tests/test_admin_model.py::test_a_worker_restarted_for_another_reason_during_the_drain_boots_under_the_old_file`,
-passed on the automatic solo re-run (13 s) and is the run's one `FLAKY (passed on solo re-run)` line, a hosted
-test on this workstation's loopback. The heaviest units: `tests/test_social_save_size.py`'s day-180 attentive and
-bachelor saves 1680 s and 1672 s (devoted 579 s), `tests/test_social_turn_cost.py`'s day-60 pin 663 s (v0.25.0: about
-811 s before T4), `tests/test_simulate_thief.py::measured_living` 283 s, `tests/test_social_commit_scope.py`'s
-rollback pin 206 s, `tests/test_simulate_social.py`'s latency rows 144-202 s; the run's log does not print each
-worker's finish time. Nothing needed fixing after the run, and the three slow social files passed on this branch
-(T4's caches and T3's heavy-first scheduler moved no byte). The release is slow because of READ RECEIPTS' `slow` pins;
-`run_tests.py full`'s default limit is 240 minutes. The run's log does not itemise its 29 skips
-(v0.24.0 had 28); the known set: `tests/test_llm_live.py` (unless `CLOCKWORK_LIVE_LLM` names the configured model server); the ten
-tests of `tests/test_docker_smoke.py` (opt-in, `CLOCKWORK_DOCKER_SMOKE=1` and a built image); the
-stamina soft-lock test's stories with no rest verb; THE LONG CON's word-limit check;
-`tests/test_constraints.py`'s installed-version check for `faster-whisper` and `gunicorn` (neither
-installed on Windows); the POSIX-only tests; one bus test skipped by design; and
+**Windows, v0.27.0 (`scripts/run_tests.py full --limit-minutes 240`, measured 2026-12-01 at
+the release): 9682 passed, 39 skipped, 0 failed in 43.0 min** (v0.26.0: 9332 passed, 29 skipped in 39.5 min; parallel phase
+9168 passed, 24 skipped in 31.7 min, v0.26.0's 28.7; serial phase 514 passed, 15 skipped in
+11.2 min, v0.26.0's 10.6). No test failed in either phase, so the run has no `FLAKY (passed on solo re-run)` line
+and no storage-check failure. The heaviest units: `tests/test_social_save_size.py`'s day-180 bachelor and
+attentive saves 1854 s and 1847 s (devoted 611 s), `tests/test_social_turn_cost.py`'s day-60 pin 696 s,
+`tests/test_simulate_garden.py`'s `three_seeds` fixture 481 s (new; its first test carries the setup),
+`tests/test_simulate_thief.py::measured_living` 296 s, `tests/test_social_commit_scope.py`'s rollback pin 221 s,
+`tests/test_simulate_social.py`'s latency rows 147-218 s, `measured_collisions` 170 s. The run printed no
+`add to HEAVY_UNITS` advisory line (the garden's fixture was already weighed, 6 minutes). The slow social files
+passed on this branch. The run's log does not itemise its 39 skips (v0.26.0 had 29; the ten more are not
+named by the log, a concern recorded in the release report); the known set: `tests/test_llm_live.py` (unless
+`CLOCKWORK_LIVE_LLM` names the configured model server); the ten tests of `tests/test_docker_smoke.py` (opt-in,
+`CLOCKWORK_DOCKER_SMOKE=1` and a built image); the stamina soft-lock test's stories with no rest verb; THE LONG
+CON's word-limit check; `tests/test_constraints.py`'s installed-version check for `faster-whisper` and `gunicorn`
+(neither installed on Windows); the POSIX-only tests; one bus test skipped by design; and
 `tests/test_media_xai.py::test_the_suite_never_resolves_the_repositorys_key_file` (it needs the owner's
-gitignored `xai_api_key.txt`, so it runs on the owner's machine only). Plus **909 client tests** in
-58 files under `ui/tests/` (`npm test --prefix ui`; `npm ci --prefix ui` once first). The layout check (`npm run layout-check --prefix ui`) and `scripts/doctor.py` were not re-run at this release (v0.25.0's passed; the client tests and the committed `dist` check were). `fast` was
-not re-measured (v0.21.1: about 5.8 min). Not run for this release: the 40-seed simulator confirmation
-for READ RECEIPTS (the owner's 10-seed scale stands), and READ RECEIPTS' scripted live play.
+gitignored `xai_api_key.txt`). Plus **936 client tests** in 60 files under `ui/tests/` (`npm test --prefix ui`;
+`npm ci --prefix ui` once first). **The layout check passed** for The Wicked Garden
+(`scripts/screenshot_runs.py --serve wicked-garden --exit-with-parent` over a scratch root of 17 runs built with
+no model, then `ui/tools/layout-check.mjs --story wicked-garden`): the start, sounds, deck and play runs ok at
+1366x768, 900x600, 390x844 and 844x390; the committed `dist` check passed with the client tests; `scripts/doctor.py`
+was not re-run. `fast` was not re-measured at the release (T14's, 2026-12-01: 9026 + 344 passed, 11.1 min).
+**Not run for this release: live play** (The Wicked Garden has never been narrated by a model; T16, deferred by the owner on
+2026-12-01), **the art pack** (T15's 31 plates on Forge Neo, deferred the same day) and the simulators beyond T10's
+doors harness (`scripts/simulate_garden.py`, seeds 0-39, five rows missed and recorded under Deliberately deferred).
 Re-measure and restate these at every release rather than trusting this line.
 A bare `pytest` is the fast tier since v0.21.1 (`slow` and `process` left
 out); the numbers above are `--full`.
@@ -191,8 +195,8 @@ only once the last of them lands:
 | v0.24.0 | Sound effects for the engine and every story (owner's brief: docs/superpowers/briefs/2026-10-13-sound-effects-brief.md): sound as client-side data (`content/sounds/sounds.yaml` and a story's `paths.sounds`; twenty-five engine events; synth sounds, fifteen CC0 Kenney `.ogg` files with synth fallbacks, 216,524 of a 1 MiB budget), the server's two routes and file route, the client sound engine and triggers, the settings, the audition page (`/?sounds=1`) and a palette for each of the six played stories (dev-story hears the engine's set); READ RECEIPTS' morning scene after a stay-over, four more life-event decks (`lift_out`, `family_visit`, `wedding_invite`, `neighbour_party`), the lift fix and the news windows (moved from v0.23.0 at its checkpoint C1); and v0.23.0's deferred tail: the full balance pass (T11: 19 rows banded, 19 deferred by data, one data change), the docs pass (T13) and the whole-branch review (T14). **T12, live play with a model (the addendum-4 meet-up walk, listening to the sounds), was DEFERRED by the owner on 2026-10-26** (Deliberately deferred) | **shipped** |
 | v0.25.0 | The Clockwork Dark overhaul (docs/superpowers/specs/2026-10-27-v0.25.0-clockwork-dark-overhaul-design.md): the eight endings at doors, the critical path on cards, Sera's levy and Venn's bargain, four people placed, two secret places, every road banded, overlays that press intents, the encounter and sheet screens, a 47-plate art pack (Forge Neo), the doors harness and balance pass (five rows missed, Deliberately deferred), live play on LM Studio in part (T16) | **shipped** |
 | v0.26.0 | Engine correctness and tools (the owner's triage of an outside review, 2026-10-27): negation and third-party checks scoped to the clause, intent options ranked before the cap, the suite's runtime (39.5 min `full`, from 93.0), counterfactual echoes, the turn journal, checkpoints, branch and what-if, a replay inspector in Studio, a per-model compliance record and report, and the barter, no-session map and respawn fixes | **shipped** |
-| v0.27.0 | The Wicked Garden overhaul (docs/superpowers/specs/2026-11-30-v0.27.0-wicked-garden-overhaul-design.md): the calendar's nights and mornings, forced cards that keep their chapter, the bargains wired (cards and overlay), the labyrinth dealt, all 23 endings at doors, four court visits, counterfactual echoes | **in progress** on `release/v0.27.0`: T0-T14 complete (engine T1-T5, the doors T6-T7, counterfactuals T8, the oath and clauses T9, the doors harness and balance pass T10, the overlays' verbs T11, the people strip, ending plate and night line T12, the docs pass T13, the whole-branch review and its fixes T14: no REFUSED line for a value held at its bound, the oath, renegotiation and cut told in words, the session's storage root restored after every test, findings 4 and 6 deferred below); T14's `run_tests.py fast` (2026-12-01): 9026 + 344 passed, 16 + 3 skipped, 0 failed in 11.1 min, no FLAKY line; checkpoint C1 (2026-11-30, after T9) ran one `run_tests.py fast`, 9000 + 344 passed with one failure an earlier task's run missed -- `tests/test_deck_beat_when.py`'s other-stories pin, which T6's beat `when:`s legitimately left, fixed test-side and re-run. **Remaining: T15 (the Garden's art on Forge Neo, gated on the owner starting Forge), T16 (live play, gated) and T17 (the release, which writes Status)** |
-| v0.28.0 | NEON CITY overhaul | queued |
+| v0.27.0 | The Wicked Garden overhaul (docs/superpowers/specs/2026-11-30-v0.27.0-wicked-garden-overhaul-design.md): the calendar's nights and mornings, forced cards that keep their chapter, the bargains wired (cards and overlay), the labyrinth dealt, all 23 endings at doors, four court visits, counterfactual echoes, a doors harness and balance pass, the overlays' verbs, the people strip, ending plate and night line, and the whole-branch review's fixes | **shipped** (2026-12-01; `run_tests.py full` 9682 passed, 39 skipped, 0 failed in 43.0 min; its 31-plate art pack, T15, and live play, T16, were **deferred by the owner on 2026-12-01**) |
+| v0.28.0 | NEON CITY overhaul | **next** |
 | v0.29.0 | THE LONG CON overhaul | queued |
 | v1.0.0 | Every story finished, each with its art and live play -- `hue-and-cry`'s being a thief mistaken for "the Magpie" in the candle-port of Tallowmere, eight endings, a ~55-plate Grok art pack -- tagged only once this lands. `dev-story` is the engine's test bench, not a story, and is not overhauled | queued |
 
@@ -312,6 +316,11 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 - `mortal_threshold`, the Garden's entry location, has no plate on purpose (it
   hosts the ten-card prologue), so a new player sees no scene art until the
   prologue ends.
+- **The Wicked Garden's art pack was not made** (v0.27.0 T15, owner decision 2026-12-01): the spec's
+  31 plates (on Forge Neo) are deferred, so the Garden keeps the plates it had (eight location plates,
+  Sophia's portrait states, the courtiers, 22 item plates and a still, `data/art/manifest.yaml`) and the
+  procedural fallbacks for every subject without one. `data/art/MISSING-PLATES.md` lists what is missing.
+  Beside the `mortal_threshold` row, which stays true on its own.
 - The studio review queue can keep one draft but does not draft from the
   browser.
 - A failed overlay read says "Waiting for the turn to finish." (v0.27.0 T14 review, finding 4):
@@ -1020,7 +1029,10 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   - The replay (`tests/test_rr_playtest_replay.py`) drives the engine with the stub narrator; the real model's
     words, the 80-200 word length and the pane's layout were to be played by hand in
     live play, which is deferred (above).
-- **Live play with a model: the flagship's in part (v0.25.0 T16); READ RECEIPTS' scripted walk never
+- **Live play with a model: the flagship's in part (v0.25.0 T16); The Wicked Garden never (v0.27.0 T16,
+  deferred by the owner on 2026-12-01: no model has narrated a Garden turn, so its night and morning
+  lines, the card beats' prose, the bargains and the doors are test- and harness-verified only);
+  READ RECEIPTS' scripted walk never
   done (v0.23.0's T31, v0.24.0's T12; the owner deferred it again on 2026-10-26).** v0.23.0 shipped
   without its last four tasks, moved to the end of v0.24.0: T29b ran there as T11 (above, at the
   owner's 10-seed scale, not the 40-seed confirmation), T32 as T13 (the docs pass) and T33 is T14;
