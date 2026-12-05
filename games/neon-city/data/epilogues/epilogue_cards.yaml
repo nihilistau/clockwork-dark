@@ -10,7 +10,7 @@
 # numbers where numbers exist, no dice talk, no game nouns, nobody
 # monologues.
 #
-# Version: v0.1.0 [2026-08-14]
+# Version: v0.2.0 [2026-12-04]
 
 version: 1
 
@@ -67,6 +67,79 @@ cards:
           public and the city stopped adding up. I keep a copy of everything,
           you know that. There has never been less worth keeping. It is
           wonderful.
+
+  beta_city:
+    title: "Beta City"
+    card_m: |-
+      You do not switch it off. You run it. Not the whole city -- nobody
+      ships the whole city on day one -- but a district, then a ward, then a
+      bus route nobody will notice changing until the old one feels wrong.
+
+      The trial has three protocols now and you wrote the third. Forty
+      thousand people live inside it without a consent form. Their outcomes
+      are better. That is the part you say out loud in the reviews.
+    card_g: |-
+      The hall hums under a new load: not a forecast any more, a test plan.
+      Every confidence interval has a control group, and the control group
+      is the rest of the Sprawl.
+
+      Your badge says EMPLOYEE 0000. You asked once what the zeros meant.
+      Okonkwo said it meant you came before the count of people who matter
+      to the result.
+    echoes:
+      - speaker: ifeoma_okonkwo
+        text: |-
+          The first subject always asks whether they were the experiment or
+          the scientist. I tell them the truth: the data does not
+          distinguish. You stopped asking in the second week. I noted that.
+
+  standing_order:
+    title: "Standing Order"
+    card_m: |-
+      You do not switch it off. You enforce it. Every morning the count
+      sends the review desk a list of where trouble will be, and every
+      morning you are there before it. The arrests are polite. The arrests
+      are always on time.
+
+      The Grid learns your face the way it once learned the weather: as a
+      thing that arrives when it was forecast to. Runners route around you.
+      You know which ones, because you used to take those routes.
+    card_g: |-
+      The hall hums the way it always hummed. It does not know which side of
+      the glass you stand on, and it would not change a figure if it did.
+
+      Your old warrant is in a drawer in Bright's desk, stamped VOID. She
+      keeps it the way some people keep a photograph.
+    echoes:
+      - speaker: odalys_bright
+        text: |-
+          I signed the paper on you twice. Once to bring you in, once to
+          bring you on. The second one took longer. The first one was more
+          honest. Report at 06:00.
+
+  house_rules:
+    title: "House Rules"
+    card_m: |-
+      You do not switch it off. You put a price on it. A forecast for a
+      tower costs what a tower can pay. A forecast for a runner costs a
+      favour, called in later, at a time the house chooses.
+
+      Within a season the whole Sprawl has an account. Nobody reads the
+      count for free, and nobody is refused a reading either -- refusal is
+      bad for business, and the house does not do bad business.
+    card_g: |-
+      The hall hums at the same pitch, but every query that reaches it now
+      passes a counter first. The counter is in the Pit, under a red bulb,
+      and the bulb is never off.
+
+      Your name is on no receipt. That was the first rule you wrote, and the
+      only one the house has never repriced.
+    echoes:
+      - speaker: rho
+        text: |-
+          Everything has a provenance and everything has a price. You were
+          the first thing I could not trace. I still cannot. I charge extra
+          for that now.
 
   long_quiet:
     title: "The Long Quiet"

@@ -23,9 +23,13 @@
 # escalation, ending in the knockout shape (you wake on Ripper Street short
 # a clinic bill) without a combat roll anywhere.
 #
-# NO `forces_scene:` ANYWHERE. This story ships no decks; a forced scene
-# naming nothing is a promise with no scene behind it. The setpieces these
-# clocks owe are quests, gated on the flags the beats set.
+# ONE `forces_scene:` (v0.28.0 T6): the timestamp's `timestamp_due` beat names
+# `ap2_wherever_you_stand` (data/scenes/ap2_wherever_you_stand.yaml), the
+# appointment dealt wherever the runner stands the turn the date arrives. A
+# forced deck honours its own `when:`, so a run that answered the appointment
+# at the lift (`AP1`) is never dealt it. The collections clock forces nothing:
+# its beats set flags the quests read. The other setpieces these clocks owe are
+# quests and decks gated on the flags the beats set.
 #
 # Version: v0.1.0 [2026-08-14]
 
@@ -94,11 +98,13 @@ clocks:
           - { type: awareness, delta: 4, why: "the file's date is close enough to feel" }
         text: "Two weeks gone. The date on the file has stopped being arithmetic and started being a place."
 
-      # Due. The appointment is a quest, not a beat -- this beat is the fact
-      # of the date arriving, wherever you happen to be standing.
+      # Due. The appointment is a quest and a card -- this beat is the fact
+      # of the date arriving, wherever you happen to be standing, and it owes
+      # the player the card (`AP2`, forced).
       - id: timestamp_due
         at: max
         set_flags: [timestamp_due]
+        forces_scene: ap2_wherever_you_stand
         world_events:
           - event_id: the_date_arrives
             text: "It is the day on the header. The rain is the rain from the render."

@@ -55,10 +55,12 @@ Version: v0.2.0 [2026-08-08]
 from __future__ import annotations
 
 import logging
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 import yaml
 
@@ -349,6 +351,56 @@ def _schema_values() -> dict[str, Any]:
         return {}
 
 
+def ceilings_for(values: dict[str, Any], bounds: dict[str, Any]) -> dict[str, int]:
+    """
+    Per-effect magnitude ceilings for a story with these declared ``values``
+    and this bounds file (``effect_ceilings``' precedence, made pure).
+
+    Precedence, weakest first:
+
+      1. derived from each declared value's own bounds,
+      2. the engine's base table (balance numbers that are not derivable),
+      3. ``data/rules/challenge_bounds.yaml`` (the story's explicit word).
+    """
+    ceilings: dict[str, int] = {
+        name: _derived_ceiling(spec) for name, spec in values.items()
+    }
+    ceilings.update(EFFECT_CEILINGS)
+    for name, raw in ((bounds or {}).get("ceilings") or {}).items():
+        ceilings[str(name)] = max(0, _int(raw))
+    return ceilings
+
+
+def allowed_for(values: dict[str, Any], bounds: dict[str, Any]) -> frozenset[str]:
+    """
+    Effect types a model-composed challenge may use in a story with these
+    declared ``values`` and this bounds file (``allowed_effect_types``' rule,
+    made pure): the engine's base set plus every declared value, less the
+    bounds file's ``denied:`` list.
+    """
+    allowed = set(ALLOWED_EFFECT_TYPES) | set(values)
+    for name in (bounds or {}).get("denied") or []:
+        allowed.discard(str(name))
+    return frozenset(allowed)
+
+
+#: V1 (v0.28.0): the ceilings and allowed types of the story being VALIDATED, which need not be the
+#: running one (``validation.validate_story`` never activates). None -- every turn -- reads the running story.
+_VALIDATING: ContextVar[Optional[tuple[dict[str, int], frozenset[str]]]] = ContextVar(
+    "spec_validating", default=None
+)
+
+
+@contextmanager
+def bounds_of(ceilings: dict[str, int], allowed: frozenset[str]) -> Iterator[None]:
+    """Bound authored effects as the named story would (the validator's scope; never set by a turn)."""
+    token = _VALIDATING.set((dict(ceilings), frozenset(allowed)))
+    try:
+        yield
+    finally:
+        _VALIDATING.reset(token)
+
+
 def effect_ceilings() -> dict[str, int]:
     """
     Per-effect magnitude ceilings for the RUNNING story.
@@ -361,15 +413,13 @@ def effect_ceilings() -> dict[str, int]:
 
     Rebuilt per call rather than cached: it is a dict comprehension over a few
     dozen entries, and a cache here would be a fourth thing to invalidate on a
-    game swap for no measurable gain.
+    game swap for no measurable gain. Inside ``bounds_of`` (the validator's
+    scope, v0.28.0 V1) it answers for the story being validated instead.
     """
-    ceilings: dict[str, int] = {
-        name: _derived_ceiling(spec) for name, spec in _schema_values().items()
-    }
-    ceilings.update(EFFECT_CEILINGS)
-    for name, raw in (load_bounds().get("ceilings") or {}).items():
-        ceilings[str(name)] = max(0, _int(raw))
-    return ceilings
+    scoped = _VALIDATING.get()
+    if scoped is not None:
+        return dict(scoped[0])
+    return ceilings_for(_schema_values(), load_bounds())
 
 
 def allowed_effect_types() -> frozenset[str]:
@@ -381,12 +431,12 @@ def allowed_effect_types() -> frozenset[str]:
     every one of them silently dropped. A story may subtract with a
     ``denied:`` list; it may not add a type the dispatcher does not implement,
     because the drop would then happen one layer later and without a receipt.
+    Inside ``bounds_of`` (v0.28.0 V1) it answers for the story being validated.
     """
-    allowed = set(ALLOWED_EFFECT_TYPES) | set(_schema_values())
-    bounds = load_bounds()
-    for name in bounds.get("denied") or []:
-        allowed.discard(str(name))
-    return frozenset(allowed)
+    scoped = _VALIDATING.get()
+    if scoped is not None:
+        return scoped[1]
+    return allowed_for(_schema_values(), load_bounds())
 
 
 @dataclass

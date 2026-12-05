@@ -371,8 +371,9 @@ does not list, but do not let it be pressed, and say why where you can. The
 flagship's barter, pack, recipes and notice board are the worked example
 (`ui/src/stories/clockwork-dark/`, `parts/ActionButton.jsx`). A string still
 declares no intent, so an overlay that sends words moves nothing in the save
-(NEON CITY's paper still does: a docs/GOVERNANCE.md NOT WIRED row; The
-Wicked Garden's contracts and mirror overlays press intents since v0.27.0 T11). Since v0.25.0 a plugin may also export
+(no shipped overlay sends one: the flagship's four, The Wicked Garden's
+contracts and mirror since v0.27.0 T11 and NEON CITY's paper and kit since
+v0.28.0 T11a press intents; docs/GOVERNANCE.md). Since v0.25.0 a plugin may also export
 `EndingArt({ending})`, which core's ending screen draws for the
 `gallery_unlock` block in place of its "Added to the gallery" line (the
 flagship's draws the ending's `gallery` plate).
@@ -636,7 +637,11 @@ What cuts across:
   (`deck.beat_when_problems`) refuses a `when:` on a `sequence` card (its
   beats are steps, not choices), a menu card whose every beat has one (it
   could be dealt with nothing to answer: keep one without), and an unknown
-  predicate. A beat without one binds exactly as before.
+  predicate. The one exception (v0.28.0): a beat whose `when:` is exactly
+  `none:` of every other beat's `when:` (order aside) is their complement, so
+  one beat always holds and every beat may be gated -- NEON CITY's pen offers
+  its fail-forward only when no pen is open (`games/neon-city/data/scenes/c9_the_pen.yaml`).
+  A beat without one binds exactly as before.
 - **A menu beat's `text` is the narrator's; its `label` is the player's**
   (v0.21.0). The narrator is handed the full `text` ("render it, do not
   replace it"), and the intent enum names the beat by it. The player's chip,
@@ -668,8 +673,23 @@ What cuts across:
   smaller `spec.MAX_TEXT` (400) bounds only what a model composes mid-turn.
   Past a cap the loader cuts; since v0.17 the validator names every cut in a
   story's own files as an error (`check_truncated_content`), so shorten or
-  split the line -- no shipped line comes near it (the longest, 899). The
-  narrator reads every character of it, so a note to yourself or to the
+  split the line -- no shipped line comes near it (the longest, 899). A
+  story's own word on the ceilings is `paths.challenge_bounds` (a YAML file,
+  `ceilings: {gold: 1500, reputation: 15, standing_dita: 40}` and an optional
+  `denied:` list), read above the derived ceilings and the engine's base table
+  (`gold` 25, an open value 10). It bounds every AUTHORED deck beat, ending
+  module and thread hook, and a model-composed challenge as well, so a story
+  that also declares `paths.challenges` widens those too. Write money as
+  `{type: gold, delta: N}`: `{type: stat, stat: gold}` is not an allowed type
+  and is dropped. Since v0.28.0 the validator reports, as an ERROR, every
+  authored effect the bounder drops (`bound_dropped`) or clamps
+  (`bound_clamped`) in those places, ending variants' beats, opening choices
+  and set-piece challenges included (V1, in
+  `check_truncated_content`), read under the VALIDATED story's own
+  `state.yaml` and bounds file whichever story is running: a ceiling too low
+  for its content fails the validator instead of paying less at play.
+  NEON CITY's `data/rules/challenge_bounds.yaml` is the worked example. The
+  narrator reads every character of a card's text, so a note to yourself or to the
   engine (`RUNTIME:`, "NOTE: the design...", "open the thread through the
   thread tool") goes in a YAML comment beside the card or beat, never in
   its `text`: the narrator never acts (AGENTS.md rule 1), and
@@ -802,6 +822,21 @@ What cuts across:
   test_every_deck_is_due_only_when_a_card_can_be_dealt` holds the shape. The
   cost is that the two copies must move together: change a card's `when:`
   and change its line in the tail.
+- **One card per deck, for a deck placed by what is true (v0.28.0).** A
+  repeatable deck whose `when:` stays true while its cards' own eligibility
+  moves deals one card and strands the rest: `director.begin` spends a deck
+  that deals nothing, and `director.rearm` re-arms a repeatable deck only
+  when its own `when:` is seen false. The `any:` tail above covers a deck of
+  several cards that each stand alone; for a story that PLACES its critical
+  path (a card rises when its person arrives or its stage moves), write one
+  card a deck and make the deck's `when:` that card's whole condition, the
+  card carrying none. A card answered (or declined) is offered again only
+  once its condition falls and rises: the next visit, its person's return, or
+  a value it reads moving. NEON CITY's 57 decks
+  (`games/neon-city/data/scenes/`) are the worked example, held by
+  `tests/test_neon_city_doors.py`; a menu whose every beat is gated is
+  accepted only when one beat's `when:` is the exact `none:` of the rest
+  (`deck._has_complement_beat`, `C9_the_pen`).
 - **A chapter may end with a night: `on_finish: { advance_to_hour: H }`**
   (v0.27.0). When a hand of a deck that carries it finishes on its own -- its
   last card answered, not cut short by a death or by a card that played an
@@ -1152,7 +1187,11 @@ everything and you have authored a countdown, not an economy — the flagship
 shipped that bug and `scripts/simulate.py` is how it was found); danger and
 encounters must agree. Every vendor id in `economy.yaml` must be an NPC
 scheduled in `npc_schedules.yaml`, or the shop has no keeper — the validator
-says so.
+says so. A story whose vendors are scheduled NPCs rather than procgen rows
+sets `settings: {trade: {scheduled_vendors: true}}` in its `game.yaml` (NEON
+CITY's does, v0.28.0 T11a): without it the barter screen and the overlay's buy
+and sell rows list only the run's procgen cast, so a scheduled vendor never
+appears there.
 
 **Arcs and acts.** `arcs.yaml` maps an arc id to `name`, `blurb`, `order`,
 `involvement`, `default`, `requires_all`/`requires_any` (the shared condition
@@ -1366,6 +1405,20 @@ chance is above zero and no row is eligible is a roll that cannot pay off
 (`games/hue-and-cry/data/encounters/streets.yaml`, measured by
 `scripts/simulate_streets.py`).
 
+**No `trigger:` block, no encounters.** Every key above defaults to 0, so a
+story whose encounter files carry rows but no `trigger:` block (or one with
+neither `base` nor `per_danger_dc` nor `min_chance` above 0) and no row
+`min_chance`, or a block whose `max_chance` is 0 or less, rolls 0.0 on every
+road: its rows are drawn only by
+`encounter.begin` (the Law, a job), never by a walk. The validator warns
+("no leg can open an encounter", v0.28.0). NEON CITY shipped that way until
+v0.28.0 T9b (`games/neon-city/data/encounters/rules.yaml` now gives its
+roads their chance); THE LONG CON still does (its overhaul, v0.29.0). The
+same file is where `scene:` (rounds, resolve, `ends_on`) and
+`degree_fallback:` live: without `scene:` a degree strips no resolve and
+none ends the scene, so it runs its full three rounds and a failure's
+effects are paid each round.
+
 **`min_chance`** on an encounter row (v0.15, a number in (0, 1]) raises the
 leg's chance to at least that WHILE the row is eligible for the leg
 (`encounter.row_floor`, `leg_chance`), capped at `trigger.max_chance`, and
@@ -1375,6 +1428,19 @@ welshed_on_pell` -- that should find them on streets whose own daytime
 danger is near zero. For anyone the row does not match, the leg's chance
 and every ENCOUNTER draw are exactly what they were (asserted). The row
 still competes by `weight` once the leg triggers.
+
+**`triggers.when`** on an encounter row (v0.28.0) is one context-free condition
+in the shared grammar (meters, values, items, flags and events; the validator
+refuses what needs a quest's progress or a story ledger, `days_in_stage`,
+`days_since_started` and `disposition`, by `quests.CONTEXT_FREE_FORBIDS`). It is
+read last of the flat filters, draws nothing and writes no game state (the
+event predicates `event_seen`, `days_since_event` and `visited` do get-or-create
+the empty `quests._meta` block, CLAUDE.md's deferred `_meta` row), and, because
+`row_floor` reads the eligible set, it moves a declaring story's leg chance from
+state alone. NEON CITY's heat tiers are the worked example: `a_tail` from heat 20,
+`patrol_stop` from 45, `bounty_team` from 70, `kill_order` from 90, and the
+weather's `acid_bite` and `storm_front` on the `acid_rain` and `rain` events. A
+story that writes no `when:` pays nothing and its encounters are byte-identical.
 
 **`on_roads: false`** on an encounter row keeps it off every road whatever its
 `triggers` say, while `encounter.begin` still opens it on demand. It is for a
@@ -1468,6 +1534,66 @@ Two things you *can* author:
   on every arrest (the drain in the cell floor), and the Old Bell Tower's
   `known_when` (seen from the Rooftop Road). A story that declares no
   placements generates exactly the paths it always did.
+- **`requires:` on a road (a gated road, v0.28.0).** A secret is a PLACE's (the
+  player must not know it exists); a gate is a ROAD's (the player knows the
+  place and may not take this road to it now). A connection may declare
+  `requires:`, a context-free condition in the shared grammar (no ledger or
+  quest-progress predicate: it is asked with neither), its top-level clauses
+  optionally `id`'d, with `refusals:` (`{<clause id>: sentence}`) and a
+  `refusal:` default:
+
+  ```yaml
+  connections:
+    the_wire:
+      hours: 1
+      requires:
+        all:
+          - { id: papers, flag: papers_ok }
+          - { id: calm, not_flag: hunted }
+      refusals:
+        papers: The checkpoint passes paper or nobody.
+        calm: The mast reads faces.
+      refusal: Not tonight.     # optional; else the engine's "That road is closed to you."
+  ```
+
+  One reader, `locations.road_refusal`, answers every caller: while it speaks,
+  the road is left out of the travel enum (unsamplable), a travel choice to it
+  (one offered while the road was open, a resume chip) and `move_to` are both
+  refused with its sentence (the refusal reaches the prose; but while a card,
+  encounter, set-piece or job owns the turn, a travel choice is refused because
+  of THAT, "travel is not something you can do here right now", and the gate is
+  not consulted), the map draws the road with `closed: <sentence>` (its one
+  line dimmed when the way out of the place the map is focused on is closed, or,
+  for a road that does not touch it, when every way along it is), and the
+  resume choices skip it. The narrator
+  is not told the road is closed or why for the turn in hand: it simply is not
+  offered (docs/GOVERNANCE.md, NOT WIRED; NEON CITY's prompt states its gates
+  as standing law, the client draws the closed road with its sentence). The sentence is the
+  `refusals:` line of the first failing `id`'d clause in authored order, else
+  `refusal:`, else the engine's line. A sessionless map shows no closures. It
+  gates that direction only: the return is its own row, and a return the
+  loader mirrors carries no `requires` (write the return yourself to gate
+  both ways). A discovered hidden path to the far end is not an edge and is a
+  way round: offered and walked whatever the gate says, but costed as the road
+  it shortens -- only its hours drop; the road's danger, awareness drift,
+  minutes and encounters still apply (CLAUDE.md, Deliberately deferred). A place can be both:
+  found by `known_when`, entered by its gated road. The validator checks
+  `requires` against the grammar (a ledger or progress predicate is an
+  error), every `refusals:` key against the clause ids, and refuses
+  `refusals:`/`refusal:` on an edge with no `requires:`. (The spec's fourth
+  check, `requires` on an edge of a story with no graph, has no code: a story
+  with no graph has no edges to carry it.) A story whose roads declare no
+  `requires:` pays nothing and plays byte-identically.
+
+  **The map judges every road from where the player stands.** The map asks
+  `road_refusal` for every road of every place it draws against the live
+  state, so a gate is drawn as it would answer the player NOW, not as it
+  would answer them at the road's far-off start. Write gates on what the
+  player carries, has done or is known as (flags, items, values, reputation,
+  events), as NEON CITY's do: a gate on `at_location` or `npc_here` is
+  accepted by the validator but draws every remote road wrong (open or closed
+  by where the player is, not where the road starts) -- it can only describe
+  a road from the player's own place (docs/GOVERNANCE.md, NOT WIRED).
 - **Nothing else.** Points of interest are DERIVED — an active quest stage that
   names a location becomes an objective pin, a vendor who trades there becomes
   a vendor pin. There is deliberately no map-pins file: a second place to
@@ -1747,6 +1873,17 @@ An honest vendor (no `fence: true`) sells a mixed stack's clean and cool
 units normally and refuses only the hot ones, in its own voice. Both read
 `thievery.heat_split` per unit, never per item, so a mixed stack of clean and
 stolen goods is never priced or refused as a whole.
+
+**A counter's markup by condition (v0.28.0).** A trade table may carry a
+top-level `markup:` list of `{when, factor, label}`: the FIRST row whose `when`
+holds (the shared grammar, no ledger, `CONTEXT_FREE_FORBIDS`) multiplies every
+BUY quote's unit price by `factor` (a number in [1.0, 3.0]) before it is rounded
+(every row needs a `when`, a `factor` and a `label`), and the receipt, and a
+`buy`'s, carries `markup: {factor, label}` (the `/api/trade` `sells` rows
+carry the same key, and only when one applied). The sell side is never marked up.
+Order the rows from the steepest down. NEON CITY's four rows read heat (20, 45,
+70, 90). A story with no `markup:` pays nothing; `trade.markup_problem` is the
+validator's check and `check_tables` reports it as an ERROR.
 
 **A vendor who will not buy from you.** Any trade profile (a fence or not)
 may declare `refuses_to_buy: {when: <condition>, text: <her words>}`. While

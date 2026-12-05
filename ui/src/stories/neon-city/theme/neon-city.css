@@ -502,6 +502,25 @@
 
 .nc-approach__point { color: var(--nc-accent); }
 
+.nc-approach__key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  border: var(--border-hair) solid var(--nc-accent);
+  border-radius: var(--nc-radius);
+  color: var(--nc-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* Not offered this turn (spec 8.2): a dashed one-pixel border and the muted ink, no number. */
+.nc-approach.is-unlit {
+  border: 1px dashed var(--nc-hairline);
+  background: transparent;
+  color: var(--nc-grey-dim);
+}
+
 /* A price on a move is gold, like every other price in the product. */
 .nc-approach__cost {
   font-family: var(--font-mono);
@@ -594,37 +613,144 @@
   color: var(--nc-grey);
 }
 
-.nc-paper__cutters {
+.nc-paper__moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0;
+  padding: var(--space-2) 0 0;
   list-style: none;
+  border-top: var(--border-hair) solid var(--nc-hairline);
+}
+
+.nc-paper__move {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.nc-paper__moves .btn {
+  flex: none;
+  min-width: 8.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.nc-paper__moves .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+
+.nc-paper__move-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   font-family: var(--font-ui);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
   color: var(--nc-grey);
 }
 
-.nc-paper__moves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: var(--border-hair) solid var(--nc-hairline);
+.nc-paper__why {
+  font-size: var(--text-xs);
+  color: var(--nc-grey-dim);
 }
 
-.nc-paper__moves .btn {
+.nc-paper__instrument {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nc-grey-dim);
 }
 
-/* Breaking is the move that feeds the burned ending. It reads as the alarm it
-   is, and it is still a peer of the other two -- an escape route offered in
+.nc-paper__table { margin-top: var(--space-4); }
+
+.nc-paper__table-title,
+.nc-kit__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nc-accent);
+}
+
+/* Cutting is the move that feeds the burned ending. It reads as the alarm it
+   is, and it is still a peer of the others -- an escape route offered in
    grey is a bluff. */
 .nc-paper__break {
   border-color: rgba(239, 68, 68, 0.45);
   color: var(--text-danger);
 }
+
+/* ---------- the kit ---------- */
+
+.nc-kit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nc-kit__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nc-kit__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hair) solid var(--nc-hairline);
+  border-radius: var(--nc-radius);
+  background: var(--nc-glass);
+}
+
+.nc-kit__press {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+}
+
+.nc-kit__press[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+
+.nc-kit__verb {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nc-accent);
+}
+
+.nc-kit__price {
+  font-family: var(--font-mono);
+  color: var(--nc-gold);
+}
+
+.nc-kit__markup {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  color: var(--text-danger);
+}
+
+.nc-kit__vendor,
+.nc-kit__empty {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--nc-grey);
+}
+
+.nc-kit__counter { display: flex; flex-direction: column; gap: var(--space-3); }
+.nc-kit__tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* ---------- the roads ---------- */
 
@@ -692,4 +818,108 @@
 :root[data-reduce-motion="true"] .nc-ladder__step,
 :root[data-reduce-motion="true"] .nc-approach {
   transition: none;
+}
+
+/* ---------- the ending plate (spec 8.6) ---------- */
+
+.nc-ending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.nc-ending__plate {
+  flex: none;
+  width: 100%;
+  min-height: 0;
+  height: min(14rem, 30vh);
+}
+
+/* ---------- the play screen's height budget (v0.28.0 T11b, layout-check) ---------- */
+
+/* A recap of the debt ("PREVIOUSLY: Owed: ...") runs three lines at 900px wide, and core's 8rem floor holds
+   two and a half of them under the people strip: on a short window the log's floor is three whole lines of
+   THIS story's narration (`logLines` in ui/tools/layout-probe.js). */
+@media (max-height: 819.98px) {
+  .scene__col--main {
+    --log-min: 9.5rem;
+  }
+}
+
+/* THE CONTACT STRIP SCROLLS IN ITS OWN ROW (the flagship's encounter rules, clockwork-dark.css). The
+   approaches are the only legal moves in an encounter, so they must be reachable at every size: the stage
+   takes the room and the strip scrolls among itself (the plate keeps its floor above it). */
+.scene__col--main:has(.nc-contact) {
+  grid-template-rows:
+    minmax(14rem, 7fr)
+    auto
+    minmax(var(--log-min), 3fr)
+    auto
+    auto
+    auto
+    auto;
+}
+
+.nc-stage:has(.nc-contact) > .nc-plate {
+  flex: 0 0 auto;
+  min-height: 0;
+  height: var(--visual-height);
+}
+
+.nc-contact {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nc-contact > * {
+  flex: none;
+}
+
+/* Below this the strip gives up its own scroller and the COLUMN scrolls (the flagship's reasoning: a stack of
+   one approach per row is taller than any share of the column). The wrapper clips and has a 0 floor, so both
+   are given back, or the approaches are clipped instead of reached. */
+@media (max-width: 600px), (max-height: 639.98px) {
+  /* The moves are the stage and the plate gives way (as the people strip's rule does under 640px tall): the
+     log keeps its lines, and the choices and the compose box stay on screen. */
+  .nc-stage:has(.nc-contact) > .nc-plate {
+    display: none;
+  }
+  .nc-contact {
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-1);
+  }
+  .nc-contact__intro {
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+  .nc-contact__moves {
+    gap: var(--space-1);
+  }
+  .scene__col--main:has(.nc-contact) {
+    /* Four whole lines of the log at 390px (v0.28.0 T17: the encounter run, a real walk since T9b, left three
+       and a cut line at the 7rem floor). The column scrolls here, so the room is free. */
+    --log-min: 10.5rem;
+    grid-template-rows: auto auto minmax(var(--log-min), auto) auto auto auto auto;
+  }
+  .scene__col--main:has(.nc-contact) > .stage-area {
+    overflow: visible;
+    min-height: auto;
+  }
+  .scene__col--main .stage-area > .nc-stage,
+  .nc-contact {
+    min-height: auto;
+    overflow: visible;
+  }
+}
+
+/* A short window with a pointer (900x600): the approaches wrap onto a second row, so each gives back a few
+   pixels of height; a coarse pointer (a phone) keeps its 44px targets. */
+@media (max-height: 639.98px) and (pointer: fine) {
+  .nc-approach {
+    min-height: 36px;
+    padding-block: var(--space-1);
+  }
 }

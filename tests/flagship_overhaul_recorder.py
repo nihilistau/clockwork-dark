@@ -449,8 +449,8 @@ def record_all_v0250() -> dict[str, Any]:
 
 
 FIXTURE_V0260 = Path(__file__).parent / "fixtures" / "flagship_overhaul" / "v0260.json"
-#: The story under change in v0.27.0: recorded, never compared here (its own tests hold it).
-UNDER_CHANGE = ("wicked-garden",)
+#: The story under change in v0.28.0: recorded, never compared here (its own tests hold it).
+UNDER_CHANGE = ("neon-city",)
 
 
 def overlay_dict(slug: str) -> dict[str, list[list[str]]]:
@@ -483,4 +483,66 @@ def record_all_v0260() -> dict[str, Any]:
     out = record_all_v0250()
     out["overlay"] = {slug: overlay_dict(slug) for slug in SEVEN}
     out["deck_keys"] = {slug: deck_keys(slug) for slug in SEVEN}
+    return out
+
+
+FIXTURE_V0270 = Path(__file__).parent / "fixtures" / "flagship_overhaul" / "v0270.json"
+
+
+def map_roads(slug: str) -> dict[str, str]:
+    """`default_api._roads` for every place, at the opening seed and with no session (E1, spec §11.3)."""
+    from engine.game import procgen
+    from engine.game.locations import LOCATIONS
+    from engine.scenes.default_api import _roads
+
+    with active(slug):
+        state = procgen.new_game_state(player_name="Ash", seed=OPENING_SEED)
+        out: dict[str, str] = {}
+        for place, row in sorted(LOCATIONS.items()):
+            out[f"{place}@state"] = sha(_roads(state, place, row))
+            out[f"{place}@none"] = sha(_roads(None, place, row))
+        return out
+
+
+def encounter_eligibility(slug: str) -> dict[str, list]:
+    """Every raw edge's eligible encounter ids and leg chance at the opening seed (E2, spec §11.3).
+    Reads state and draws nothing, so recording it moves no stream."""
+    from engine.game import encounter, procgen
+    from engine.game.locations import LOCATIONS
+
+    with active(slug):
+        state = procgen.new_game_state(player_name="Ash", seed=OPENING_SEED)
+        out: dict[str, list] = {}
+        for src, row in sorted(LOCATIONS.items()):
+            for dst in sorted(row.get("connections") or {}):
+                ids = sorted(str(r.get("id")) for r in encounter.eligible(state, src, dst))
+                out[f"{src}>{dst}"] = [ids, round(float(encounter.leg_chance(state, src, dst)), 9)]
+        return out
+
+
+def buy_quotes(slug: str) -> dict[str, str]:
+    """Every vendor's buy quotes for what it sells, at the opening seed (E3, spec §11.3).
+    A story with no trade table records {}."""
+    from engine.game import procgen, trade
+
+    with active(slug):
+        state = procgen.new_game_state(player_name="Ash", seed=OPENING_SEED)
+        try:
+            vendors = sorted(trade.vendors())
+        except Exception:  # noqa: BLE001 -- a story with no economy has no quotes
+            return {}
+        out: dict[str, str] = {}
+        for npc_id in vendors:
+            listing = trade.browse(state, npc_id)
+            items = sorted(str(r["item_id"]) for r in (listing.get("sells") or [])) if listing.get("ok") else []
+            out[npc_id] = sha([trade.quote(state, npc_id, item) for item in items])
+        return out
+
+
+def record_all_v0270() -> dict[str, Any]:
+    """Everything ``record_all_v0260`` records, plus the three seam captures, from b8f0cfb."""
+    out = record_all_v0260()
+    out["map_roads"] = {slug: map_roads(slug) for slug in SEVEN}
+    out["encounters"] = {slug: encounter_eligibility(slug) for slug in SEVEN}
+    out["quotes"] = {slug: buy_quotes(slug) for slug in SEVEN}
     return out

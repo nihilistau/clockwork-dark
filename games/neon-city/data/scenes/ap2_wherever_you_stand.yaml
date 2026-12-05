@@ -1,0 +1,58 @@
+# NEON CITY -- AP2, the minute wherever the file finds you (spec §4.3): forced by the timestamp clock's `timestamp_due`
+# beat (data/rules/clocks.yaml) the turn the date arrives, and dealt wherever the runner stands (no place in its
+# `when:`). The same four beats as `AP1`; not repeatable (no `repeatable:` key, the default), and it falls once the appointment is answered.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+# `appointment_resolved` is the load-bearing clause: every answer and the quest's `on_complete` and `on_fail`
+# write it, so `quest_completed` is a guard only (no reachable state completes the quest without the flag).
+# `appointment_missed` keeps a v0.27.0 save whose appointment expired (v0.27.0's `on_fail` wrote only that flag)
+# from being dealt a second chance (v0.28.0 T8 review M2).
+id: ap2_wherever_you_stand
+draw: 1
+when:
+  all:
+    - { flag: timestamp_due }
+    - none: [ { flag: appointment_resolved }, { flag: appointment_missed }, { quest_completed: the_appointment } ]
+cards:
+  - id: AP2_wherever_you_stand
+    required: true
+    tags: [menu, gm]
+    title: "Wherever You Stand"
+    text: >-
+      INTENT: the date on the file arrives, and the city does not ask where the runner is. CONSTRAINTS: the
+      rain is the rain from the render; the runner answers the minute with their presence, their absence, a
+      stand-in or nothing. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: keep_it
+        label: "Keep the appointment"
+        text: "Be in the alley at the minute the file names."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_kept }
+              - { type: flag, flag: appointment_resolved }
+      - id: break_the_pattern
+        label: "Break the pattern"
+        text: "Be somewhere the file cannot see at the minute it names."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_broken }
+              - { type: flag, flag: appointment_resolved }
+      - id: send_the_proxy
+        label: "Send the proxy in your coat"
+        text: "Put the effigy in the alley and walk the other way."
+        when: { has_item: proxy_effigy }
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_proxy }
+              - { type: remove_item, item_id: proxy_effigy, qty: 1 }
+              - { type: flag, flag: appointment_resolved }
+      - id: give_it_nothing
+        label: "Give it nothing"
+        text: "Do not choose. Let the minute pass without an answer."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_missed }
+              - { type: flag, flag: appointment_resolved }

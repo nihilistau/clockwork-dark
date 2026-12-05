@@ -227,6 +227,24 @@ locations:
         setting: "unchanged; time is a thing that happens upstairs"
         light: "the desk lamp, and the dark taking the rest"
 
+  # v0.28.0 T5: the secret place; no plate yet (T15 paints it).
+  the_undercroft:
+    subject: "A vaulted service tunnel under an old stadium, running off into darkness"
+    details: "wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls"
+    times:
+      dawn:
+        setting: "unchanged; daylight never reaches this deep"
+        light: "a cook-fire's orange glow far off, wet concrete catching it"
+      day:
+        setting: "unchanged, water running along the gutter"
+        light: "the cook-fire and one hand torch, everything else black"
+      dusk:
+        setting: "unchanged, the camp's tarps drawn"
+        light: "low orange firelight down the gallery"
+      night:
+        setting: "unchanged; the tunnel keeps one hour"
+        light: "a single torch beam on the chalk marks, the rest dark"
+
   shadow_crossing:
     subject: "Open dead ground between a distant wire and a far structure, no lights anywhere"
     details: "wrecks half-sunk in mud, rain moving in sheets, pre-corporate concrete stubs, a tiny torch-beam scale figure"

@@ -32,9 +32,12 @@
 import React from "react";
 
 import { matchedChoiceIds } from "@core/panels/approaches.js";
+import CoreEnding from "@core/screens/Ending.jsx";
 
 import { FileChip } from "./parts/Ladder.jsx";
-import { HexMark, PaperIcon, RoadsIcon, Wordmark } from "./parts/Marks.jsx";
+import { HexMark, KitIcon, PaperIcon, RoadsIcon, Wordmark } from "./parts/Marks.jsx";
+import EndingPlate from "./parts/EndingPlate.jsx";
+import KitOverlay from "./parts/KitOverlay.jsx";
 import Ledger from "./parts/Ledger.jsx";
 import PaperOverlay from "./parts/PaperOverlay.jsx";
 import RoadsOverlay from "./parts/RoadsOverlay.jsx";
@@ -70,6 +73,23 @@ function reduce(slice, action, next) {
 
   if (district === slice.district && watching === slice.watching) return slice;
   return { district, watching };
+}
+
+/**
+ * The ending screen (spec 8.6): the plate above core's epilogue, drawn from the `gallery` art kind. Core's
+ * own "Added to the gallery: <key>" line is left out of the order, so the key is never printed.
+ */
+function EndingScreen({ ending, ...rest }) {
+  if (!ending) return null;
+  const order = (ending.order?.length ? ending.order : ["title", "card_m", "card_g", "time_line"]).filter(
+    (name) => name !== "gallery_unlock"
+  );
+  return (
+    <div className="nc-ending">
+      <EndingPlate ending={ending} />
+      <CoreEnding ending={{ ...ending, order }} {...rest} />
+    </div>
+  );
 }
 
 const StartIntro = () => (
@@ -114,6 +134,7 @@ export default {
 
   Ledger,
   Stage,
+  Ending: EndingScreen,
   // Its Stage draws the encounter's approaches (spec §2.3), so core's
   // encounter panel stands down.
   ownsPanels: ["encounter"],
@@ -126,16 +147,17 @@ export default {
   hideChoices: (state) => matchedChoiceIds(state.world?.encounter, state.choices),
 
   /**
-   * Two overlays, both gated on the payload key that feeds them.
+   * Three overlays, each gated on the payload key that feeds it.
    *
    * This story declares `paths.threads` and `paths.endings`, so both keys
    * arrive -- but the gate is on the KEY and not on the slug, because that is
    * the whole discipline: if this skin is ever borrowed by a story with no
    * paper, the borrower gets no button rather than a button that opens on
-   * nothing. There is deliberately no third overlay. This story ships no
-   * recipes, no decks and no challenges (game.yaml says so, one line each), and
-   * a screen for a system a story does not have is the defect this seam exists
-   * to prevent.
+   * nothing. The paper and the kit press intents (v0.28.0 section 7): the
+   * server lists what the engine would take, and every press is an
+   * `{action, target, label}`. This story ships no recipes and no challenges
+   * (game.yaml says so, one line each), and a screen for a system a story
+   * does not have is the defect this seam exists to prevent.
    */
   overlays: [
     {
@@ -145,6 +167,14 @@ export default {
       Icon: PaperIcon,
       Component: PaperOverlay,
       when: (state) => Boolean(state.world?.threads),
+    },
+    {
+      id: "kit",
+      key: "k",
+      label: "The kit",
+      Icon: KitIcon,
+      Component: KitOverlay,
+      when: (state) => Boolean(state.world?.inventory),
     },
     {
       id: "roads",

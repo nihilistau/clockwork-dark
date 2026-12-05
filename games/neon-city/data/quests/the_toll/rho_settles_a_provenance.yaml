@@ -34,9 +34,7 @@ stages:
 
   - id: return_or_resell
     objective: "Return it to Ghost_Net, or let Rho resell it with its history filed off."
-    narrative_flags:
-      - nf_prov_returned
-      - nf_prov_resold
+    # Carried by P2 (v0.28.0 spec §4.1): its standing and ₵330, so no narrative flags.
     complete_when:
       any:
         - flag: nf_prov_returned

@@ -129,6 +129,24 @@ class GameEngine:
         # SHORTEN one it has; it can never lengthen one, and an undiscovered
         # path changes nothing -- the graph answers exactly as before.
         shortcut = foraging.shortcut_hours(self.state, current, location_id)
+
+        # A gated road (v0.28.0 E1, `locations.road_refusal`, the one reader the
+        # travel enum and the map also ask) refuses with its own sentence: a
+        # MoveResult refusal, so it reaches the prose and the evaluator's
+        # arrival-over-refused-move check, as custody and secrecy do. A found
+        # hidden path to the same place is a way round, walked as ever.
+        from engine.game.locations import road_refusal
+
+        refusal = road_refusal(self.state, current, location_id)
+        if refusal and shortcut is None:
+            return MoveResult(
+                success=False,
+                from_id=current,
+                to_id=location_id,
+                hours=0,
+                stamina_cost=0,
+                message=refusal,
+            )
         if edge is None:
             if shortcut is None:
                 return MoveResult(

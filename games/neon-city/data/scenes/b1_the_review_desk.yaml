@@ -1,0 +1,33 @@
+# NEON CITY -- B1, the review desk (spec §4.4): Sgt. Bright takes a statement, once, and SynthSec rates the runner
+# for it. The canon dictionary's `synthsec_statement` is the card's own mark.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: b1_the_review_desk
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: synthsec_gridpoint }
+    - { npc_here: odalys_bright }
+    - { not_flag: synthsec_statement }
+cards:
+  - id: B1_the_review_desk
+    required: true
+    tags: [menu, gm]
+    title: "The Review Desk"
+    text: >-
+      INTENT: Bright reads flagged faces back against the paper and offers the runner a chair and a form.
+      CONSTRAINTS: the statement is voluntary; what it says is on the record and the line will hear who gave
+      it. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: give_a_statement
+        label: "Give a statement"
+        text: "Sit at the desk and put your account of the week on the record."
+        gate:
+          on_pass:
+            effects:
+              - { type: reputation, faction: synthsec, delta: 8 }
+              - { type: reputation, faction: ghost_net, delta: -3 }
+              - { type: flag, flag: synthsec_statement }
+      - id: not_yet
+        label: "Not yet"
+        text: "Decline the chair for now. Nothing goes on the record."

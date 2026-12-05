@@ -106,6 +106,29 @@ _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 #: live registries either.
 DRAFTS_DIRNAME = "drafts"
 
+#: ``Issue.code`` of V1 (v0.28.0 spec §6.4): an authored effect the bounder DROPS at load.
+BOUND_DROPPED = "bound_dropped"
+#: ``Issue.code`` of V1: an authored effect whose delta (or item quantity) the bounder CLAMPS at load.
+BOUND_CLAMPED = "bound_clamped"
+#: The code of the warning for an encounter table no leg can draw from (v0.28.0 T9b, `check_encounters`).
+NO_ENCOUNTER_TRIGGER = "no_encounter_trigger"
+#: ``Issue.code`` of ``check_truncated_content``'s text cut (v0.17 T8; a code since v0.28.0 T3).
+TEXT_CUT_CODE = "text_cut"
+#: ``Issue.code`` of ``check_truncated_content``'s effect-count cut (past four).
+EFFECTS_CUT_CODE = "effects_cut"
+#: Exactly ``engine/challenges/spec.py::_clamp_effect``'s drop notes. V1 reports these and the
+#: `` clamped to `` notes and nothing else: ``threads._bound_tags``' and ``_bound_cutters``' notes are
+#: not effect drops and read the RUNNING story's ``threads.yaml``, so reporting them would make V1's
+#: answer depend on which story is active (plan review finding 1).
+BOUND_NOTES: tuple[str, ...] = (
+    "dropped disallowed effect type",
+    "dropped value effect with no name",
+    "'set' dropped",
+    "dropped item effect with no id",
+    "dropped flag effect with no name",
+    "dropped reputation effect with no faction",
+)
+
 #: Relative locations (from the story root) where a canon dictionary may live.
 CANON_DICTIONARY_CANDIDATES = (
     "data/canon/state-dictionary.json",
@@ -126,6 +149,11 @@ def _minutes_problem(edge: dict[str, Any]) -> str:
     except (TypeError, ValueError):
         return ""
     return "hours and minutes are both 0" if hours == 0 and minutes == 0 else ""
+
+
+def _positive(value: Any) -> bool:
+    """A number above 0 (an encounter rate or floor); a bool, a string or nothing is not."""
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and float(value) > 0.0
 
 
 @dataclass(frozen=True)
@@ -637,8 +665,9 @@ class StoryValidator:
     def _rel(self, path: Path) -> str:
         return _rel(self.manifest, path)
 
-    def _add(self, source: str, ref_id: str, message: str, severity: str = "error") -> None:
-        self.issues.append(Issue(source, ref_id, message, severity))
+    def _add(self, source: str, ref_id: str, message: str, severity: str = "error",
+             code: str = "") -> None:
+        self.issues.append(Issue(source, ref_id, message, severity, code))
 
     # -- orchestration -----------------------------------------------------
 
@@ -784,6 +813,52 @@ class StoryValidator:
 
     # -- world -------------------------------------------------------------
 
+    def _check_road_gate(self, source: str, src: str, dst: str, edge: dict[str, Any]) -> None:
+        """
+        A gated road's three checks (v0.28.0 E1, ``locations.road_refusal``).
+
+        ``refusals:``/``refusal:`` with no ``requires:`` refuses nothing; ``requires:`` is a
+        context-free condition (no ledger, no quest), so a ledger or progress predicate would
+        never hold; and every ``refusals:`` key must name an ``id`` among its top-level clauses,
+        or its sentence is never said.
+        """
+        from engine.game import quests
+
+        ref = f"{src}>{dst}"
+        if "requires" not in edge:
+            if "refusals" in edge or "refusal" in edge:
+                self._add(source, ref, f"edge {ref} has refusals but no `requires`: nothing to refuse")
+            return
+        requires = edge.get("requires")
+        problem = quests.condition_problem(
+            requires, where=f"edge {ref} `requires`", forbid=quests.CONTEXT_FREE_FORBIDS
+        )
+        if problem is not None:
+            self._add(source, ref, problem)
+        refusals = edge.get("refusals")
+        if refusals is None:
+            return
+        if not isinstance(refusals, dict):
+            self._add(source, ref, f"edge {ref} `refusals` is not a mapping of clause id to text")
+            return
+        if isinstance(requires, list):
+            clauses = requires
+        elif isinstance(requires, dict) and "all" in requires:
+            clauses = requires.get("all")
+        else:
+            clauses = [requires]
+        if not isinstance(clauses, list):
+            clauses = [clauses]
+        ids = {str(c["id"]) for c in clauses if isinstance(c, dict) and c.get("id")}
+        for key in refusals:
+            if str(key) not in ids:
+                self._add(
+                    source,
+                    ref,
+                    f"edge {ref} `refusals` key `{key}` names no `id` among `requires`' top-level "
+                    "clauses; its sentence is never said",
+                )
+
     def check_locations(self) -> None:
         """Graph shape: canon present, edges resolve, entry exists and reaches all."""
         path = self._file("locations")
@@ -822,6 +897,7 @@ class StoryValidator:
                     problem = _minutes_problem(edge)
                     if problem:
                         self._add(source, f"{loc_id}>{dst}", f"{problem}; the loader will drop the edge")
+                self._check_road_gate(source, str(loc_id), str(dst), edge)
                 if edge.get("one_way"):
                     continue
                 back = self.locations.get(dst) or {}
@@ -1151,11 +1227,19 @@ class StoryValidator:
         directory = self._dir("encounters")
         if directory is None:
             return
+        rows_seen = 0
+        trigger: dict[str, Any] = {}
+        floors = False
         for path in _yaml_files(directory):
             data = _read_yaml(path)
             source = self._rel(path)
             if not isinstance(data, dict):
                 continue
+            if isinstance(data.get("trigger"), dict):
+                trigger.update(data["trigger"])
+            rows_seen += sum(1 for r in data.get("encounters") or [] if isinstance(r, dict) and r.get("id"))
+            floors = floors or any(isinstance(r, dict) and _positive(r.get("min_chance"))
+                                   for r in data.get("encounters") or [])
             self._check_generic_refs(source, data)
             # The edge itself, not just its endpoints: an encounter keyed to a
             # leg that does not exist can never fire, and nothing says so.
@@ -1167,12 +1251,41 @@ class StoryValidator:
                         self._add(source, str(row.get("id")),
                                   f"min_chance must be a number in (0, 1], got {floor!r}")
                 triggers = (row or {}).get("triggers") or {}
+                if isinstance(triggers, dict) and triggers.get("when") is not None:
+                    self._check_encounter_when(source, str((row or {}).get("id")), triggers["when"])
                 for edge in triggers.get("edges") or []:
                     src, _, dst = str(edge).partition(">")
                     spec = self.locations.get(src) or {}
                     spec = spec if isinstance(spec, dict) else {}
                     if dst not in (spec.get("connections") or {}):
                         self._add(source, str((row or {}).get("id")), f"dead edge {edge}")
+        # A table of rows with no chance to draw them (v0.28.0 T9b): `encounter.trigger_chance` reads the
+        # merged `trigger:` block, and `row_floor` a row's `min_chance`; with neither able to give more than
+        # 0.0, `leg_chance` is 0.0 on every road and no row is ever drawn. NEON CITY shipped that way from its
+        # v0.1.0 to v0.28.0 T9 with nothing saying so.
+        # A `max_chance` of 0 or less clamps every leg (and every row's floor, `row_floor`) to 0.0 too, unless the
+        # block's own `min_chance` lifts it back (`trigger_chance` clamps the floor last).
+        ceiling = trigger.get("max_chance")
+        shut = (not isinstance(ceiling, bool) and isinstance(ceiling, (int, float)) and float(ceiling) <= 0.0
+                and not _positive(trigger.get("min_chance")))
+        live = any(_positive(trigger.get(k)) for k in ("base", "per_danger_dc", "min_chance"))
+        if rows_seen and (shut or (not live and not floors)):
+            why = ("a `trigger:` block whose max_chance is 0 or less" if shut else
+                   "no `trigger:` block with a base, per_danger_dc or min_chance above 0 and no row `min_chance`")
+            self._add(self._rel(directory), "trigger",
+                      f"{rows_seen} encounter row(s) but {why}: no leg can open an encounter",
+                      severity="warning", code=NO_ENCOUNTER_TRIGGER)
+
+    def _check_encounter_when(self, source: str, row_id: str, when: Any) -> None:
+        """A row's ``triggers.when`` (v0.28.0 E2): a condition the grammar answers with no quest context."""
+        from engine.game import clocks, endings, quests, threads  # noqa: F401
+        from engine.world import agendas, jobs, law  # noqa: F401
+
+        problem = quests.condition_problem(
+            when, where=f"encounter {row_id} `triggers.when`", forbid=quests.CONTEXT_FREE_FORBIDS
+        )
+        if problem:
+            self._add(source, row_id, problem)
 
     # -- tables ------------------------------------------------------------
 
@@ -1187,6 +1300,12 @@ class StoryValidator:
                 continue
             self._check_generic_refs(self._rel(path), data)
             self._check_vendor_refusals(self._rel(path), data)
+            if path.name == "trade.yaml" and isinstance(data, dict) and "markup" in data:
+                from engine.game.trade import markup_problem
+
+                problem = markup_problem(data.get("markup"))
+                if problem:
+                    self._add(self._rel(path), "markup", problem)
             if path.name == "labour.yaml":
                 self._check_labour_effects(self._rel(path), data)
 
@@ -3186,7 +3305,47 @@ class StoryValidator:
         for note in adjustments:
             if spec_module.TEXT_CUT in note or spec_module.EFFECTS_CUT in note:
                 self._add(source, ref, f"{note}: the loader cuts it, silently, at play "
-                                       "time -- shorten it or split it")
+                                       "time -- shorten it or split it",
+                          code=TEXT_CUT_CODE if spec_module.TEXT_CUT in note else EFFECTS_CUT_CODE)
+
+    def _bounds(self, source: str, ref: str, adjustments: list[str]) -> None:
+        """
+        V1 (v0.28.0 spec §6.4): report every authored effect the bounder dropped or clamped.
+
+        Only ``_clamp_effect``'s notes (``BOUND_NOTES`` and `` clamped to ``); a tag or cutter
+        drop is not an effect drop and reads the running story, so it is never reported here.
+        """
+        for note in adjustments:
+            if " clamped to " in note:
+                code = BOUND_CLAMPED
+            elif any(phrase in note for phrase in BOUND_NOTES):
+                code = BOUND_DROPPED
+            else:
+                continue
+            self._add(source, ref, f"{note}: the bounder changes this authored effect at load -- "
+                                   "write it within the story's bounds (paths.challenge_bounds) or "
+                                   "change the effect", code=code)
+
+    def _bounds_scope(self) -> tuple[dict[str, int], frozenset[str]]:
+        """The VALIDATED story's ceilings and allowed types (its own schema and bounds file), so V1
+        never reads the running story's (``spec.bounds_of``; nothing here activates the story)."""
+        from engine.challenges import spec as spec_module
+
+        values: dict[str, Any] = {}
+        schema_path = self.manifest.state_schema_path
+        if schema_path is not None and schema_path.is_file():
+            from engine.state.schema import SchemaError, load_schema
+
+            try:
+                values = dict(load_schema(schema_path, slug=self.manifest.slug).values)
+            except SchemaError:
+                values = {}  # check_state_schema reports it
+        bounds: dict[str, Any] = {}
+        bounds_path = self._file("challenge_bounds")
+        if bounds_path is not None and bounds_path.is_file():
+            raw = _read_yaml(bounds_path)
+            bounds = raw if isinstance(raw, dict) else {}
+        return spec_module.ceilings_for(values, bounds), spec_module.allowed_for(values, bounds)
 
     def check_truncated_content(self) -> None:
         """
@@ -3202,7 +3361,21 @@ class StoryValidator:
         (``authored_choice.bound``) and each set-piece's challenge
         (``spec.validate``). A bounder records a cut in its adjustments
         (``spec.TEXT_CUT`` / ``spec.EFFECTS_CUT``); this reports it.
+
+        V1 (v0.28.0 spec §6.4): beside every cut, each authored effect the
+        bounder drops or clamps in a deck beat, an ending module (its class's
+        beats and each variant's), a thread template or renegotiation, an
+        opening choice or a set-piece's challenge is an ERROR too
+        (``_bounds``; the last two since T3 fix round 1). The whole check runs inside ``spec.bounds_of``
+        under the VALIDATED story's own values and bounds file, so its answer
+        never depends on which story is running.
         """
+        from engine.challenges import spec as spec_module
+
+        with spec_module.bounds_of(*self._bounds_scope()):
+            self._check_truncated_content()
+
+    def _check_truncated_content(self) -> None:
         from engine.challenges import spec as spec_module
         from engine.content import deck as deck_module
         from engine.game import authored_choice
@@ -3228,6 +3401,7 @@ class StoryValidator:
                 over(source, card_id, "card text", card.get("text"), deck_module.MAX_TEXT)
                 for beat in deck_module.bound_beats(card.get("beats"), deck_id, card_id):
                     self._cuts(source, f"{card_id}/{beat['id']}", beat.get("adjustments") or [])
+                    self._bounds(source, f"{card_id}/{beat['id']}", beat.get("adjustments") or [])
 
         endings_path = self._file("endings")
         doc = _read_yaml(endings_path) if endings_path is not None else None
@@ -3238,6 +3412,14 @@ class StoryValidator:
                     continue
                 for beat in deck_module.bound_beats(body.get("beats"), str(ending_id), "module"):
                     self._cuts(source, f"{ending_id}/{beat['id']}", beat.get("adjustments") or [])
+                    self._bounds(source, f"{ending_id}/{beat['id']}", beat.get("adjustments") or [])
+                variants = body.get("variants") or {}
+                for vid, vbody in (variants.items() if isinstance(variants, dict) else []):
+                    if not isinstance(vbody, dict):
+                        continue
+                    for beat in deck_module.bound_beats(vbody.get("beats"), str(vid), "module"):
+                        self._cuts(source, f"{vid}/{beat['id']}", beat.get("adjustments") or [])
+                        self._bounds(source, f"{vid}/{beat['id']}", beat.get("adjustments") or [])
 
         threads_path = self._file("threads")
         doc = _read_yaml(threads_path) if threads_path is not None else None
@@ -3256,6 +3438,7 @@ class StoryValidator:
                         str(template_id), body, source="", to_id="", thread_id="",
                         negotiated=[], adjustments=adjustments)
                     self._cuts(source, ref, adjustments)
+                    self._bounds(source, ref, adjustments)
                     over(source, ref, "terms", body.get("terms"),
                          threads_module.MAX_TERMS_CHARS)
                     over(source, ref, "label", body.get("label"), 120)
@@ -3267,8 +3450,9 @@ class StoryValidator:
         choices = (opening or {}).get("choices") if isinstance(opening, dict) else None
         for row in choices if isinstance(choices, list) else []:
             if isinstance(row, dict):
-                self._cuts("game.yaml", f"entry.opening.{row.get('id') or '?'}",
-                           authored_choice.bound(row).get("adjustments") or [])
+                notes = authored_choice.bound(row).get("adjustments") or []
+                self._cuts("game.yaml", f"entry.opening.{row.get('id') or '?'}", notes)
+                self._bounds("game.yaml", f"entry.opening.{row.get('id') or '?'}", notes)
 
         directory = self._dir("challenges")
         for path in _yaml_files(directory) if directory is not None else []:
@@ -3279,6 +3463,8 @@ class StoryValidator:
                     result = spec_module.validate(raw["challenge"], authored=True)
                     self._cuts(self._rel(path), str(raw.get("id") or "-"),
                                result.adjustments)
+                    self._bounds(self._rel(path), str(raw.get("id") or "-"),
+                                 result.adjustments)
 
     def check_procgen_templates(self) -> None:
         """

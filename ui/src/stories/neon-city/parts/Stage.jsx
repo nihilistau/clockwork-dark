@@ -28,7 +28,8 @@
  */
 import React from "react";
 
-import { matchApproaches } from "@core/panels/approaches.js";
+import { useDigitKeys } from "@core/hooks/useDigitKeys.js";
+import { matchApproaches, matchedChoiceIds } from "@core/panels/approaches.js";
 import { prettyPlace } from "@core/parts/Chrome.jsx";
 import { useSoundOnChange } from "@core/sound/index.js";
 
@@ -48,12 +49,13 @@ export function districtOf(locationId) {
   return DISTRICT[String(locationId || "")] || "neoncity";
 }
 
-function Approach({ approach, busy, offered, onTake }) {
+function Approach({ approach, busy, offered, index, numbered, onTake }) {
   const cost = Number(approach.cost_gold) || 0;
   return (
     <button
       type="button"
-      className="nc-approach"
+      // An approach the narrator did not offer is drawn UNLIT (spec 8.2): dashed, muted, unnumbered.
+      className={offered ? "nc-approach" : "nc-approach is-unlit"}
       // aria-disabled, never `disabled`, while a turn runs: a disabled button
       // throws its focus to <body> mid-turn (spec §8.2, F9).
       aria-disabled={busy || !offered ? "true" : undefined}
@@ -61,7 +63,11 @@ function Approach({ approach, busy, offered, onTake }) {
         if (offered && !busy) onTake(approach);
       }}
     >
-      <span className="nc-approach__point" aria-hidden="true">▸</span>
+      {offered && numbered && index >= 0 && index < 9 ? (
+        <span className="nc-approach__key" aria-hidden="true">{index + 1}</span>
+      ) : (
+        <span className="nc-approach__point" aria-hidden="true">▸</span>
+      )}
       <span className="nc-approach__text">{approach.text}</span>
       {cost > 0 && (
         <span className="nc-approach__cost">
@@ -75,8 +81,13 @@ function Approach({ approach, busy, offered, onTake }) {
   );
 }
 
-function Contact({ encounter, busy, offered, onTake }) {
+function Contact({ encounter, busy, offered, numbered, blocked, onTake }) {
   const approaches = encounter.approaches || [];
+  const pressable = approaches.filter((approach) => offered.has(approach.id));
+  // Keys 1-9 press the pressable approaches in order, only while the choice row below is empty (two lists
+  // never bind one digit), never while a turn runs and never while a dialog is up. Core's `bindDigits`
+  // drives core's own encounter panel, which this story's `ownsPanels` retires: the digits are the strip's.
+  useDigitKeys(pressable, onTake, numbered && !busy && !blocked);
   return (
     <div className="nc-contact" role="group" aria-label="Contact">
       <div className="nc-contact__head">
@@ -97,6 +108,8 @@ function Contact({ encounter, busy, offered, onTake }) {
               approach={approach}
               busy={busy}
               offered={offered.has(approach.id)}
+              index={pressable.indexOf(approach)}
+              numbered={numbered}
               onTake={onTake}
             />
           ))}
@@ -140,9 +153,14 @@ function Plate({ src, caption }) {
   );
 }
 
-export default function Stage({ state, controlsOff, onChoose }) {
+export default function Stage({ state, controlsOff, blocked = false, onChoose }) {
   const encounter = state.world?.encounter || {};
   const offered = matchApproaches(encounter, state.choices);
+  // True exactly when `hideChoices` hides every choice (core's `allMatched`: no choices at all is not an
+  // empty row): only then do the digits belong to the approaches.
+  const hidden = matchedChoiceIds(encounter, state.choices);
+  const choices = state.choices || [];
+  const choiceRowEmpty = choices.length > 0 && choices.every((choice) => hidden.has(choice.id));
   // Heard here, in the always-mounted Stage, not in the strip (which mounts with the encounter and so is silent
   // on its first render): spec §6.3 rule 2, Plan decision 11.
   const live = Object.keys(encounter).length > 0 && !encounter.resolved;
@@ -160,6 +178,8 @@ export default function Stage({ state, controlsOff, onChoose }) {
           encounter={encounter}
           busy={controlsOff}
           offered={offered}
+          numbered={choiceRowEmpty}
+          blocked={blocked}
           // An approach is pressed as the narrator's intent-bearing choice
           // (spec §2.3, rule 1), never as typed text: the engine runs
           // encounter_approach before narration and stays the only writer

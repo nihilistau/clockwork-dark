@@ -85,6 +85,24 @@ rumors:
     source_npc: frankie
     text: "Word at the back tables: somebody in this city was sold footage of their own death, and the footage has no camera in it."
 
+  - id: celine_signs_off
+    tier: 2
+    min_awareness: 20
+    source_npc: celine_dorr
+    text: "Celine Dorr signs off contractors at a standing desk, and the ones she signs for stop being asked what they saw. The desk keeps a file. The file is the company's to read."
+
+  - id: okonkwo_consent_forms
+    tier: 2
+    min_awareness: 20
+    source_npc: ifeoma_okonkwo
+    text: "Dr. Okonkwo buys the case files Sable never filed, in cash, no haggling. Nobody has seen a refusal. Everyone has seen a form."
+
+  - id: bright_notes_who_looks_away
+    tier: 2
+    min_awareness: 20
+    source_npc: odalys_bright
+    text: "Sergeant Bright walks the Strip at night on a compliance walk she does not have to take. She notes who looks away. The review desk reads the notes in the morning."
+
   # -- tier 3: 0xGH0ST traffic (canon bank, extended in kind) -------------
 
   - id: ghost_package

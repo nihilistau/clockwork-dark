@@ -1,0 +1,27 @@
+# NEON CITY -- K1, Collections calls (spec §4.4): anywhere, the stage alone. K1 and K2 are two decks, so K2 rises on
+# the turn K1's stage moves (one card per deck, docs/GOVERNANCE.md).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: k1_hear_the_terms
+draw: 1
+repeatable: true
+when:
+  all:
+    - { quest_state: { quest: collections_calls, status: active } }
+    - { quest_state: { quest: collections_calls, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: collections_calls, stage_at_least: 1 } } ]
+cards:
+  - id: K1_hear_the_terms
+    required: true
+    tags: [gm]
+    title: "Hear the Terms"
+    text: >-
+      INTENT: two professionals from Collections recite the terms: principal, the visit's fee, the date.
+      CONSTRAINTS: no threats and no interest; Collections does consequences.
+    beats:
+      - id: hear_them_out
+        label: "Hear them out"
+        text: "Listen to the terms all the way through."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_terms_heard }

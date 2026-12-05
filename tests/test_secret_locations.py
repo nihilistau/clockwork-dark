@@ -900,7 +900,8 @@ def test_the_flagship_masks_its_two_secret_places_until_known() -> None:
 
 
 @pytest.mark.parametrize(
-    "slug", ["wicked-garden", "neon-city", "the-long-con", "dev-story"]
+    # NEON CITY names two secret places in its spoilers since v0.28.0 T12 (its own test follows).
+    "slug", ["wicked-garden", "the-long-con", "dev-story"]
 )
 def test_other_stories_gate_exactly_as_before(slug: str) -> None:
     """
@@ -960,3 +961,28 @@ def test_the_lore_never_pairs_a_cover_name_with_the_real_one() -> None:
         for chunk in re.split(r"^## ", md.read_text(encoding="utf-8").lower(), flags=re.M):
             for term, cover in pairs:
                 assert not (term in chunk and cover in chunk), (md.name, term, cover)
+
+
+def test_neon_city_masks_its_two_secret_places_until_known() -> None:
+    """v0.28.0 T12: the Undercroft and the Bunker are masked on a fresh state and named once known."""
+    import yaml
+
+    from engine.game.locations import KNOWN_FLAG_PREFIX
+    from engine.lore.interceptors import AwarenessGateInterceptor, mark_spoiler
+
+    registry.activate("neon-city")
+    try:
+        manifest = registry.get("neon-city")
+        path = manifest.resolve(manifest.paths["rules"]) / "spoilers.yaml"
+        rows = [r for r in yaml.safe_load(path.read_text(encoding="utf-8"))["spoilers"] if r.get("location")]
+        assert sorted(r["location"] for r in rows) == ["deepstate_bunker", "the_undercroft"]
+        gate = AwarenessGateInterceptor()
+        for row in rows:
+            text = "Intro. " + mark_spoiler(f"You stand in {row['term']}.")
+            fresh = GameState(session_id="fresh")
+            knowing = GameState(session_id="knowing")
+            knowing.flags[f"{KNOWN_FLAG_PREFIX}{row['location']}"] = True
+            assert str(row["instead"]) in gate.run_pre(fresh, text), row["term"]
+            assert str(row["term"]) in gate.run_pre(knowing, text), row["term"]
+    finally:
+        registry.deactivate()

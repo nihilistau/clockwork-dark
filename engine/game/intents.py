@@ -181,8 +181,14 @@ def _travel(state: GameState) -> Optional[IntentVerb]:
     player has found it -- the SAME predicate the map payload draws from. It
     used to be withheld from the map and offered here by name, so the model
     was handed "The Undercroft, 1h" on turn one.
+
+    A gated road (v0.28.0 E1) whose ``locations.road_refusal`` speaks is left
+    out too: unsamplable, so the model cannot offer a walk the engine would
+    refuse (rule 1); ``move_to`` refuses it with the same sentence for any
+    other caller. A discovered hidden path to its far end is a way round, and
+    is offered whatever the road's gate says.
     """
-    from engine.game.locations import LOCATIONS, get_edge, is_known, neighbours
+    from engine.game.locations import LOCATIONS, get_edge, is_known, neighbours, road_refusal
     from engine.world import law
 
     if law.in_custody(state):
@@ -194,10 +200,12 @@ def _travel(state: GameState) -> Optional[IntentVerb]:
     # hold. It can open a leg the graph lacks, so it belongs in the enum --
     # otherwise the player could find a shortcut and never be offered it. The
     # map draws the same legs (`foraging.shortcut_targets`, one reading).
+    shortcuts: set[str] = set()
     try:
         from engine.game import foraging
 
-        for target in foraging.shortcut_targets(state, state.location_id):
+        shortcuts = set(foraging.shortcut_targets(state, state.location_id))
+        for target in sorted(shortcuts):
             if target in LOCATIONS and target not in reachable:
                 reachable.append(target)
     except Exception as exc:  # noqa: BLE001 -- a missing shortcut is not an error
@@ -206,6 +214,8 @@ def _travel(state: GameState) -> Optional[IntentVerb]:
     options: list[tuple[str, str]] = []
     for target in sorted(reachable):
         if not is_known(state, target):
+            continue
+        if target not in shortcuts and road_refusal(state, state.location_id, target):
             continue
         name = str((LOCATIONS.get(target) or {}).get("name") or target)
         edge = get_edge(state.location_id, target) or {}
@@ -224,6 +234,42 @@ def _travel(state: GameState) -> Optional[IntentVerb]:
             label = f"{name}, {hours}h" if hours is not None else name
         options.append((target, label))
     return IntentVerb("travel", tuple(options)) if options else None
+
+
+def closed_road_refusal(state: GameState, intent: dict[str, Any]) -> str:
+    """
+    The gate's own sentence for a ``travel`` intent to a road that is closed now, else "".
+
+    ``_travel`` leaves a refused road out of the enum, so a choice declared while the road was
+    open (a stale chip, a resume or floor road from an earlier frame) reaches
+    ``tool_dispatcher.execute_intent`` as an illegal target. This lets it be refused in the
+    gate's words (``locations.road_refusal``, v0.28.0 E1) rather than the dispatcher's generic
+    line. "" -- the generic line stands -- for any other action, a held player (custody speaks
+    first, as in ``move_to``), a turn a card, encounter, set-piece or job owns
+    (``scene_owns_turn``: that is why travel is not on offer, and the prose is told so, v0.28.0
+    T14 review m1), a place the player does not know of (a gate must not name a secret), a found
+    hidden path there (a way round), or a road that does not exist or is open.
+    """
+    if str(intent.get("action") or "") != "travel":
+        return ""
+    target = str(intent.get("target") or "")
+    if not target:
+        return ""
+    from engine.game.locations import get_edge, is_known, road_refusal
+    from engine.world import law
+
+    if law.in_custody(state) or scene_owns_turn(state):
+        return ""
+    if get_edge(state.location_id, target) is None or not is_known(state, target):
+        return ""
+    try:
+        from engine.game import foraging
+
+        if target in foraging.shortcut_targets(state, state.location_id):
+            return ""
+    except Exception as exc:  # noqa: BLE001 -- no paths is not an error
+        logger.debug("[intents] No hidden paths: %s", exc)
+    return road_refusal(state, state.location_id, target)
 
 
 def _shortcut_hours(state: GameState, target: str) -> Optional[int]:

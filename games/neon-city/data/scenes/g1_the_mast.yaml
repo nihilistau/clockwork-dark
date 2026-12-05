@@ -1,0 +1,50 @@
+# NEON CITY -- G1, the wire through Dane (spec §4.4, §3.4): at the Grid Point with the count open and the wire
+# shut, a runner who holds Dane's arrangement or has shown him what the trucks carry may pass on his word.
+# One card; the deck's `when:` is its whole condition, and carries the beats' own gates so a deal is never a
+# `not_yet` alone (Plan decision 10). `four_seconds` writes `wire_open` and `dane_window_used` BEFORE it discharges
+# the arrangement, whose settle reads `dane_window_used` (only this beat writes it, T4 review m5), and the order is
+# held by tests/test_neon_city_doors.py.
+id: g1_the_mast
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: synthsec_gridpoint }
+    - { npc_here: ivo_dane }
+    - { arc_unlocked: the_count }
+    - { not_flag: wire_open }
+    - any:
+        - { thread: { template: danes_arrangement } }
+        - { flag: gate_option_dane }
+cards:
+  - id: G1_the_mast
+    required: true
+    tags: [menu, gm]
+    title: "Four Seconds"
+    text: >-
+      INTENT: Dane stands the gate with the mast behind him, and the runner has either paid him or told him
+      what the trucks carry. CONSTRAINTS: he does not say he is doing it; the mast looks away for four seconds
+      or a man with nothing left to guard stops looking. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: four_seconds
+        label: "Cross in his four seconds"
+        text: "Walk through the gap Dane leaves in the mast's watch."
+        when: { thread: { template: danes_arrangement } }
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: wire_open }
+              - { type: flag, flag: dane_window_used }
+              - { type: thread, op: discharge, template: danes_arrangement }
+              - { type: value, name: heat, delta: -6, why: "the mast was not watching" }
+      - id: nothing_left_to_guard
+        label: "Let him open the gate"
+        text: "Say nothing. Let a man with nothing left to guard open the gate."
+        when: { flag: gate_option_dane }
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: wire_open }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave the gate shut for now. Nothing changes hands."

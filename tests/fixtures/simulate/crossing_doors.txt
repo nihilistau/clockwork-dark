@@ -1,0 +1,5 @@
+neon-city: seeds 5-6, cap 600 turns
+  drifter                      none 0%  turns 363.5  days 18.5  lift 100%  {'a_name_they_stopped_saying': 2}
+union: {'a_name_they_stopped_saying': 2}
+scenes: 25 on 155 legs (16.1%); by band door 0.0%  high 40.0%  low 8.3%  medium 15.5%  severe 66.7%
+cards dealt: 43 of 57; never: G2_show_the_paper, K1_hear_the_terms, K2_the_arrangement, L1_the_doors, N2_test_the_paper, N9_eleven_weeks, O2_the_beta_commission, O3_the_standing_order_commission, O5_the_wire_commission, O6_the_long_quiet_commission, V1_the_manifest_feed, V2_bring_him_the_answer, X3_the_proxy, Z0_the_closed_counter

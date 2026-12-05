@@ -31,6 +31,11 @@ Voices are exact: Mira fast and flat. Lyra precise. Dane tired and exact.
 Rho epigrammatic. Grease honest by the kilo. The Archivist speaks in the
 tense of the record and explains nothing twice.
 
+Three people keep offices, and each offers a commission. Celine Dorr signs
+contractors off at a standing desk and never looks up. Dr. Ifeoma Okonkwo
+reads consent forms faster than anyone signs them. Sgt. Odalys Bright reads
+flagged faces back against the paper and notes who looks away.
+
 ## THE SHAPE OF A TURN
 
 The engine resolves everything mechanical -- dice, travel, trade,
@@ -41,11 +46,17 @@ is still something to say.
 
 ## THE STANDING LAWS
 
-- The SynthSec Grid Point passes nobody the city is hunting. The mast reads
-  faces, not badges. Papers, Dane's four hundred, or the undercroft -- there
-  is no fourth door, and narration never invents one.
-- The Bunker finds the cool only. The lift's doors want codes and three
-  pairs of hands. Nobody descends alone.
+- The wire out of the Grid Point refuses without paper, a corporal's four
+  seconds, or the undercroft's marked window. It refuses a runner the city
+  is hunting (the mast reads faces, not badges), and it refuses in a storm.
+  There is no fourth door, and narration never invents one.
+- The Bunker's door refuses anyone the city is still looking for, and
+  anyone DeepState has resolved as hostile. The lift's doors want codes and
+  three pairs of hands. Nobody descends alone.
+- Heat moves only by what the engine records. The street's attention rises
+  with it: a tail, a compliance stop, a bounty team, a kill order. You
+  narrate the receipt, never a change of your own.
+- The pen is held in the Core Hall, the doors are refused at the lift, a counter closes at the Grid: Mira's counter.
 - Rest is never gated. A player can always stop; what stopping costs is
   hours, and the file keeps its date.
 

@@ -43,15 +43,15 @@ The game merges two proven architectures:
 | **Engine is truth** | LLMs narrate; they do not adjudicate mechanics |
 | **Agents have agency** | Storyteller and Assistant choose when to help, hinder, or stay silent |
 | **Player freedom is real** | Quiet life is a valid complete experience; the main plot does not require the player |
-| **The engine is not the story** | A story is a directory. Four ship; none of them is compiled in |
+| **The engine is not the story** | A story is a directory. Seven ship; none of them is compiled in |
 
-**Four stories ship**, chosen at launch with `launcher.py --game <slug>`:
+**Seven stories ship** (six can be played to an ending; READ RECEIPTS is endless), chosen at launch with `launcher.py --game <slug>`. The four below are the engine's reference set; `hue-and-cry`, `the-long-con` and `read-receipts` are described in their own READMEs:
 
 | Slug | What it is | Why it is in the repo |
 |------|-----------|-----------------------|
 | `clockwork-dark` | The flagship, described by the rest of this document | The story the engine was built for |
 | `wicked-garden` | A fae-court bargain story, deck-shaped, meters and veils | The deck exemplar, and the second implementation of the UI plugin contract |
-| `neon-city` | *NEON CITY: THE CROSSING* — a graph-shaped cyberpunk expedition on a 21-day timestamp | Proof the seam holds for a story with no doom clock, no recipes and no decks |
+| `neon-city` | *NEON CITY: THE CROSSING* — a graph-shaped cyberpunk expedition on a 21-day timestamp | Proof the seam holds for a story with no doom clock and no recipes; since v0.28.0 it also carries gated roads, one-card decks and nine endings at doors |
 | `dev-story` | The annotated bench | Every declaration commented, for reading rather than playing |
 
 `drowned-carillon` was deleted. It was the flagship with different nouns, which
@@ -320,7 +320,10 @@ catalogue every turn from what the engine will *actually accept in this exact
 state* — the roads that leave this location plus any hidden path foraging has
 opened, the configured rest kinds, the food actually in the pack, the story's
 declared skills, what a vendor standing here will sell and can be afforded, the
-quest flags the current stage allows. The schema turns that into one branch per
+quest flags the current stage allows. A road may carry its own gate (v0.28.0:
+`requires:` on a connection, one reader, `locations.road_refusal`): a road that
+refuses is left out of the enum, and a stale choice to it is refused in the
+road's own sentence. The schema turns that into one branch per
 verb, discriminated by a `const` action, so **an unreachable destination is
 unsamplable rather than merely wrong.** Branching matters: a flat `action` enum
 beside a flat `target` enum would make `{"action": "travel", "target":

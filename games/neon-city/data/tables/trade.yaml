@@ -23,6 +23,13 @@ trade:
     buy: 1.20
     sell: 0.45
 
+# Heat's counter (v0.28.0 E3, BIBLE §4.1's tiers): the buy side only, the first row that holds.
+markup:
+  - { when: { value: { name: heat, min: 90 } }, factor: 1.50, label: "BURNED +50%" }
+  - { when: { value: { name: heat, min: 70 } }, factor: 1.30, label: "HUNTED +30%" }
+  - { when: { value: { name: heat, min: 45 } }, factor: 1.16, label: "WANTED +16%" }
+  - { when: { value: { name: heat, min: 20 } }, factor: 1.06, label: "NOTICED +6%" }
+
 vendors:
   mira_vex:
     name: "Mira Vex"
@@ -54,6 +61,7 @@ vendors:
     location: velvet_pit
     faction: blackmarket
     deals_in: [data, contraband, artifact, papers, tech]
+    refuses_to_buy: { when: { value: { name: heat, min: 70 } }, text: "The Pit does not enjoy the company you attract." }
     # "I pay less than it is worth and more than you will get elsewhere."
     spread: { buy: 1.10, sell: 0.60 }
 

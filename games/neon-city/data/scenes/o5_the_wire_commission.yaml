@@ -1,0 +1,33 @@
+# NEON CITY -- O5, Ghost_Net's commission (spec §5.4): Lyra makes the offer once Floor 87 is named and the line rates
+# the runner at 25.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: o5_the_wire_commission
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { npc_here: lyra_vance }
+    - { flag: floor87_named }
+    - { reputation: { faction: ghost_net, min: 25 } }
+    - { no_thread: { template: commission_ghost_net } }
+cards:
+  - id: O5_the_wire_commission
+    required: true
+    tags: [menu, gm]
+    title: "The Wire Commission"
+    text: >-
+      INTENT: Lyra offers Ghost_Net's standing commission -- whatever the runner finds below goes out on the
+      open line. CONSTRAINTS: she says plainly that the towers will hear who carried it. MENU -- resolve
+      exactly the beat the player chose.
+    beats:
+      - id: take_it
+        label: "Take Ghost_Net's commission"
+        text: "Take the line's commission."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: commission_ghost_net }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

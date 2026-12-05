@@ -36,6 +36,7 @@ from engine.persistence import reset_save_store
 from endings_driver import Door, EndingDoor, drive
 from tests import clockwork_doors as cd
 from tests import garden_doors as gd
+from tests import neon_walks as nw
 # The measured standing A Lantern gates on, pinned to endings.yaml by
 # test_hue_and_cry.py::test_a_lanterns_standing_is_the_measured_one.
 from test_hue_and_cry import LANTERN_STANDING
@@ -842,11 +843,17 @@ ENDING_DOORS = [
                Door.card("the_join", "J1_the_pin", "set_it"), cd.pin_door, seed=7),
     EndingDoor("clockwork-dark", "the_stopped_wheel",
                Door.card("the_stopped_wheel", "Z1_the_last_morning"), cd.last_hour_door, seed=7),
+    # NEON CITY: THE CROSSING (v0.28.0 §4.3): twelve doors for nine endings, every one walked card-only
+    # (tests/neon_walks.py), every ending locked by name.
+    *[EndingDoor("neon-city", ending, Door.card(*nw.DOORS[path]), nw.walk_to(path), seed=nw.SEEDS[path])
+      for path, ending in nw.ENDING_OF.items() if path != "third_knockout"],
+    EndingDoor("neon-city", "a_name_they_stopped_saying", Door.death(), nw.walk_to("third_knockout"),
+               seed=nw.SEEDS["third_knockout"]),
 ]
 
 #: Stories whose every declared ending must have a row above (and, for each
 #: gate clause of each earned ending, an UNEARNED_DOORS row below).
-COMPLETE_DOORS = {"hue-and-cry", "clockwork-dark", "wicked-garden"}
+COMPLETE_DOORS = {"hue-and-cry", "clockwork-dark", "wicked-garden", "neon-city"}
 
 
 @pytest.mark.parametrize("case", ENDING_DOORS, ids=[c.label() for c in ENDING_DOORS])
@@ -1048,6 +1055,17 @@ UNEARNED_DOORS = [
     *[UnearnedDoor(ending, Door.card(*gd.DOORS[ending]), gd.unearned(ending, clause), "refused", clause,
                    row.seed, "wicked-garden", "mortal_threshold")
       for (ending, clause), row in gd.UNEARNED.items()],
+    # NEON CITY (v0.28.0 §12.1): every clause of every earned ending but those UNFAILABLE names, each
+    # through its ending's door with that clause's writer avoided (tests/neon_walks.py UNEARNED). At the pen
+    # the hall's deck is dealt and the pen is in the hand, and the ending's beat is filtered by its own
+    # `{ending: {eligible}}` gate, so the driver refuses the door card; `L1`'s deck reads its door's gate in
+    # its own `when:`, so at the lift the deck's `when:` does not hold. Matched on the driver's own words
+    # (T8 review M4), so a walk that broke early on some other refusal cannot pass.
+    *[UnearnedDoor(ending, Door.card(*nw.DOORS[ending]), nw.unearned(ending, clause),
+                   r"own `when:` does not hold" if ending == "walk_away" else r"card door: '\w+' refused",
+                   clause,
+                   nw.UNEARNED_SEEDS.get((ending, clause), nw.SEEDS[ending]), "neon-city", "the_grid")
+      for (ending, clause) in nw.UNEARNED],
 ]
 
 
@@ -1090,6 +1108,24 @@ UNFAILABLE = {
         # F2b's mercy and removal both need `ambition_declared`.
         ("E5a", "e5_ambition"), ("E5b", "e5_ambition"),
         *gd.UNWALKABLE,
+    },
+    "neon-city": {
+        # `crew_burned` is written only by `ditas_cut`'s break, and v0.28.0 gives the crew's threads no due
+        # day and no cutter (spec §5.5), so no walk can write it; the corporate pens' `crew_kept` holds.
+        ("quiet_floor", "crew_kept"), ("beta_city", "crew_kept"), ("standing_order", "crew_kept"),
+        # The same for `crew_squared`'s first half, and its second (`visited: core_hall`) cannot hold at
+        # `L1`: the descent is one-way, so a runner who has stood in the hall never stands at the lift again.
+        ("walk_away", "crew_squared"),
+        # `O6` deals only inside the Bunker. `gate_intel` (which finds it) also starts `heat_forty`; its first
+        # stage (heat 40 or under) completes on the quest pass at the Grid Point before the road there opens
+        # (the road refuses above 40, and every heat change is followed by a pass), and its second completes
+        # on arrival whatever the heat, writing `bunker_entered`: the pen never meets `long_quiet` without it.
+        ("long_quiet", "bunker"),
+        # The hall is reached only by the descent, which wants `crew_committed` (`X2`, at the lift once
+        # `keys_and_hands` has started on `lift_reached`), and `lift_reached` is the crossing quest's stage
+        # after the one that writes `shadow_crossed`: no runner stands at the pen uncrossed.
+        ("blackout", "crossed"),
+        *nw.UNWALKABLE,
     },
 }
 

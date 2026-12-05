@@ -70,27 +70,26 @@ def test_the_flagship_deals_nothing_at_its_opening() -> None:
         registry.deactivate()
 
 
-@pytest.mark.parametrize("slug", ["neon-city"])
-def test_a_story_with_no_decks_never_opens_a_scene(slug: str) -> None:
+def test_a_story_with_no_decks_never_opens_a_scene(story_declaring_nothing: str) -> None:
     """
-    THE COMPATIBILITY GATE for a graph-shaped story that declares no decks
-    (NEON CITY; the flagship left it in v0.25.0 T6, tested above).
+    THE COMPATIBILITY GATE for a story that declares no decks, built in the
+    test's temp root by conftest's ``story_declaring_nothing`` (v0.28.0 T3:
+    NEON CITY, the last shipped story with none, declares its decks now; the
+    flagship left it in v0.25.0 T6, tested above). An empty config overlay
+    cannot build the absence: ``paths.*`` falls back to the active manifest.
 
     Not "the director is careful with them" -- it cannot see them at all.
     ``deck_ids()`` is empty, so ``due`` returns before reading any state.
     """
     from engine.content import deck, director
+    from engine.game.procgen import new_game_state
 
-    registry.activate(slug)
-    try:
-        assert deck.deck_ids() == [], f"{slug} unexpectedly declares decks"
-        state = _state()
-        assert director.due(state) == ("", "", "")
-        assert director.ensure_scene(state) == []
-        assert director.active(state) is False
-        assert state.scene == {}
-    finally:
-        registry.deactivate()
+    assert deck.deck_ids() == [], f"{story_declaring_nothing} unexpectedly declares decks"
+    state = new_game_state(seed=7)
+    assert director.due(state) == ("", "", "")
+    assert director.ensure_scene(state) == []
+    assert director.active(state) is False
+    assert state.scene == {}
 
 
 def test_a_graph_turn_is_unchanged_by_the_director() -> None:

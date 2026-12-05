@@ -1,0 +1,35 @@
+# NEON CITY -- V1, the manifest feed cracked (spec §4.4): two patrol logs held at the Grid Point; a craft check.
+# A fail costs heat and the stage waits for another try.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: v1_the_manifest_feed
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: synthsec_gridpoint }
+    - { quest_state: { quest: what_the_trucks_carry, status: active } }
+    - { quest_state: { quest: what_the_trucks_carry, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: what_the_trucks_carry, stage_at_least: 2 } } ]
+    - { has_item: { id: patrol_log, qty: 2 } }
+cards:
+  - id: V1_the_manifest_feed
+    required: true
+    tags: [gm]
+    title: "The Manifest Feed"
+    text: >-
+      INTENT: the runner lays the two patrol logs against a truck's manifest feed and works the handshake
+      until the cargo column resolves. CONSTRAINTS: the feed logs its readers; the work is quiet, fiddly and
+      watched by nobody who will say so.
+    beats:
+      - id: crack_the_feed
+        label: "Crack the feed"
+        text: "Work the manifest feed against the route sheets."
+        gate:
+          check: { skill: craft, difficulty: standard }
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_manifest_cracked }
+          on_fail:
+            text: "The feed throws a handshake error and writes your terminal's name into a log."
+            effects:
+              - { type: value, name: heat, delta: 8, why: "a manifest feed logged its reader" }

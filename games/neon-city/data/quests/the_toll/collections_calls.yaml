@@ -38,9 +38,7 @@ stages:
 
   - id: the_arrangement
     objective: "Make the arrangement -- or make it worse."
-    narrative_flags:
-      - nf_marker_taken
-      - nf_marker_refused
+    # Carried by K2 (v0.28.0 spec §4.1): its seal or its heat, so no narrative flags.
     complete_when:
       any:
         - flag: nf_marker_taken

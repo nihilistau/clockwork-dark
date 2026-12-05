@@ -9,7 +9,14 @@
 # `dormant` (doom rate 0.0) -- so the dormant column is the only one that
 # will ever be read, and the others are set equal to it.
 #
-# Version: v0.1.0 [2026-08-14]
+# THE LADDERS (v0.28.0 spec §4.6, §5.4). A job with a `faction` pays standing
+# with it on the degrees that pay. Labour runs once a day per job
+# (`repeats_per_day: 1`), so a faction's ladder is counted in days: the four
+# corporate and archive jobs below are how OmniCorp, NeoTech, SynthSec and
+# DeepState come to rate a runner at all. A faction's standing also moves the
+# wage (economy.py, `standing_mult`).
+#
+# Version: v0.2.0 [2026-12-04]
 
 version: 1
 
@@ -31,9 +38,12 @@ jobs:
     hours: 6
     stamina_cost: 25
     base_wage: 180
+    faction: blackmarket
     pay: { crit_success: 1.5, success: 1.0, partial: 0.5, failure: 0.0 }
     in_kind:
       - { item_id: sealed_ration, qty: 1, degrees: [crit_success, success] }
+    reputation:
+      - { faction: blackmarket, delta: 2, degrees: [crit_success, success, partial] }
     demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
     success_text: "The tally clears. The credits are real and your shoulders know it."
     failure_text: "A sling slips on the north face and the shift is docked to cover the load."
@@ -50,7 +60,14 @@ jobs:
     hours: 3
     stamina_cost: 15
     base_wage: 140
+    faction: blackmarket
     pay: { crit_success: 1.5, success: 1.0, partial: 0.5, failure: 0.0 }
+    # The slip is the Grid's receipt for a run made on time: Mira settles her
+    # favour (grid_marker) against it, and Collections takes it as the errand.
+    in_kind:
+      - { item_id: grid_errand_slip, qty: 1, degrees: [crit_success, success] }
+    reputation:
+      - { faction: blackmarket, delta: 1, degrees: [crit_success, success, partial] }
     demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
     success_text: "The window was four minutes wide and you were inside it."
     failure_text: "The address had moved. The satchel comes back, and the fee does not."
@@ -67,9 +84,12 @@ jobs:
     hours: 5
     stamina_cost: 15
     base_wage: 100
+    faction: blackmarket
     pay: { crit_success: 1.4, success: 1.0, partial: 0.5, failure: 0.0 }
     in_kind:
       - { item_id: sprawl_ramen, qty: 1, degrees: [crit_success, success] }
+    reputation:
+      - { faction: blackmarket, delta: 1, degrees: [crit_success, success, partial] }
     demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
     success_text: "Nothing broke, nobody swung, and the till agrees with itself."
     failure_text: "Two crews, one tab, and the evening costs you your cut of it."
@@ -86,7 +106,10 @@ jobs:
     hours: 4
     stamina_cost: 12
     base_wage: 150
+    faction: ghost_net
     pay: { crit_success: 1.5, success: 1.0, partial: 0.5, failure: 0.0 }
+    reputation:
+      - { faction: ghost_net, delta: 3, degrees: [crit_success, success, partial] }
     demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
     success_text: "The queue empties. The line pays out clean, to the credit."
     failure_text: "A checksum fails three deep and the night's work unravels unpaid."
@@ -107,3 +130,86 @@ jobs:
     demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
     success_text: "Three nods, two of them right, and the floor manager pays without counting twice."
     failure_text: "You watched the wrong hands. The house noticed you noticing nothing."
+
+  - id: plaza_courier
+    name: "Carry a clean errand across the Plaza"
+    blurb: >-
+      OmniCorp's contractors carry envelopes between towers that could
+      email each other and choose not to. Badge on, eyes forward, three
+      hours of walking through glass that watches you back.
+    location_id: omnicorp_plaza
+    skill: survival
+    difficulty: standard
+    hours: 3
+    stamina_cost: 15
+    base_wage: 160
+    faction: omnicorp
+    pay: { crit_success: 1.5, success: 1.0, partial: 0.5, failure: 0.0 }
+    demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
+    reputation:
+      - { faction: omnicorp, delta: 4, degrees: [crit_success, success, partial] }
+    success_text: "Every envelope signed for, every lobby crossed on time. The company pays like it never doubted you."
+    failure_text: "A badge reader disagrees with you on the fortieth floor, and the errand goes on without you."
+
+  - id: trial_subject
+    name: "Sit a NeoTech trial"
+    blurb: >-
+      NeoTech's lobby pays walk-ins to wear a prototype for an afternoon and
+      describe what it does to them. The forms are long. Nobody reads them
+      but the lab, and the lab reads everything.
+    location_id: omnicorp_plaza
+    skill: nerve
+    difficulty: standard
+    hours: 4
+    stamina_cost: 20
+    base_wage: 220
+    faction: neotech
+    pay: { crit_success: 1.5, success: 1.0, partial: 0.5, failure: 0.0 }
+    demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
+    reputation:
+      - { faction: neotech, delta: 5, degrees: [crit_success, success, partial] }
+    success_text: "You hold still through the whole protocol. The tech logs it as a clean run and pays out at the desk."
+    failure_text: "You pull the leads at the second hour. The trial is voided, and so is the fee."
+
+  - id: sweep_auxiliary
+    name: "Stand a sweep shift for SynthSec"
+    blurb: >-
+      The Grid Point hires auxiliaries to hold the line behind the mast
+      while the real officers read faces. You stand, you watch, you point.
+      Ghost_Net keeps a list of who points.
+    location_id: synthsec_gridpoint
+    skill: nerve
+    difficulty: standard
+    hours: 5
+    stamina_cost: 20
+    base_wage: 180
+    faction: synthsec
+    pay: { crit_success: 1.5, success: 1.0, partial: 0.5, failure: 0.0 }
+    demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
+    reputation:
+      - { faction: synthsec, delta: 5, degrees: [crit_success, success, partial] }
+      - { faction: ghost_net, delta: -1, degrees: [crit_success, success, partial] }
+    success_text: "The sweep passes without a scene. The duty sergeant initials your hours without looking up."
+    failure_text: "You flinch at the wrong face and the shift lead sends you home unpaid."
+
+  - id: archive_shift
+    name: "Copy records for the Archivist"
+    blurb: >-
+      DeepState takes daylight hands to transcribe what the record keeps on
+      paper, by lamp, in a hand the Archivist approves of. Wren hands out
+      the pages and counts them back in.
+    location_id: deepstate_bunker
+    skill: lore
+    difficulty: standard
+    hours: 4
+    stamina_cost: 12
+    base_wage: 120
+    faction: deepstate
+    when: { hour_between: [9, 21] }
+    closed_text: "Wren's counter is dark; the archive does not take night work from strangers."
+    pay: { crit_success: 1.5, success: 1.0, partial: 0.5, failure: 0.0 }
+    demand: { dormant: 1.0, stirring: 1.0, spreading: 1.0, consuming: 1.0 }
+    reputation:
+      - { faction: deepstate, delta: 3, degrees: [crit_success, success, partial] }
+    success_text: "The pages come back in order and in a fair hand. The Archivist blots them and pays in old notes."
+    failure_text: "A line copied twice, a date out of place. The page is burned, and the hours with it."

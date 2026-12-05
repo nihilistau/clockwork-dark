@@ -65,6 +65,18 @@ export function PaperIcon() {
   );
 }
 
+/** Overlay mark: the kit. A satchel with its flap and clasp. */
+export function KitIcon() {
+  return (
+    <Icon>
+      <path d="M5 8.4h14v11.2H5z" />
+      <path d="M8.6 8.4V6.2a1.4 1.4 0 0 1 1.4-1.4h4a1.4 1.4 0 0 1 1.4 1.4v2.2" />
+      <path d="M5 13h14" />
+      <path d="M10.6 11.6h2.8v2.8h-2.8z" />
+    </Icon>
+  );
+}
+
 /** Overlay mark: the roads. A junction — every ending is a way out of one. */
 export function RoadsIcon() {
   return (

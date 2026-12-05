@@ -529,7 +529,8 @@ def test_a_death_in_an_encounter_round_leaves_the_arrest_scene_open(
 GOLDEN = {
     "flagship_respawn": "0dde0d46d56395866e447aa82174e6f09a00a1e88a226aeadf260f555ca5f01a",
     "flagship_terminal": "cf152e2a0893edcbc7d59b3e341d82e98fd6dc7ffa5d36e0a47a14ba828e33ae",
-    "neon_respawn": "5c3e34b9bd8d880286cbee68e3c542cbae5c4910379a16656f2099634bb3ccb9",
+    # Re-recorded: "v0.28.0 T7: the respawn counts a knockout (spec §5.7)" (was 5c3e34b9...3ccb9).
+    "neon_respawn": "45225964050d73a398e22f2855d40e93b11df25675adcd0fb9a0585283548aba",
 }
 
 
@@ -538,7 +539,11 @@ GOLDEN = {
 #: so a respawn's hours that cross a day draw there (spec §6.1: a flagship save
 #: gains these streams). Asserted EXACT, then left out of the digest, so every
 #: other byte of the death is still held to the recording.
-E1_EVENT_DRAWS = {"flagship_respawn": {"event.tinker_camp": 1}}
+E1_EVENT_DRAWS = {"flagship_respawn": {"event.tinker_camp": 1},
+                  # v0.28.0 T2 (Plan decision 14): NEON CITY's weather chain; the respawn's ten hours cross
+                  # midnight, so `rain` draws once (only it: `acid_rain` and `storm` are gated on `rain` and
+                  # `acid_rain` and draw nothing). No event fired, so the digest holds unchanged.
+                  "neon_respawn": {"event.rain": 1}}
 
 #: The second sanctioned move (v0.25.0 T7, spec §6.3): the flagship's shipped
 #: `terminal:` names its ending (`ending: the_dark_keeps_its_hours`), so its

@@ -1,0 +1,28 @@
+# NEON CITY -- T2, the rehearsal (spec §4.4): the Colosseum Undercroft. The stage's own on_complete keeps its stamina
+# cost.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: t2_the_rehearsal
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: the_undercroft }
+    - { quest_state: { quest: the_tunnels, status: active } }
+    - { quest_state: { quest: the_tunnels, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: the_tunnels, stage_at_least: 2 } } ]
+cards:
+  - id: T2_the_rehearsal
+    required: true
+    tags: [gm]
+    title: "The Rehearsal"
+    text: >-
+      INTENT: Dita walks the runner through the undercroft empty-handed, by feel and pulse-count.
+      CONSTRAINTS: the dark forgives nothing they have not walked; she makes them walk it all.
+    beats:
+      - id: rehearse_it
+        label: "Rehearse it"
+        text: "Walk the undercroft behind Dita, empty pockets."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_rehearsal_done }

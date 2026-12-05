@@ -1,0 +1,290 @@
+{
+ "active_arc": "the_gate",
+ "active_effects": [],
+ "agendas": {},
+ "archetype": "runner",
+ "arcs_unlocked": [
+  "the_file",
+  "the_toll",
+  "the_gate"
+ ],
+ "assistant_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "awareness": 19.0,
+ "challenge": {},
+ "clocks": {},
+ "doom_resistance": 0.0,
+ "encounter": {},
+ "ended": false,
+ "evil_phase": "dormant",
+ "evil_progress": 0.0,
+ "flags": {
+  "floor87_named": true,
+  "nf_chassis_hauled": true,
+  "nf_chassis_sold_yard": true,
+  "nf_read_lyra": true,
+  "nf_registry_bought": true,
+  "nf_registry_read": true,
+  "nf_shard_watched": true,
+  "nf_shift_worked": true,
+  "quest_forty_seconds_done": true,
+  "quest_header_stamp_done": true,
+  "quest_yard_shift_done": true,
+  "shard_read": true
+ },
+ "hunger": 0.0,
+ "inventory": [
+  {
+   "id": "courier_wrap",
+   "name": "Courier Wrap",
+   "qty": 1,
+   "tags": [
+    "salvage",
+    "scavenge",
+    "gear"
+   ]
+  },
+  {
+   "id": "rain_shell",
+   "name": "Rain Shell",
+   "qty": 1,
+   "tags": [
+    "gear",
+    "provisions"
+   ]
+  },
+  {
+   "id": "protein_paste",
+   "name": "Protein Paste",
+   "qty": 3,
+   "tags": [
+    "food",
+    "ration",
+    "scavenge"
+   ]
+  },
+  {
+   "id": "the_shard",
+   "name": "The Shard",
+   "qty": 1,
+   "tags": [
+    "quest",
+    "data"
+   ]
+  },
+  {
+   "id": "stamp_registry",
+   "name": "Stamp Registry Extract",
+   "qty": 1,
+   "tags": [
+    "quest",
+    "data"
+   ]
+  },
+  {
+   "id": "drone_chassis",
+   "name": "Drone Chassis",
+   "qty": 1,
+   "tags": [
+    "salvage",
+    "scavenge",
+    "tech"
+   ]
+  }
+ ],
+ "jobs": {},
+ "last_cutscene_phase": "",
+ "last_sim_tick_at": 0.0,
+ "law": {},
+ "location_id": "shadow_crossing",
+ "media_cache": {},
+ "media_cutscenes_shown": [],
+ "meters": {
+  "heat": 82.0,
+  "standing_frankie": 6.0,
+  "standing_grease": 12.0,
+  "standing_lyra": 21.0,
+  "standing_mira": 8.0
+ },
+ "moved": [
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "heat: none -> utmost"
+  }
+ ],
+ "player_name": "Ash",
+ "plot_involvement": 0.0,
+ "premise_intel": {},
+ "procgen": {
+  "bakery_job_day": 3,
+  "buildings": [],
+  "festival": {},
+  "forest": {
+   "barrow_dungeon": {},
+   "forage_nodes": [],
+   "hidden_paths": []
+  },
+  "npcs": [],
+  "premises": [],
+  "seed": 7,
+  "shrine_mural": ""
+ },
+ "provenance": {},
+ "quests": {
+  "_meta": {
+   "events_seen": {},
+   "visited": [
+    "the_grid",
+    "ghost_alley",
+    "club_noir",
+    "junkyard_sprawl",
+    "synthsec_gridpoint",
+    "shadow_crossing"
+   ]
+  },
+  "a_render_not_a_recording": {
+   "flags_seen": [],
+   "quest_id": "a_render_not_a_recording",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "dead_drops": {
+   "flags_seen": [],
+   "quest_id": "dead_drops",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "forty_seconds": {
+   "flags_seen": [
+    "nf_shard_watched",
+    "nf_read_lyra"
+   ],
+   "quest_id": "forty_seconds",
+   "stage_index": 2,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "completed"
+  },
+  "plaza_wages": {
+   "flags_seen": [],
+   "quest_id": "plaza_wages",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "rho_settles_a_provenance": {
+   "flags_seen": [],
+   "quest_id": "rho_settles_a_provenance",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "six_years_standing": {
+   "flags_seen": [],
+   "quest_id": "six_years_standing",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "the_anchor_ledger": {
+   "flags_seen": [],
+   "quest_id": "the_anchor_ledger",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "the_dead_courier": {
+   "flags_seen": [],
+   "quest_id": "the_dead_courier",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "the_header_stamp": {
+   "flags_seen": [
+    "nf_registry_bought",
+    "nf_registry_read"
+   ],
+   "quest_id": "the_header_stamp",
+   "stage_index": 2,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "completed"
+  },
+  "the_wrong_tray": {
+   "flags_seen": [],
+   "quest_id": "the_wrong_tray",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "yard_shift": {
+   "flags_seen": [
+    "nf_shift_worked",
+    "nf_chassis_hauled",
+    "nf_chassis_sold_yard"
+   ],
+   "quest_id": "yard_shift",
+   "stage_index": 3,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "completed"
+  }
+ },
+ "reputations": {
+  "blackmarket": 8
+ },
+ "rng_counters": {},
+ "rng_seed": 7,
+ "rumors": [],
+ "save_version": 2,
+ "scene": {},
+ "session_id": "beyond_the_wire_hot",
+ "stats": {
+  "agility": 12,
+  "craft": 10,
+  "focus": 10,
+  "gold": 2260,
+  "grit": 10,
+  "hp": 20,
+  "max_focus": 10,
+  "max_hp": 20,
+  "max_stamina": 100,
+  "presence": 10,
+  "stamina": 80,
+  "wits": 10
+ },
+ "story_pressure": 0.0,
+ "story_pressure_prev": 0.0,
+ "storyteller_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "threads": [],
+ "tracks": {},
+ "turn_number": 0,
+ "world_clock_hours": 8.0,
+ "world_events": [],
+ "wounds": []
+}

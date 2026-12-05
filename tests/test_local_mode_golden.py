@@ -38,7 +38,10 @@ launcher line, v0.25.0 T17) and S25 (the flagship's barter rows from the `sell` 
 `trade.quote`, v0.26.0 T8) and S26 (the no-session map without its secret places and the
 roads to them, v0.26.0 T9) and S27 (each recorded run's turn journal and checkpoints beside its
 save, v0.26.0 T10) and S28 (The Wicked Garden's catalogue row declares its engine panels, v0.27.0 T12) and S29
-(The Wicked Garden's manifest `version` 0.1.0 -> 0.2.0 in its catalogue row, v0.27.0 T17). There are no others.
+(The Wicked Garden's manifest `version` 0.1.0 -> 0.2.0 in its catalogue row, v0.27.0 T17) and S30 (NEON CITY's
+catalogue row declares `paths.decks`, `paths.challenge_bounds`, `settings."world.tick_hours"` 0.0 and its engine
+panels, v0.28.0 T3) and S32 (NEON CITY's catalogue row declares `paths.procgen_templates`, the forage nodes
+alone, v0.28.0 T5) and S31 (NEON CITY's manifest `version` 0.1.0 -> 0.2.0 in its catalogue row, v0.28.0 T17). There are no others.
 
 The capture opens no socket (Flask's and Socket.IO's test clients), writes
 nothing outside the test's temp directory (asserted, by an audit hook), and
@@ -1378,13 +1381,107 @@ def with_garden_version(value: Any) -> None:
 GARDEN_VERSION_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_garden_version))
 
 
+#: S30 (v0.28.0 T3, spec §11.2, review I7): NEON CITY's catalogue row declares its decks, its effect bounds,
+#: the wall-clock tick off and its engine panels -- four keys in one commit with the files they name, so
+#: `playable` stays true and `problems` empty (`registry.py:203-214`).
+NEON_DECKS = "games/neon-city/data/scenes"
+NEON_BOUNDS = "games/neon-city/data/rules/challenge_bounds.yaml"
+NEON_PANELS = ["people", "negotiation", "rolls"]
+
+
+def with_neon_catalogue(value: Any) -> None:
+    """NEON CITY's row gains `paths.decks`, `paths.challenge_bounds`, `settings."world.tick_hours"` 0.0 and its panels."""
+    body = value["json"]
+    rows = body["games"] if "games" in body else [body]
+    touched = 0
+    for row in rows:
+        if row.get("slug") != "neon-city":
+            continue
+        assert "decks" not in row["paths"], ("S30 applied twice", row["paths"].get("decks"))
+        row["paths"] = dict(sorted({**row["paths"], "decks": NEON_DECKS, "challenge_bounds": NEON_BOUNDS}.items()))
+        assert row["settings"]["world.tick_hours"] == 1.0, ("S30", row["settings"])
+        row["settings"]["world.tick_hours"] = 0.0
+        assert row["ui"] == {"plugin": "neon-city"}, ("S30", row["ui"])
+        row["ui"] = {"plugin": "neon-city", "panels": list(NEON_PANELS)}
+        touched += 1
+    assert touched == 1, f"S30 touched {touched} rows"
+
+
+NEON_CATALOGUE_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_neon_catalogue))
+
+
+def with_neon_version(value: Any) -> None:
+    """
+    S31 (v0.28.0 T17, the release): NEON CITY's manifest `version` moves from 0.1.0 to 0.2.0, because
+    its content moved (games/neon-city/game.yaml), as S24 and S29 moved the flagship's and the Garden's.
+    Its catalogue row (`games.json`, the only fixture that lists it), and only that key.
+    """
+    body = value["json"]
+    rows = body["games"] if "games" in body else [body]
+    touched = 0
+    for row in rows:
+        if row.get("slug") != "neon-city":
+            continue
+        assert row["version"] == "0.1.0", ("S31 applied twice", row["version"])
+        row["version"] = "0.2.0"
+        touched += 1
+    assert touched == 1, f"S31 touched {touched} rows"
+
+
+NEON_VERSION_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_neon_version))
+
+
+#: S32 (v0.28.0 T5, the controller's ruling): NEON CITY's catalogue row declares its procgen template, which
+#: generates the forage nodes and nothing else. Without them `foraging.nodes_at` dealt no ground to any place,
+#: so the scavenge verb was never offered and the render's three captures (spec §4.4 `R1`) could not be had.
+NEON_PROCGEN = "games/neon-city/data/procgen_templates/sprawl.yaml"
+
+
+def with_neon_forage(value: Any) -> None:
+    """NEON CITY's row gains `paths.procgen_templates`, after S30."""
+    body = value["json"]
+    rows = body["games"] if "games" in body else [body]
+    touched = 0
+    for row in rows:
+        if row.get("slug") != "neon-city":
+            continue
+        assert "procgen_templates" not in row["paths"], ("S32 applied twice", row["paths"]["procgen_templates"])
+        assert "decks" in row["paths"], ("S32 before S30", row["paths"])
+        row["paths"] = dict(sorted({**row["paths"], "procgen_templates": NEON_PROCGEN}.items()))
+        touched += 1
+    assert touched == 1, f"S32 touched {touched} rows"
+
+
+NEON_FORAGE_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_neon_forage))
+
+
+#: S33 (v0.28.0 T11a, the controller's ruling): NEON CITY's catalogue row gains the setting
+#: `trade.scheduled_vendors` true, which lists its scheduled vendors on `/api/trade`; no other story's row moves.
+def with_neon_vendors(value: Any) -> None:
+    """NEON CITY's row's `settings` gains `trade.scheduled_vendors` true, after S30."""
+    body = value["json"]
+    rows = body["games"] if "games" in body else [body]
+    touched = 0
+    for row in rows:
+        if row.get("slug") != "neon-city":
+            continue
+        assert "trade.scheduled_vendors" not in row["settings"], ("S33 applied twice", row["settings"])
+        assert row["settings"]["world.tick_hours"] == 0.0, ("S33 before S30", row["settings"])
+        row["settings"] = dict(sorted({**row["settings"], "trade.scheduled_vendors": True}.items()))
+        touched += 1
+    assert touched == 1, f"S33 touched {touched} rows"
+
+
+NEON_VENDORS_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_neon_vendors))
+
+
 #: ``(fixture name, transform)``: the recording, as the sanctioned change
 #: makes it. S1 since v0.20.0 T2, S2 since T3, S3-S10 since v0.21.0
 #: (spec §1.2; S7 added in T3 fix round 1, S8 in fix round 2, S9 in the
 #: encounter-resume fix, S10 in T13 fix round 1, S5 in T14), S11 since
 #: v0.22.0 T2, S13 since v0.24.0 T4, S12 since T10, S14 since v0.25.0 T2, S15 since
 #: v0.25.0 T3, S16 and S17 since v0.25.0 T4, S18 since v0.25.0 T5, S19 since v0.25.0 T6,
-#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9, S27 since v0.26.0 T10, S28 since v0.27.0 T12, S29 since v0.27.0 T17; there are no others.
+#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9, S27 since v0.26.0 T10, S28 since v0.27.0 T12, S29 since v0.27.0 T17, S30 since v0.28.0 T3, S31 since v0.28.0 T17, S32 since v0.28.0 T5, S33 since v0.28.0 T11a; there are no others.
 SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     BIND_SANCTION,
     *SAVES_SANCTION,
@@ -1415,6 +1512,10 @@ SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     *JOURNAL_SANCTION,
     GARDEN_PANELS_SANCTION,
     GARDEN_VERSION_SANCTION,
+    NEON_CATALOGUE_SANCTION,
+    NEON_VERSION_SANCTION,
+    NEON_FORAGE_SANCTION,
+    NEON_VENDORS_SANCTION,
 ]
 
 
@@ -2109,3 +2210,101 @@ def test_the_garden_version_sanction_is_exact() -> None:
             json_sanction(with_garden_version)(_recorded()[untouched])
     live = next(row for row in registry.catalog() if row["slug"] == "wicked-garden")
     assert live["version"] == "0.2.0"
+
+
+def test_the_neon_version_sanction_is_exact() -> None:
+    """S31 moves NEON CITY's catalogue row's `version` and no other row or key; never twice; the live row agrees."""
+    from engine.games import registry
+
+    name, transform = NEON_VERSION_SANCTION
+    before = json.loads(_recorded()[name])
+    after = json.loads(transform(_recorded()[name]))
+    for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
+        changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        assert changed == ({"version"} if old.get("slug") == "neon-city" else set()), (old.get("slug"), changed)
+    assert len(before["json"]["games"]) == len(after["json"]["games"])
+    with pytest.raises(AssertionError, match="S31 applied twice"):
+        transform(transform(_recorded()[name]))
+    for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):
+        with pytest.raises(AssertionError, match="S31 touched 0 rows"):
+            json_sanction(with_neon_version)(_recorded()[untouched])
+    live = next(row for row in registry.catalog() if row["slug"] == "neon-city")
+    assert live["version"] == "0.2.0"
+
+
+def test_the_neon_catalogue_sanction_is_exact() -> None:
+    """S30 moves NEON CITY's row's `paths` (two keys), `settings` (one key) and `ui`, and nothing else; never twice."""
+    from engine.games import registry
+
+    name, transform = NEON_CATALOGUE_SANCTION
+    before = json.loads(_recorded()[name])
+    after = json.loads(transform(_recorded()[name]))
+    for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
+        changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        assert changed == ({"paths", "settings", "ui"} if old.get("slug") == "neon-city" else set()), changed
+        if old.get("slug") == "neon-city":
+            assert {k for k in set(old["paths"]) | set(new["paths"])
+                    if old["paths"].get(k) != new["paths"].get(k)} == {"decks", "challenge_bounds"}
+            assert {k for k in set(old["settings"]) | set(new["settings"])
+                    if old["settings"].get(k) != new["settings"].get(k)} == {"world.tick_hours"}
+    with pytest.raises(AssertionError, match="S30 applied twice"):
+        transform(transform(_recorded()[name]))
+    for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):
+        with pytest.raises(AssertionError, match="S30 touched 0 rows"):
+            json_sanction(with_neon_catalogue)(_recorded()[untouched])
+    live = next(row for row in registry.catalog() if row["slug"] == "neon-city")
+    assert live["paths"]["decks"] == NEON_DECKS and live["paths"]["challenge_bounds"] == NEON_BOUNDS
+    assert live["settings"]["world.tick_hours"] == 0.0 and live["ui"]["panels"] == NEON_PANELS
+    assert live["playable"] is True and live["problems"] == []
+
+
+def test_the_neon_vendors_sanction_is_exact() -> None:
+    """S33 moves NEON CITY's row's `settings` by one key, `trade.scheduled_vendors`, and nothing else; never twice."""
+    from engine.games import registry
+
+    name, transform = NEON_VENDORS_SANCTION
+    base = json_sanction(with_neon_catalogue)(_recorded()[name])
+    before = json.loads(base)
+    after = json.loads(transform(base))
+    for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
+        changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        assert changed == ({"settings"} if old.get("slug") == "neon-city" else set()), changed
+        if old.get("slug") == "neon-city":
+            assert {k for k in set(old["settings"]) | set(new["settings"])
+                    if old["settings"].get(k) != new["settings"].get(k)} == {"trade.scheduled_vendors"}
+    with pytest.raises(AssertionError, match="S33 applied twice"):
+        transform(transform(base))
+    with pytest.raises(AssertionError, match="S33 before S30"):
+        transform(_recorded()[name])
+    for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):
+        with pytest.raises(AssertionError, match="S33 touched 0 rows"):
+            json_sanction(with_neon_vendors)(_recorded()[untouched])
+    live = next(row for row in registry.catalog() if row["slug"] == "neon-city")
+    assert live["settings"]["trade.scheduled_vendors"] is True
+    assert live["playable"] is True and live["problems"] == []
+
+
+def test_the_neon_forage_sanction_is_exact() -> None:
+    """S32 moves NEON CITY's row's `paths` by one key, `procgen_templates`, and nothing else; never twice."""
+    from engine.games import registry
+
+    name, transform = NEON_FORAGE_SANCTION
+    base = json_sanction(with_neon_catalogue)(_recorded()[name])
+    before = json.loads(base)
+    after = json.loads(transform(base))
+    for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
+        changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        assert changed == ({"paths"} if old.get("slug") == "neon-city" else set()), changed
+        if old.get("slug") == "neon-city":
+            assert {k for k in set(old["paths"]) | set(new["paths"])
+                    if old["paths"].get(k) != new["paths"].get(k)} == {"procgen_templates"}
+    with pytest.raises(AssertionError, match="S32 applied twice"):
+        transform(transform(base))
+    with pytest.raises(AssertionError, match="S32 before S30"):
+        transform(_recorded()[name])
+    for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):
+        with pytest.raises(AssertionError, match="S32 touched 0 rows"):
+            json_sanction(with_neon_forage)(_recorded()[untouched])
+    live = next(row for row in registry.catalog() if row["slug"] == "neon-city")
+    assert live["paths"]["procgen_templates"] == NEON_PROCGEN
+    assert live["playable"] is True and live["problems"] == []

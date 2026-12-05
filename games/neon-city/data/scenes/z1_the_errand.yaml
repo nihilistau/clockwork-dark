@@ -1,0 +1,30 @@
+# NEON CITY -- Z1, the errand (spec §4.4): the Plaza with Celine Dorr there (09:00-18:59).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: z1_the_errand
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: omnicorp_plaza }
+    - { npc_here: celine_dorr }
+    - { quest_state: { quest: plaza_wages, status: active } }
+    - { quest_state: { quest: plaza_wages, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: plaza_wages, stage_at_least: 1 } } ]
+cards:
+  - id: Z1_the_errand
+    required: true
+    tags: [gm]
+    title: "The Errand"
+    text: >-
+      INTENT: Dorr's errand -- a package the weight of a deck, a desk on a floor with no nameplates, a
+      receipt signed by an initial. CONSTRAINTS: nothing about it is illegal; everything about it is
+      deniable.
+    beats:
+      - id: run_the_errand
+        label: "Run the errand"
+        text: "Carry the package and bring back the receipt."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_errand_done }
+              - { type: reputation, faction: omnicorp, delta: 3 }

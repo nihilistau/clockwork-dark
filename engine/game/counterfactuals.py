@@ -74,9 +74,8 @@ def capture_if_needed(session: Any, intent: Optional[dict[str, Any]]) -> Optiona
     """The pre-intent capture, or None when nothing will read it (spec §5.4 step 0)."""
     if not wanted(session, intent):
         return None
-    from engine.social.saves import keeps_nothing
-
-    if keeps_nothing(session):
+    # engine.social.saves.keeps_nothing, inlined so no story's turn imports engine.social (v0.28.0 C1).
+    if getattr(getattr(session, "saves", None), "keeps_nothing", False):
         return None
     return fork_module.capture(session.engine.state, session.ledger)
 

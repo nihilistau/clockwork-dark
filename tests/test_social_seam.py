@@ -30,6 +30,11 @@ PAYLOADS = Path(__file__).parent / "fixtures" / "social_seam_payloads_v0211.json
 #: recorded from the branch under CLOCKWORK_GARDEN_RECORD=1, not held to v0.21.1's.
 GARDEN_PAYLOAD = Path(__file__).parent / "fixtures" / "social_seam_payload_wicked_garden_v0270.json"
 GARDEN_RECORD = os.environ.get("CLOCKWORK_GARDEN_RECORD") == "1"
+#: NEON CITY's own recording (v0.28.0 T8): the story under change in v0.28.0 (its threads, panels and
+#: endings blocks), recorded from the branch under its OWN variable, CLOCKWORK_NEON_SEAM_RECORD (plan review
+#: finding 14: never T0's CLOCKWORK_NEON_RECORD, which writes the v0.27.0 saves from a b8f0cfb worktree).
+NEON_PAYLOAD = Path(__file__).parent / "fixtures" / "social_seam_payload_neon_city_v0280.json"
+NEON_RECORD = os.environ.get("CLOCKWORK_NEON_SEAM_RECORD") == "1"
 
 #: The one submodule every story imports: data-only names, read by effects.py (Plan decision 2).
 ALWAYS = {"engine.social.kinds"}
@@ -118,16 +123,36 @@ def test_the_gardens_payload_is_recorded_or_made_now() -> None:
     assert GARDEN_PAYLOAD.is_file()
 
 
+def test_the_neon_payload_is_recorded_or_made_now() -> None:
+    """Under CLOCKWORK_NEON_SEAM_RECORD=1 (v0.28.0 T8, from the branch) this WRITES NEON CITY's
+    recording; otherwise it holds that the recording exists."""
+    if NEON_RECORD:
+        recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
+        NEON_PAYLOAD.write_text(json.dumps(
+            {"volatile": recorded["volatile"],
+             "payload": _payload("neon-city", tuple(recorded["volatile"]))}, indent=1) + "\n",
+            encoding="utf-8")
+    assert NEON_PAYLOAD.is_file()
+
+
 @pytest.mark.parametrize("slug", SIX)
 def test_the_payload_is_byte_identical_to_v0211(slug: str) -> None:
     """Re-recorded at v0.27.0 T9: the story under change (teases, threads, doors); the five others
     stay v0.21.1's. The Wicked Garden compares against its own recording, GARDEN_PAYLOAD; at this
     opening state only its `endings` block moved (the gallery's clause ids, lock reasons and teases,
-    T6), which the next test holds."""
+    T6), which the next test holds. Re-recorded at v0.28.0 T8: the story under change (threads, panels,
+    endings); the four others stay v0.21.1's. NEON CITY compares against its own recording, NEON_PAYLOAD
+    (the one-case skip T7 took under the plan's "How tests run" rule for this row is gone); at this opening
+    state only its `endings` block moved (nine endings, their clause ids, lock reasons and teases, T7), which
+    `test_the_neon_recording_moves_only_its_endings_block` holds."""
     recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
     if slug == "wicked-garden":
         garden = json.loads(GARDEN_PAYLOAD.read_text(encoding="utf-8"))
         assert _payload(slug, tuple(garden["volatile"])) == garden["payload"]
+        return
+    if slug == "neon-city":
+        neon = json.loads(NEON_PAYLOAD.read_text(encoding="utf-8"))
+        assert _payload(slug, tuple(neon["volatile"])) == neon["payload"]
         return
     assert _payload(slug, tuple(recorded["volatile"])) == _sanctioned(slug, recorded["payloads"][slug])
 
@@ -136,6 +161,17 @@ def test_the_gardens_recording_moves_only_its_endings_block() -> None:
     """The Garden's re-recording equals its v0.21.1 payload on every key but `endings`."""
     before = json.loads(json.loads(PAYLOADS.read_text(encoding="utf-8"))["payloads"]["wicked-garden"])
     after = json.loads(json.loads(GARDEN_PAYLOAD.read_text(encoding="utf-8"))["payload"])
+    assert after["endings"] != before["endings"]
+    after["endings"] = before["endings"]
+    assert after == before
+
+
+def test_the_neon_recording_moves_only_its_endings_block() -> None:
+    """NEON CITY's re-recording (v0.28.0 T8) equals its v0.21.1 payload on every key but `endings`: its `threads`
+    list is still empty at the opening (no thread is sealed before the first quest pass), and its panels ride
+    the catalogue row (S30), not this payload."""
+    before = json.loads(json.loads(PAYLOADS.read_text(encoding="utf-8"))["payloads"]["neon-city"])
+    after = json.loads(json.loads(NEON_PAYLOAD.read_text(encoding="utf-8"))["payload"])
     assert after["endings"] != before["endings"]
     after["endings"] = before["endings"]
     assert after == before
@@ -349,10 +385,11 @@ def test_a_fresh_interpreter_builds_no_turnstile_and_never_imports_it() -> None:
 # -- places (v0.23.0 T10; §19.5 pins 1, 2 and 7) -----------------------------------------------------
 
 
-@pytest.mark.parametrize("slug", SIX)
+@pytest.mark.parametrize("slug", [s for s in SIX if s != "neon-city"])
 def test_an_edge_without_minutes_is_unchanged(slug: str) -> None:
     """Pin 1: every edge of another story comes out of `_clean_edge` as it always did, with no
-    `minutes` key, and one move's receipt carries none."""
+    `minutes` key, and one move's receipt carries none. NEON CITY's half-hour roads are
+    `minutes: 30` since v0.28.0 T2 (Plan decision 15)."""
     import yaml
 
     from engine.game import locations, procgen
@@ -507,6 +544,35 @@ def test_another_storys_choice_runs_its_turn_untouched(slug: str, monkeypatch) -
     assert turn.get_json()["narration"] and stub.calls
     assert "Put the phone down first." not in turn.get_data(as_text=True)
     assert added == [], added
+
+
+@pytest.mark.parametrize("slug", SIX)
+def test_a_turn_imports_no_social_module_even_from_a_cold_worker(slug: str, monkeypatch) -> None:
+    """Pin 9 made deterministic (v0.28.0 C1): the snapshot above passes whenever an earlier test in the
+    same worker had already imported `engine.social.saves`, so it failed only when it ran first. Here
+    those modules are evicted before the turn, and the turn must not bring them back: the journal's and
+    the counterfactuals' harness-store check (`keeps_nothing`) imported `engine.social.saves` (and with
+    it `engine.social.archive`) on every narrated turn of every story since v0.26.0."""
+    from engine.games import registry
+    from engine.scenes import default_scene
+
+    registry.activate(slug)
+    try:
+        stub = _story_stub()
+        scene, app = default_scene.create_app(testing=True, llm_fn=stub)
+        http = app.test_client()
+        opened = http.post("/api/game/new", json={"seed": 7})
+        assert opened.status_code == 200, opened.get_data(as_text=True)
+        body = opened.get_json()
+        choice = body["opening"]["choices"][0]
+        # The turn alone is pinned, as above: evict what the app and the new game may hold.
+        for name in [n for n in list(sys.modules) if _social_names([n])]:
+            monkeypatch.delitem(sys.modules, name)
+        turn = http.post("/api/game/choice", json={"session_id": body["session_id"], "choice_id": choice["id"]})
+    finally:
+        registry.deactivate()
+    assert turn.status_code == 200, turn.get_data(as_text=True)
+    assert sorted(_social_names(sys.modules)) == []
 
 
 @pytest.mark.parametrize("slug", SIX)

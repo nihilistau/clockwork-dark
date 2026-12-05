@@ -246,6 +246,42 @@ def refuses_to_buy_problem(rule: Any) -> Optional[str]:
     )
 
 
+def markup_problem(rows: Any) -> Optional[str]:
+    """What is wrong with trade.yaml's top-level ``markup:`` list, or None (v0.28.0 E3)."""
+    from engine.game import clocks, endings, quests, threads  # noqa: F401
+    from engine.game.quests import CONTEXT_FREE_FORBIDS, condition_problem
+    from engine.world import agendas, jobs, law  # noqa: F401
+
+    if rows is None:
+        return None
+    if not isinstance(rows, list):
+        return "`markup` must be a list of {when, factor, label}"
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            return f"`markup[{index}]` is not a mapping"
+        factor = row.get("factor")
+        if isinstance(factor, bool) or not isinstance(factor, (int, float)) or not 1.0 <= float(factor) <= 3.0:
+            return f"`markup[{index}]` factor must be a number in [1.0, 3.0], got {factor!r}"
+        if not str(row.get("label") or "").strip():
+            return f"`markup[{index}]` needs a label"
+        if "when" not in row:
+            return f"`markup[{index}]` needs a `when` (a row with none would mark up every buy)"
+        problem = condition_problem(row.get("when"), where=f"`markup[{index}].when`", forbid=CONTEXT_FREE_FORBIDS)
+        if problem:
+            return problem
+    return None
+
+
+def markup_for(state: GameState) -> Optional[dict[str, Any]]:
+    """The first ``markup:`` row whose ``when`` holds, as ``{factor, label}``; None when none does."""
+    from engine.game.quests import evaluate_condition
+
+    for row in load_rules().get("markup") or []:
+        if isinstance(row, dict) and evaluate_condition(state, row.get("when")):
+            return {"factor": float(row["factor"]), "label": str(row["label"])}
+    return None
+
+
 def vendor_location(npc_id: str) -> str:
     """Where a vendor keeps their counter, or an empty string."""
     return str(vendor(npc_id).get("location") or "")
@@ -603,8 +639,11 @@ def quote(
 
     floor = int(_cfg().get("min_sale_price", 1) or 0)
 
+    markup = markup_for(state) if side == BUY else None
     if side == BUY:
         unit = base * standing_mult * scarcity * haggle_mult
+        if markup:
+            unit = unit * markup["factor"]
         unit_price = max(1, int(unit + 0.5)) if base_value or listed_price else 1
         total = unit_price * qty
         prices_by_kind: dict[str, int] = {}
@@ -623,7 +662,7 @@ def quote(
         total = sum(count * prices_by_kind[kind] for kind, count in plan["allocation"].items())
         unit_price = int(round(total / qty)) if qty else 0
 
-    return {
+    receipt = {
         "ok": True,
         "npc_id": npc_id,
         "vendor": str(profile.get("name") or npc_id),
@@ -661,6 +700,9 @@ def quote(
             f"({currency_label(unit_price)} each)"
         ),
     }
+    if markup:
+        receipt["markup"] = markup
+    return receipt
 
 
 def browse(state: GameState, npc_id: str) -> dict[str, Any]:
@@ -924,7 +966,7 @@ def buy(state: GameState, npc_id: str, item_id: str, qty: int = 1) -> dict[str, 
         qty,
         total,
     )
-    return {
+    receipt = {
         "success": True,
         "npc_id": npc_id,
         "vendor": priced["vendor"],
@@ -938,6 +980,10 @@ def buy(state: GameState, npc_id: str, item_id: str, qty: int = 1) -> dict[str, 
         "effects": applied,
         "text": f"You pay {total}c for {qty}x {priced['item_name'].lower()}.",
     }
+    if priced.get("markup"):
+        # The counter was marked up (E3): say so, so the prose can attribute the price (audit question 2).
+        receipt["markup"] = dict(priced["markup"])
+    return receipt
 
 
 #: The Law's deed kind for offering stolen goods to someone who will not take them.

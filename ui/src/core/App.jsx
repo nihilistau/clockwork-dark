@@ -9,6 +9,7 @@
  *
  * Nothing in this file names a location, a stat, a phase or a die.
  */
+import { overlayKeyMap, withCoreOverlays } from "./overlayKeys.js";
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import ConnectionBanner from "./parts/ConnectionBanner.jsx";
@@ -547,23 +548,16 @@ export default function App({ story }) {
     // `world.location_id` is absent for a story with no places, and an empty
     // map button is the permanently-empty modal this seam exists to prevent.
     const core = [];
-    if (!declared.some((entry) => entry.id === "map") && state.world?.location_id) {
+    if (state.world?.location_id) {
       core.push({ id: "map", key: "m", label: "The map", Icon: MapIcon, Component: MapScreen });
     }
     // The clue board is offered to every story: unlike the map it needs no
     // graph, only a run. A story that has never recorded one sees the empty
     // state, which says what will collect there -- that is an explanation, not
     // the permanently-empty modal this seam guards against.
-    if (!declared.some((entry) => entry.id === "clues")) {
-      core.push({
-        id: "clues",
-        key: "k",
-        label: "What you know",
-        Icon: ClueIcon,
-        Component: CluesScreen,
-      });
-    }
-    return core.length ? [...declared, ...core] : declared;
+    core.push({ id: "clues", key: "k", label: "What you know", Icon: ClueIcon, Component: CluesScreen });
+    // A story's own key outranks core's (overlayKeys.js): the loser is built with no key.
+    return withCoreOverlays(declared, core);
   }, [story, state]);
 
   // Story overlay keys, lowercased once: {j: "journal", ...}. An empty map is
@@ -574,10 +568,7 @@ export default function App({ story }) {
   // keydown listener sixty times a second for a map that had not changed.
   const overlayIds = overlays.map((entry) => entry.id).join(",");
   const overlayKeys = useMemo(() => {
-    const map = {};
-    for (const entry of overlays) {
-      if (entry.key) map[entry.key.toLowerCase()] = entry.id;
-    }
+    const map = overlayKeyMap(overlays);
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overlayIds]);

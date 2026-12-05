@@ -1,0 +1,42 @@
+# NEON CITY -- T1, Dita recruited (spec §4.4): the Velvet Pit with Dita there. Fifteen out loud, or twenty for
+# silence; `not_yet` kept (Plan decision 9).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: t1_say_the_number
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: velvet_pit }
+    - { npc_here: dita_halvorsen }
+    - { quest_state: { quest: the_tunnels, status: active } }
+    - { quest_state: { quest: the_tunnels, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: the_tunnels, stage_at_least: 1 } } ]
+cards:
+  - id: T1_say_the_number
+    required: true
+    tags: [menu, gm]
+    title: "Say the Number"
+    text: >-
+      INTENT: Dita finishes the napkin junction and waits for the runner to say her number back, out loud.
+      CONSTRAINTS: everyone who burned her did it in a room where nobody heard the number. MENU -- resolve
+      exactly the beat the player chose.
+    beats:
+      - id: fifteen
+        label: "Fifteen percent, out loud"
+        text: "Say fifteen back to her, in front of the bar."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_dita_recruited }
+              - { type: thread, op: seal, template: ditas_cut }
+      - id: twenty_for_silence
+        label: "Twenty, and keep it quiet"
+        text: "Offer her twenty to keep the number between you."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_dita_recruited }
+              - { type: thread, op: seal, template: ditas_cut, variant: twenty_for_silence }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

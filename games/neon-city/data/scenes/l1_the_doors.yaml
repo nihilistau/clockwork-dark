@@ -1,0 +1,41 @@
+# NEON CITY -- L1, the doors (spec §4.3, door 8; Plan decision 11): at the lift head with the codes and the crew,
+# the runner may decline the room. `walk_away` is offered only while that ending is eligible, and the deck's
+# `when:` reads that same eligibility (Plan decision 10; v0.28.0 T6 review I1), so the card is never dealt with
+# `not_yet` alone: a runner who kept the appointment, holds a commission or burned the crew rides down without
+# it, and a run already locked is never dealt it (T7 review m1). The beat writes `nf_walk_away` as a journal fact, discharges Dita's cut as a receipt (refused harmlessly
+# when no cut is live or its settlement does not hold), locks the ending by name and plays its module.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: l1_the_doors
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: the_lift }
+    - { has_item: access_codes }
+    - { flag: crew_committed }
+    - { ending: { eligible: walk_away } }
+    - { ending: { locked: none } }
+cards:
+  - id: L1_the_doors
+    required: true
+    tags: [menu, gm]
+    title: "The Doors"
+    text: >-
+      INTENT: the doors are live, the winch is manned, and the decision is the runner's, out loud, in front of
+      the people whose hands made it possible. CONSTRAINTS: the crew does not vote; the shaft accepts riders
+      and refusals with the same silence. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: walk_away
+        label: "Pay the crew off and walk away"
+        text: "Pay the crew off at the doors and drop the keys down the shaft."
+        when: { ending: { eligible: walk_away } }
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_walk_away }
+              - { type: thread, op: discharge, template: ditas_cut }
+              - { type: ending_lock, ending: walk_away }
+              - { type: ending_module }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave the doors for now. The winch waits."

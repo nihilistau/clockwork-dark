@@ -1,0 +1,27 @@
+# NEON CITY: THE CROSSING -- what procgen generates for the Sprawl: the
+# scavenging ground and nothing else (v0.28.0 T5).
+#
+# Read by engine/game/procgen.py::_build_forest. Every district is authored,
+# the cast is its schedule (npc_schedules.yaml) and nothing is generated but
+# the forage nodes: without them engine/game/foraging.py::nodes_at deals no
+# ground to any place, and the scavenge verb is never offered (the forage
+# table in data/tables/forage.yaml loaded and did nothing until v0.28.0).
+# Every key procgen would read for villagers, buildings, hidden paths or a
+# barrow is left out and generates nothing, as HUE & CRY's tallowmere.yaml
+# does.
+#
+# Version: v0.1.0 [2026-12-04]
+
+counts:
+  # Two nodes for each of the seven scavengeable places (forage.yaml's
+  # `location_tags: [scavenge]`; the nodes are dealt round-robin across them
+  # in id order), so a runner who works one district twice in a day finds it
+  # picked over and walks on.
+  forage_nodes: 14
+
+forage_resources:
+  - the gutters
+  - the stacks
+  - the taped seams
+  - the queue lines
+  - the drainage cuts

@@ -4,8 +4,11 @@
 # key in data/economy.yaml must be an npc id declared here -- a vendor with
 # stock but no schedule is a shop the player can never stand in front of.
 #
-# Eleven souls: the bible's ten, with the Archivist and Wren Solis each given
-# their own row because they keep different hours at the same counter. The
+# Fourteen souls: the bible's ten, with the Archivist and Wren Solis each given
+# their own row because they keep different hours at the same counter, and,
+# since v0.28.0 (spec §3.3), the three patrons the canon already names --
+# Celine Dorr, Dr. Ifeoma Okonkwo and Sgt. Odalys Bright -- so that each
+# faction's offer is made by somebody standing somewhere at an hour. The
 # cast per npcs.js; every routine writes what a person in the doorway could
 # see. 0xGH0ST is NOT here and never will be -- a signal, not a person; it
 # lives in data/world/rumors.yaml and schedules.yaml as a broadcast voice.
@@ -126,3 +129,30 @@ npcs:
     home: deepstate_bunker
     routine:
       - { hours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], location: deepstate_bunker, activity: "writing in the record, blotting the page like it is 1908, referring to the living in the past tense" }
+
+  celine_dorr:      # Celine Dorr, OmniCorp's corporate handler (canon `celine`)
+    name: "Celine Dorr"
+    role: handler
+    home: omnicorp_plaza
+    routine:
+      - { hours: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18], location: omnicorp_plaza, activity: "at a standing desk in the Plaza's glass atrium, signing off contractors without looking up" }
+      - { hours: [19, 20, 21, 22, 23], location: club_noir, activity: "on Kestrel's floor at Club Noir, one drink, watching the room the way a company watches a market" }
+      - { hours: [0, 1, 2, 3, 4, 5, 6, 7, 8], location: omnicorp_plaza, activity: "upstairs in the towers, behind a door with no handle on this side", available: false }
+
+  ifeoma_okonkwo:   # Dr. Ifeoma Okonkwo, NeoTech's prototype lead (canon `okonkwo`)
+    name: "Dr. Ifeoma Okonkwo"
+    role: researcher
+    home: omnicorp_plaza
+    routine:
+      - { hours: [10, 11, 12, 13, 14, 15, 16, 17], location: omnicorp_plaza, activity: "across the glass in NeoTech's lobby, reading consent forms faster than anyone signs them" }
+      - { hours: [18, 19, 20, 21, 22], location: ripper_street, activity: "on Ripper Street buying the case files Sable never filed, in cash, without haggling" }
+      - { hours: [23, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], location: omnicorp_plaza, activity: "in the lab under NeoTech's lobby, where the night shift does not take visitors", available: false }
+
+  odalys_bright:    # Sgt. Odalys Bright, SynthSec's review desk (canon `bright`)
+    name: "Sgt. Odalys Bright"
+    role: officer
+    home: synthsec_gridpoint
+    routine:
+      - { hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], location: synthsec_gridpoint, activity: "at the review desk behind the mast, reading flagged faces back against the paper" }
+      - { hours: [19, 20, 21, 22], location: neon_strip, activity: "on a compliance walk down the Strip she does not have to take, noting who looks away" }
+      - { hours: [23, 0, 1, 2, 3, 4, 5, 6], location: synthsec_gridpoint, activity: "off shift in the barracks behind the wire", available: false }

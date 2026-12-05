@@ -1,0 +1,33 @@
+# NEON CITY -- B3, NeoTech's second trial (spec §4.4): the Plaza with Dr. Okonkwo there, the first trial behind.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: b3_the_second_protocol
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: omnicorp_plaza }
+    - { npc_here: ifeoma_okonkwo }
+    - { flag: neotech_trial_one }
+    - { not_flag: neotech_trial_two }
+cards:
+  - id: B3_the_second_protocol
+    required: true
+    tags: [menu, gm]
+    title: "The Second Protocol"
+    text: >-
+      INTENT: Okonkwo has a second protocol, and the runner's first result made them eligible. CONSTRAINTS:
+      she is pleased with the data and says so in the past tense. MENU -- resolve exactly the beat the
+      player chose.
+    beats:
+      - id: take_the_protocol
+        label: "Take the second protocol"
+        text: "Sit for the second protocol."
+        gate:
+          on_pass:
+            effects:
+              - { type: reputation, faction: neotech, delta: 8 }
+              - { type: gold, delta: 250 }
+              - { type: flag, flag: neotech_trial_two }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

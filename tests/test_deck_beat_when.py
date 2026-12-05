@@ -54,9 +54,10 @@ def test_a_beat_keeps_its_when_only_when_authored() -> None:
 
 
 # The Garden authors beat `when:`s since v0.27.0 T6 (its door and finale cards gate
-# each ending beat on presence and eligibility, spec §4.2); every other story keeps
-# the dicts it always bound.
-BEAT_WHEN_STORIES = ("wicked-garden",)
+# each ending beat on presence and eligibility, spec §4.2), and NEON CITY since v0.28.0
+# T5 (H1's `buy_it` and K2's `half_tonight` are offered only to a runner holding their
+# price, spec §4.4); every other story keeps the dicts it always bound.
+BEAT_WHEN_STORIES = ("wicked-garden", "neon-city")
 
 
 @pytest.mark.parametrize("slug", [s for s in rec.OTHER_SIX if s not in BEAT_WHEN_STORIES])
@@ -118,3 +119,21 @@ def test_a_card_with_no_beat_when_has_no_problem() -> None:
     from engine.content.deck import beat_when_problems
 
     assert beat_when_problems({"id": "M", "tags": ["menu"], "beats": [{"id": "a"}, {"id": "b"}]}) == []
+
+
+def test_a_menu_whose_last_beat_is_the_others_complement_is_never_empty() -> None:
+    """v0.28.0 T7: a menu card may gate every beat when one beat's `when:` is exactly `none:` of every other
+    beat's `when:` (NEON CITY's pen, whose fail-forward is offered only when no pen is, spec §4.3): one of
+    them always holds, so the card can never be dealt with nothing to answer. Anything short of the exact
+    complement is still refused."""
+    from engine.content.deck import beat_when_problems
+
+    pens = [{"id": "a", "when": {"flag": "x"}}, {"id": "b", "when": {"flag": "y"}}]
+    rest = {"id": "c", "when": {"none": [{"flag": "y"}, {"flag": "x"}]}}
+    assert beat_when_problems({"id": "M", "tags": ["menu"], "beats": pens + [rest]}) == []
+    short = {"id": "c", "when": {"none": [{"flag": "x"}]}}
+    assert any("keep one without" in p
+               for p in beat_when_problems({"id": "M", "tags": ["menu"], "beats": pens + [short]}))
+    wider = {"id": "c", "when": {"none": [{"flag": "x"}, {"flag": "y"}, {"flag": "z"}]}}
+    assert any("keep one without" in p
+               for p in beat_when_problems({"id": "M", "tags": ["menu"], "beats": pens + [wider]}))

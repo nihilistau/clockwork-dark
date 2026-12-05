@@ -227,6 +227,8 @@ export const OVERLAY_PROBES = {
   "clockwork-dark": ["i", "b", "n", "e"],
   // The Garden's three (v0.27.0 T12): the court, the contracts and the mirror pool.
   "wicked-garden": ["c", "b", "m"],
+  // NEON CITY's three (v0.28.0 T11b): the paper, the kit and the roads.
+  "neon-city": ["p", "k", "r"],
 };
 
 /**

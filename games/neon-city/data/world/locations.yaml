@@ -1,4 +1,4 @@
-# NEON CITY: THE CROSSING -- the travel graph. Fourteen waypoints, four
+# NEON CITY: THE CROSSING -- the travel graph. Fifteen waypoints, four
 # altitudes: Midtown, the Downzone, Uptown, the Shadow zone, and one hall
 # below all of them. Canonical district ids from the NeonCity canon kept
 # where they exist (BIBLE.md section 2).
@@ -12,12 +12,20 @@
 # 12 high, 15 severe. Both directions of every edge are written; the lift's
 # descent is the one genuine `one_way: true` in the story.
 #
-# THE GATES ARE NOT EDGES. The engine's travel system carries no predicates,
-# so the Grid Point's heat-70 refusal, the Bunker's heat<=40 door and the
-# lift's keys-and-crew interlock are enforced where this engine can enforce
-# them: quest preconditions and arc unlocks (data/quests/), encounter
-# pressure on the gated edges, ending gates that read heat, and the
-# narrator's standing law (prompts/storyteller.md). See BIBLE.md 4.7.
+# THE GATES ARE ROADS AND SECRETS (v0.28.0 spec §3.4). A gate is a ROAD's: an
+# edge's `requires:` (E1, engine/game/locations.py::road_refusal) closes that
+# one direction, and its `refusals:` give the closed road's sentence, keyed by
+# the failing clause's `id`. A secret is a PLACE's: `secret: true` withholds
+# the place, and every road to it, until its `known_when:` holds (a place
+# visited stays known). The Bunker is both: found with intel and a cool head,
+# and its road from the Grid Point refused above heat 40 to every runner,
+# first visit or tenth; standing inside, the way out is open. The undercroft
+# is a secret found through Dita, and its road out to the Shadow Crossing is
+# gated on the window she marks and on the sky. The return from the dark is
+# never refused. The wire (the Grid Point's road to the Shadow Crossing) is
+# gated on `wire_open` (a card writes it: `G1`, `G2`), on heat 69 or less (the
+# mast) and on the sky, outbound only; the lift's descent is gated on the
+# codes and the crew (`crew_committed`, written by `X2`).
 #
 # `evil_multiplier` dials are left at 1.0 throughout: the doom rate is 0.0
 # in this story and the dial only matters if that ever changes.
@@ -66,8 +74,8 @@ locations:
     connections:
       the_grid: { hours: 1, danger_dc: 4, awareness_delta: 0 }
       omnicorp_plaza: { hours: 2, danger_dc: 9, awareness_delta: 2 }
-      club_noir: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
-      velvet_pit: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
+      club_noir: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
+      velvet_pit: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
 
   club_noir:
     name: "Club Noir"
@@ -80,8 +88,8 @@ locations:
       OmniCorp owns the concrete. Kestrel owns what happens inside it.
     tags: [interior, midtown, social, trade]
     connections:
-      neon_strip: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
-      velvet_pit: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
+      neon_strip: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
+      velvet_pit: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
 
   velvet_pit:
     name: "The Velvet Pit"
@@ -94,8 +102,8 @@ locations:
       her head, and the Pit's real government is the bar tab.
     tags: [interior, midtown, social, trade]
     connections:
-      neon_strip: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
-      club_noir: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
+      neon_strip: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
+      club_noir: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
       ripper_street: { hours: 1, danger_dc: 8, awareness_delta: 0 }
 
   junkyard_sprawl:
@@ -126,13 +134,12 @@ locations:
     tags: [outdoors, downzone, trade, work, scavenge, medical]
     connections:
       the_grid: { hours: 1, danger_dc: 4, awareness_delta: 0 }
-      ghost_alley: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
+      ghost_alley: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
       velvet_pit: { hours: 1, danger_dc: 8, awareness_delta: 0 }
       junkyard_sprawl: { hours: 1, danger_dc: 8, awareness_delta: 0 }
-      # The Colosseum undercroft: the tunnel route that delivers you outside
-      # the wire with no scan and the walk still to do. Dita drives it by
-      # feel. The Hunted player's only door, and it costs like one.
-      synthsec_gridpoint: { hours: 3, danger_dc: 12, awareness_delta: 2 }
+      # The Colosseum undercroft's mouth: found through Dita (`known_when`
+      # on the place below).
+      the_undercroft: { hours: 1, danger_dc: 12, awareness_delta: 1 }
 
   ghost_alley:
     name: "Ghost Alley"
@@ -147,7 +154,7 @@ locations:
     tags: [outdoors, downzone, scavenge, data, quiet]
     connections:
       the_grid: { hours: 1, danger_dc: 4, awareness_delta: 1 }
-      ripper_street: { hours: 0.5, danger_dc: 3, awareness_delta: 0 }
+      ripper_street: { minutes: 30, danger_dc: 3, awareness_delta: 0 }
 
   rusty_anchor:
     name: "The Rusty Anchor"
@@ -192,9 +199,35 @@ locations:
     tags: [outdoors, shadow, checkpoint, military, scavenge]
     connections:
       omnicorp_plaza: { hours: 2, danger_dc: 9, awareness_delta: 2 }
-      ripper_street: { hours: 3, danger_dc: 12, awareness_delta: 2 }
-      deepstate_bunker: { hours: 2, danger_dc: 12, awareness_delta: 3 }
-      shadow_crossing: { hours: 4, danger_dc: 15, awareness_delta: 3 }
+      # The door that is not on any map: refused above heat 40 and to a
+      # runner DeepState has resolved as hostile, whoever has been inside.
+      deepstate_bunker:
+        hours: 2
+        danger_dc: 12
+        awareness_delta: 3
+        requires:
+          all:
+            - { id: cool, value: { name: heat, max: 40 } }
+            - { id: not_hostile, reputation: { faction: deepstate, min: -30 } }
+        refusals:
+          cool: "The door that is not on any map does not open for anyone the city is still looking at."
+          not_hostile: "DeepState has resolved you as a hostile variable."
+      # Out through the wire (spec §3.4): paper, a corporal's four seconds, or nobody; and a mast that has
+      # not put the runner's face on a list tonight, and a sky that lets anything cross. The way back in
+      # (`shadow_crossing` -> here) is never refused.
+      shadow_crossing:
+        hours: 4
+        danger_dc: 15
+        awareness_delta: 3
+        requires:
+          all:
+            - { id: wire, flag: wire_open }
+            - { id: mast, value: { name: heat, max: 69 } }
+            - { id: sky, none: [ { event_active: storm } ] }
+        refusals:
+          wire: "The checkpoint passes paper, a corporal's four seconds, or nobody."
+          mast: "The mast reads faces, and yours is on a list tonight."
+          sky: "Storm over the Shadow zone. Nothing crosses until it clears."
 
   deepstate_bunker:
     name: "The DeepState Bunker"
@@ -207,8 +240,45 @@ locations:
       is 1908. The Bunker does not sell; it invests in outcomes, and
       occasionally an outcome is you.
     tags: [interior, shadow, quiet, trade]
+    # Found with the gate's intel, cool, and not resolved as hostile; once
+    # visited it stays known, so the heat gate is the ROAD's (above).
+    secret: true
+    known_when:
+      all:
+        - { flag: gate_intel }
+        - { value: { name: heat, max: 40 } }
+        - { reputation: { faction: deepstate, min: -30 } }
     connections:
       synthsec_gridpoint: { hours: 2, danger_dc: 12, awareness_delta: 3 }
+
+  the_undercroft:
+    name: "The Colosseum Undercroft"
+    ring: 1
+    evil_multiplier: 1.0
+    summary: >-
+      Service dark under the old Colosseum, running from Ripper Street's
+      chop-shop cellars to somewhere outside the wire. No scan, no mast, no
+      camera -- and a squatter camp in the wide gallery that heard you forty
+      metres ago. It delivers you outside the wire with the walk still to
+      do. Dita drives it by feel; nobody else should.
+    tags: [interior, downzone, tunnel, quiet, exposed]
+    secret: true
+    known_when: { any: [ { flag: nf_dita_recruited }, { flag: undercroft_mapped } ] }
+    connections:
+      ripper_street: { hours: 1, danger_dc: 12, awareness_delta: 1 }
+      # The window (spec §3.4): Dita's ninety seconds where the checkpoint
+      # used to be, and a sky that lets anything cross at all.
+      shadow_crossing:
+        hours: 3
+        danger_dc: 12
+        awareness_delta: 3
+        requires:
+          all:
+            - { id: window, flag: undercroft_mapped }
+            - { id: sky, none: [ { event_active: storm } ] }
+        refusals:
+          window: "Dita has not marked the window. The undercroft forgives nothing you have not walked."
+          sky: "Storm over the Shadow zone. Nothing crosses until it clears."
 
   shadow_crossing:
     name: "The Shadow Crossing"
@@ -223,6 +293,8 @@ locations:
     tags: [outdoors, shadow, wild, scavenge, exposed]
     connections:
       synthsec_gridpoint: { hours: 4, danger_dc: 15, awareness_delta: 3 }
+      # Back into the undercroft from the dark: never refused (spec §3.4).
+      the_undercroft: { hours: 3, danger_dc: 12, awareness_delta: 0 }
       the_lift: { hours: 1, danger_dc: 12, awareness_delta: 3 }
 
   the_lift:
@@ -240,7 +312,18 @@ locations:
       shadow_crossing: { hours: 1, danger_dc: 12, awareness_delta: 3 }
       # The descent. One-way, on purpose, and the only such edge in the
       # story: there are no prices below the lift and no road back up it.
-      core_hall: { hours: 1, danger_dc: 0, awareness_delta: 5, one_way: true }
+      core_hall:
+        hours: 1
+        danger_dc: 0
+        awareness_delta: 5
+        one_way: true
+        requires:
+          all:
+            - { id: codes, has_item: access_codes }
+            - { id: hands, flag: crew_committed }
+        refusals:
+          codes: "The doors want codes."
+          hands: "The winch wants three pairs of hands. Nobody descends alone."
 
   core_hall:
     name: "The Core Hall"

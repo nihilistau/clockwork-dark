@@ -1,0 +1,31 @@
+# NEON CITY -- the backstop (v0.28.0 spec §4.3, door 12). Forced by the declared fire-once event
+# `the_count_closes` (data/world/schedules.yaml, min_day 29, the first day past the timestamp's slack),
+# and dealt only to a run no ending has locked: its `when:` reads the lock itself (`ending: {locked: none}`,
+# v0.28.0 T3 review M3), not `ending_gallery_unlocked`, which an ending's Seal writes after its lock, so a run
+# locked but not yet sealed is never dealt it. A forced deck honours its own `when:` (director.due).
+# Not repeatable (the default; only the shipped repeatable decks write the key,
+# tests/test_forced_and_repeatable_decks.py).
+id: n9_eleven_weeks
+draw: 1
+when:
+  all:
+    - { min_day: 29 }
+    - { ending: { locked: none } }
+cards:
+  - id: N9_eleven_weeks
+    required: true
+    tags: [gm]
+    title: "Eleven Weeks"
+    text: >-
+      INTENT: the date on the file is a week gone and the runner is still in the Sprawl. The count
+      does not chase; it closes the file and moves the name to the column nobody reads. CONSTRAINTS:
+      no pursuit, no last chance offered; the city simply stops answering to the name.
+    beats:
+      - id: it_closes
+        label: "The file closes"
+        text: "The count stops waiting for you, and the city follows it."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: a_name_they_stopped_saying }
+              - { type: ending_module }

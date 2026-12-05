@@ -633,6 +633,31 @@ SHIPPED_REPEATABLE = {("hue-and-cry", "interrogation"), ("hue-and-cry", "lantern
                       ("wicked-garden", "the_ledger"), ("wicked-garden", "the_night_market"),
                       ("wicked-garden", "the_aviary"), ("wicked-garden", "lior_at_the_water"),
                       ("wicked-garden", "the_gate_watch")}
+#: v0.28.0 T5: NEON CITY's Act I-II decks, every one but f1_forty_seconds (one card a deck, spec §4.4: a card
+#: answered or declined is offered again once its condition falls and rises).
+SHIPPED_REPEATABLE |= {("neon-city", deck) for deck in (
+                       "a1_ask_the_yard", "a2_the_north_face", "a3_tell_ines", "b2_the_trial",
+                       "b3_the_second_protocol", "c1_his_last_route", "c2_the_dead_drop",
+                       "c3_who_gets_the_manifest", "d1_deliver_to_the_line", "f2_lyra_reads_it",
+                       "f3_frankie_reads_it", "h1_the_registry", "h2_read_it", "k1_hear_the_terms",
+                       "k2_the_arrangement", "m1_the_ten_seconds", "m2_a_name_off_a_list", "m3_the_favour_named",
+                       "n2_test_the_paper", "o1_the_quiet_floor_commission", "o2_the_beta_commission",
+                       "o4_the_house_commission", "o5_the_wire_commission", "o6_the_long_quiet_commission",
+                       "p1_authenticate", "p2_return_or_resell", "r1_the_angle_nobody_stood_at",
+                       "s1_drink_where_he_drinks", "s2_the_mast_reads_faces", "s3_the_care_plan",
+                       "t1_say_the_number", "t2_the_rehearsal", "t3_the_window", "w1_on_account",
+                       "x1_plan_it_in_a_bar", "x3_the_proxy", "x4_lyra_in_person", "y1_the_crane_shift",
+                       "y2_haul_the_chassis", "y3_choose_the_buyer", "z1_the_errand", "z2_paid_in_a_door",
+                       "z3_the_intake_office")}
+#: v0.28.0 T6: NEON CITY's Act III decks that can be declined or answered again; the appointment's two
+#: (ap1_the_minute, ap2_wherever_you_stand) are dealt once and carry no key.
+SHIPPED_REPEATABLE |= {("neon-city", deck) for deck in (
+                       "b1_the_review_desk", "g1_the_mast", "g2_show_the_paper", "l1_the_doors",
+                       "o3_the_standing_order_commission", "v1_the_manifest_feed", "v2_bring_him_the_answer",
+                       "x2_hands_on_the_winch")}
+#: v0.28.0 T7: the closed counter, dealt again to a runner burned before they return to Mira (the pen,
+#: c9_the_pen, is dealt once and carries no key).
+SHIPPED_REPEATABLE |= {("neon-city", "z0_the_closed_counter")}
 
 
 def test_only_the_shipped_repeatable_decks_opt_in() -> None:
@@ -654,8 +679,8 @@ def test_only_the_shipped_repeatable_decks_opt_in() -> None:
             opted.add((path.relative_to(root).parts[0], path.stem))
     assert opted == SHIPPED_REPEATABLE
     # An event that forces a scene: HUE & CRY's Hanging Fair (v0.17 T3), the
-    # flagship's last hour (v0.25.0 T7, plan decision 15), and nothing in any
-    # other story.
+    # flagship's last hour (v0.25.0 T7, plan decision 15), NEON CITY's backstop
+    # (v0.28.0 T3, spec §4.3), and nothing in any other story.
     forcing: set[tuple[str, str, str]] = set()
     for path in root.glob("*/data/world/schedules.yaml"):
         doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -664,7 +689,8 @@ def test_only_the_shipped_repeatable_decks_opt_in() -> None:
                 forcing.add((path.relative_to(root).parts[0], str(event_id),
                              str(spec["forces_scene"])))
     assert forcing == {("hue-and-cry", "hanging_fair", "fair_day"),
-                       ("clockwork-dark", "the_last_hour", "the_stopped_wheel")}
+                       ("clockwork-dark", "the_last_hour", "the_stopped_wheel"),
+                       ("neon-city", "the_count_closes", "n9_eleven_weeks")}
 
 
 # -- validation ------------------------------------------------------------------

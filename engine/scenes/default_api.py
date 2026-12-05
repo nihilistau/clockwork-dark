@@ -217,13 +217,19 @@ def _roads(state: Any, place_id: str, row: dict[str, Any]) -> list[dict[str, Any
     A road TO a secret place is itself a secret. Drawing the edge and omitting
     its destination would advertise exactly what withholding the place was
     for, so every road asks ``locations.is_known``.
+
+    A gated road that refuses this player (v0.28.0 E1, ``locations.road_refusal``,
+    the reader ``_travel`` and ``move_to`` also ask) carries ``closed: <sentence>``;
+    an open road, an ungated one and a leg a found hidden path opens (a way
+    round) carry no such key, so a story with no gate draws exactly as before.
     """
-    from engine.game.locations import LOCATIONS, is_known
+    from engine.game.locations import LOCATIONS, is_known, road_refusal
 
     legs: dict[str, dict[str, Any]] = {
         str(other): dict(edge or {})
         for other, edge in (row.get("connections") or {}).items()
     }
+    shortcuts: set[str] = set()
     if state is not None:
         try:
             from engine.game import foraging
@@ -231,22 +237,27 @@ def _roads(state: Any, place_id: str, row: dict[str, Any]) -> list[dict[str, Any
             for other in foraging.shortcut_targets(state, place_id):
                 if other not in LOCATIONS:
                     continue
+                shortcuts.add(other)
                 hours = foraging.shortcut_hours(state, place_id, other)
                 edge = legs.setdefault(other, {"hours": hours, "danger_dc": 0})
                 edge["hours"] = min(int(edge.get("hours", hours)), int(hours))
         except Exception as exc:  # noqa: BLE001 -- no paths is not an error
             logger.debug("[api] No hidden paths for the map: %s", exc)
 
-    return [
-        {
+    roads: list[dict[str, Any]] = []
+    for other, edge in legs.items():
+        if not is_known(state, other):
+            continue
+        road: dict[str, Any] = {
             "to": other,
             "name": str((LOCATIONS.get(other) or {}).get("name") or other),
             "hours": int(edge.get("hours", 0)),
             "danger_dc": int(edge.get("danger_dc", 0)),
         }
-        for other, edge in legs.items()
-        if is_known(state, other)
-    ]
+        if other not in shortcuts and (text := road_refusal(state, place_id, other)):
+            road["closed"] = text
+        roads.append(road)
+    return roads
 
 
 def clue_board(state: Any, ledger: Any = None) -> list[dict[str, Any]]:
@@ -889,18 +900,30 @@ def notice_board(state: Any) -> dict[str, Any]:
     }
 
 
+def _vendor_ids(state: Any) -> list[str]:
+    """
+    The ids ``/api/trade`` considers as vendors here. Procgen's cast at the place, in its order -- and,
+    for a story that sets ``trade.scheduled_vendors`` (v0.28.0 T11a, sanction S33; default off, so every
+    other story lists what it always did), the scheduled vendors who trade here now
+    (``trade.vendors_at``): NEON CITY's vendors are scheduled NPCs, which procgen does not hold.
+    """
+    from engine.game import trade
+    from engine.game.procgen import npcs_at_location
+
+    if get_config().get("trade.scheduled_vendors", False):
+        return [str(v) for v in trade.vendors_at(state.location_id, state=state)]
+    return [str(n.get("id") or "") for n in npcs_at_location(state.procgen, state.location_id)]
+
+
 def vendor_tokens(state: Any, ledger: Any = None) -> dict[str, tuple[str, str, bool]]:
     """
     ``npc_id -> (token, label, known)`` for every vendor ``trade_offer`` lists, in its order (spec
     16.2): the real id once met, else ``v<index>``, the index counting every vendor listed. The ONE
     numbering ``/api/trade`` and ``/api/intents/overlay`` share, so a stranger's rows match.
     """
-    from engine.game.procgen import npcs_at_location
-
     economy = _load_economy()
     out: dict[str, tuple[str, str, bool]] = {}
-    for npc in npcs_at_location(state.procgen, state.location_id):
-        npc_id = str(npc.get("id") or "")
+    for npc_id in _vendor_ids(state):
         if not economy.get(npc_id):
             continue
         label, met = known_as(npc_id, state, ledger)
@@ -908,16 +931,23 @@ def vendor_tokens(state: Any, ledger: Any = None) -> dict[str, tuple[str, str, b
     return out
 
 
-def _quoted(state: Any, npc_id: str, item_id: str, side: str, fallback: int) -> int:
-    """The unit price the trade skill would charge or pay (spec 16.7), else the list price."""
+def _sells_row(state: Any, npc_id: str, item_id: str, item: dict[str, Any]) -> dict[str, Any]:
+    """One `sells` row of `/api/trade`: one buy quote gives the price and, only when one applied, `markup` (v0.28.0 E3)."""
     from engine.game import trade
 
+    fallback = int(item.get("price", 0))
+    out: dict[str, Any] = {"id": item_id, "name": str(item.get("name") or item_id), "price": fallback,
+                           "image": shipped_art_url(item_id, "item")}
     try:
-        quote = trade.quote(state, npc_id, item_id, side=side)
+        quote = trade.quote(state, npc_id, item_id, side=trade.BUY)
     except Exception as exc:  # noqa: BLE001 -- a price we cannot quote is drawn as listed
         logger.debug("[api] No quote (operation=trade_offer, npc=%s, item=%s): %s", npc_id, item_id, exc)
-        return int(fallback)
-    return int(quote["unit_price"]) if quote.get("ok") else int(fallback)
+        return out
+    if quote.get("ok"):
+        out["price"] = int(quote["unit_price"])
+        if quote.get("markup"):
+            out["markup"] = dict(quote["markup"])
+    return out
 
 
 def _sale_rows(state: Any) -> dict[str, list[tuple[str, int]]]:
@@ -964,7 +994,8 @@ def trade_offer(state: Any, ledger: Any = None) -> dict[str, Any]:
     vendors: list[dict[str, Any]] = []
     for npc_id, (token, label, met) in tokens.items():
         row = economy[npc_id]
-        npc = next((n for n in here if str(n.get("id") or "") == npc_id), {})
+        npc = next((n for n in here if str(n.get("id") or "") == npc_id), None) or {
+            "role": _person_role(npc_id, state)}
         vendors.append(
             {
                 "npc_id": token,
@@ -972,12 +1003,7 @@ def trade_offer(state: Any, ledger: Any = None) -> dict[str, Any]:
                 "known": met,
                 "role": _gated(str(npc.get("role") or "").replace("_", " "), state),
                 "sells": [
-                    {
-                        "id": str(item_id),
-                        "name": str(item.get("name") or item_id),
-                        "price": _quoted(state, npc_id, str(item_id), trade.BUY, int(item.get("price", 0))),
-                        "image": shipped_art_url(str(item_id), "item"),
-                    }
+                    _sells_row(state, npc_id, str(item_id), item)
                     for item_id, item in (row.get("sells") or {}).items()
                 ],
                 # What the `sell` verb offers here and the engine would take (spec 16.1): the

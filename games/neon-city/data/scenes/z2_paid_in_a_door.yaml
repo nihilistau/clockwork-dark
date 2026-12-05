@@ -1,0 +1,40 @@
+# NEON CITY -- Z2, the payment (spec §4.4): credits or the laminate, no `not_yet` (Plan decision 9). The stage's
+# on_complete no longer pays; this card carries what it gave.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: z2_paid_in_a_door
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: omnicorp_plaza }
+    - { npc_here: celine_dorr }
+    - { quest_state: { quest: plaza_wages, status: active } }
+    - { quest_state: { quest: plaza_wages, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: plaza_wages, stage_at_least: 2 } } ]
+cards:
+  - id: Z2_paid_in_a_door
+    required: true
+    tags: [menu, gm]
+    title: "Paid in a Door"
+    text: >-
+      INTENT: Dorr offers payment in credits, or in a door: a visitor pass for a floor the lift directory
+      does not list. CONSTRAINTS: she watches the choice with professional pity either way. MENU -- resolve
+      exactly the beat the player chose.
+    beats:
+      - id: the_credits
+        label: "Take the ₵1500"
+        text: "Take the credits on the desk."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pass_taken }
+              - { type: gold, delta: 1500 }
+      - id: the_door
+        label: "Take the laminate"
+        text: "Take the Floor 87 visitor pass."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pass_taken }
+              - { type: item, item_id: floor87_pass, name: "Floor 87 Visitor Pass", qty: 1 }
+              - { type: reputation, faction: omnicorp, delta: 4 }

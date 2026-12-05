@@ -245,7 +245,7 @@ templates:
     on_seal:
       - { type: value, name: knowledge, delta: 3 }
     on_break:
-      - { type: value, name: favor, delta: -20, why: "you broke the oldest one" }
+      - { type: value, name: favor, delta: -17, why: "you broke the oldest one" }
       - { type: value, name: corruption, delta: 5 }
 
   # ---------------------------------------------------------------------

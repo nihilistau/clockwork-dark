@@ -170,6 +170,13 @@ def execute_intent(
     else:
         verbs = intents_module.legal_intents(engine.state)
         verb = intents_module.find_verb(verbs, parsed["action"])
+        if verb is None or (verb.targets and parsed.get("target", "") not in verb.targets):
+            # A gated road closed since the choice was offered (v0.28.0 E1) is refused in the
+            # gate's own words, as `move_to` refuses it; every other illegal intent, and a road
+            # that does not exist, keeps the lines below.
+            gate = intents_module.closed_road_refusal(engine.state, parsed)
+            if gate:
+                return [intents_module.refusal(parsed, gate)]
         if verb is None:
             return [
                 intents_module.refusal(

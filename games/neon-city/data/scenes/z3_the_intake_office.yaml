@@ -1,0 +1,34 @@
+# NEON CITY -- Z3, the intake office (spec §4.4): Floor 87 is not a place; the office is this card, at the Plaza
+# with Celine there (docs/GOVERNANCE.md).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: z3_the_intake_office
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: omnicorp_plaza }
+    - { npc_here: celine_dorr }
+    - { has_item: floor87_pass }
+    - { not_has_item: access_codes }
+cards:
+  - id: Z3_the_intake_office
+    required: true
+    tags: [menu, gm]
+    title: "The Intake Office"
+    text: >-
+      INTENT: the visitor pass gets the runner one lift ride to the floor above the directory, and a desk
+      where the lift codes are kept. CONSTRAINTS: every camera on Floor 87 feeds Intake; taking the codes is
+      taking the count's full attention. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: take_the_codes
+        label: "Take the lift codes"
+        text: "Ride up on the pass and walk out with the codes."
+        gate:
+          on_pass:
+            effects:
+              - { type: item, item_id: access_codes, name: "Lift Access Codes", qty: 1 }
+              - { type: remove_item, item_id: floor87_pass, qty: 1 }
+              - { type: value, name: heat, delta: 10, why: "Floor 87 watched you take the codes" }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

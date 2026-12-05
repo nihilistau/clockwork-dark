@@ -286,8 +286,10 @@ _ALLOWED = {"tests/test_subprocess_sandbox.py"}
 #: the marker and ``CLOCKWORK_DATA_DIR`` included, so each is sandboxed; the Popen recorder does not see
 #: them, so the one test that starts them is marked ``process`` by hand
 #: (``tests/test_simulate_garden.py::test_worker_processes_give_the_same_report``). Any other door in
-#: that file still fails the scan.
-_ALLOWED_DOORS = {"scripts/simulate_garden.py": ("ProcessPoolExecutor",)}
+#: that file still fails the scan. NEON CITY's doors harness (v0.28.0 T9) spreads its runs the same
+#: way, by the same one door (``tests/test_simulate_crossing.py::test_worker_processes_give_the_same_report``).
+_ALLOWED_DOORS = {"scripts/simulate_garden.py": ("ProcessPoolExecutor",),
+                  "scripts/simulate_crossing.py": ("ProcessPoolExecutor",)}
 
 
 def _unwrapped_calls(tree: ast.AST) -> list[str]:

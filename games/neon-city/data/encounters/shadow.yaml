@@ -13,6 +13,7 @@ encounters:
     weight: 30
     triggers:
       edges: ["synthsec_gridpoint>shadow_crossing", "shadow_crossing>synthsec_gridpoint"]
+      when: { event_active: rain }
     intro: >-
       The sky closes like a ledger. A storm front, the real kind, the kind
       the canon of this ground was written about -- and there is nothing
@@ -65,6 +66,7 @@ encounters:
     weight: 22
     triggers:
       edges: ["synthsec_gridpoint>shadow_crossing", "shadow_crossing>synthsec_gridpoint"]
+      when: { none: [{ has_item: shadow_map }] }
     intro: >-
       Wrecks in the dark ground, and between them, movement: people, if
       that word still fits -- the uncounted, living past the wire because

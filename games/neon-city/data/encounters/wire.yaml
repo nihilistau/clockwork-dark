@@ -1,5 +1,6 @@
 # NEON CITY: THE CROSSING -- the wire: high-danger edges. The undercroft
-# run, the Bunker road, and the lift approach (danger 12 in
+# run (Ripper Street to the undercroft, and the undercroft out to the Shadow
+# Crossing), the Bunker road, and the lift approach (danger 12 in
 # locations.yaml).
 #
 # Version: v0.1.0 [2026-08-14]
@@ -12,7 +13,8 @@ encounters:
     tier: 2
     weight: 25
     triggers:
-      edges: ["ripper_street>synthsec_gridpoint", "synthsec_gridpoint>ripper_street"]
+      # The undercroft's four legs (v0.28.0 T5): the run from Ripper Street into the dark and back.
+      edges: ["ripper_street>the_undercroft", "the_undercroft>ripper_street", "the_undercroft>shadow_crossing", "shadow_crossing>the_undercroft"]
     intro: >-
       Light where there should be none: a squatter camp in the undercroft's
       wide gallery, tarps and a cook-fire and a dozen people who heard you
@@ -149,3 +151,47 @@ encounters:
         effects:
           - { type: stat, stat: hp, delta: -4 }
           - { type: stamina, delta: -12 }
+
+  - id: acid_bite
+    tier: 2
+    weight: 20
+    triggers:
+      edges: ["junkyard_sprawl>ripper_street", "ripper_street>junkyard_sprawl", "junkyard_sprawl>rusty_anchor", "rusty_anchor>junkyard_sprawl", "neon_strip>omnicorp_plaza", "omnicorp_plaza>neon_strip", "omnicorp_plaza>synthsec_gridpoint", "synthsec_gridpoint>omnicorp_plaza", "synthsec_gridpoint>shadow_crossing", "shadow_crossing>synthsec_gridpoint", "the_undercroft>shadow_crossing", "shadow_crossing>the_undercroft"]
+      when: { event_active: acid_rain }
+    intro: >-
+      The rain is the wrong kind. It takes the paint off the hoardings in
+      long pale strips and finds the seam in your collar inside a minute.
+      The road ahead is open and exposed, and the sky is not finished.
+    threat: { name: "Acid rain on an open road", resolve: 2 }
+    approaches:
+      find_a_lee:
+        skill: survival
+        difficulty: standard
+        text: "Read the wall line and get something between you and it"
+      cover_and_run:
+        skill: nerve
+        difficulty: standard
+        text: "Shell up, head down, and cover the distance at a run"
+      read_the_gusts:
+        skill: lore
+        difficulty: standard
+        text: "Rain has a pattern even when it is wrong. Cross between the gusts."
+    outcomes:
+      crit_success:
+        text: "You find a lee and the rain goes round you like it has somewhere else to be."
+        effects: []
+      success:
+        text: "Across, smoking faintly, with the worst of it spent on the wall behind you."
+        effects:
+          - { type: stamina, delta: -5 }
+      partial:
+        text: "Across, with the sting in every seam the shell did not cover."
+        effects:
+          - { type: stamina, delta: -5 }
+      failure:
+        text: >-
+          The rain finds everything. The burn is shallow and it is
+          everywhere, and the road costs more than its length.
+        effects:
+          - { type: stat, stat: hp, delta: -2 }
+          - { type: stamina, delta: -10 }

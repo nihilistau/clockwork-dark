@@ -1,0 +1,32 @@
+# NEON CITY -- S3, Dane's arrangement (spec §4.4): the ₵400 is charged by the template's own on_seal.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: s3_the_care_plan
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: rusty_anchor }
+    - { npc_here: ivo_dane }
+    - { flag: gate_intel }
+    - { value: { name: credits, min: 400 } }
+    - { no_thread: { template: danes_arrangement, status: "" } }
+cards:
+  - id: S3_the_care_plan
+    required: true
+    tags: [menu, gm]
+    title: "The Care Plan"
+    text: >-
+      INTENT: the runner offers to pay Dane's ₵400 toward his kid's care plan, and he hears what it buys.
+      CONSTRAINTS: he does not thank them; he says when the gate is his to open. MENU -- resolve exactly the
+      beat the player chose.
+    beats:
+      - id: strike_it
+        label: "Pay the care plan"
+        text: "Put the four hundred on the bar for him."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: danes_arrangement }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

@@ -100,15 +100,27 @@ export default function MapScreen({ sessionId, onClose }) {
      mirrors a missing return leg), so drawing every entry would stack two
      lines per road and double every hairline's opacity. */
   const edges = [];
-  const drawn = new Set();
+  const drawn = new Map();
   for (const place of places || []) {
     for (const road of place.roads || []) {
       const key = [place.id, road.to].sort().join(">");
-      if (drawn.has(key) || !positions[place.id] || !positions[road.to]) continue;
-      drawn.add(key);
-      edges.push({ key, from: place.id, to: road.to, hours: road.hours });
+      if (!positions[place.id] || !positions[road.to]) continue;
+      if (!drawn.has(key)) {
+        const edge = { key, from: place.id, to: road.to, hours: road.hours, ways: new Map() };
+        drawn.set(key, edge);
+        edges.push(edge);
+      }
+      drawn.get(key).ways.set(place.id, Boolean(road.closed));
     }
   }
+  /* A gate is one direction's (`closed`, v0.28.0 E1; NEON CITY's wire gates outbound only), so the one
+     line reads the way out of the place the map is focused on: dimmed when that way is closed, which is
+     what the road list beside it says. A road that does not touch the focus is dimmed only when every
+     way along it is closed (review m3: dimming on either way drew an open road closed). */
+  const roadClosed = (edge) => {
+    if (focus && edge.ways.has(focus.id)) return edge.ways.get(focus.id);
+    return [...edge.ways.values()].every(Boolean);
+  };
 
   return (
     <Modal title="The map" onClose={onClose} wide>
@@ -133,7 +145,8 @@ export default function MapScreen({ sessionId, onClose }) {
             {edges.map((edge) => (
               <line
                 key={edge.key}
-                className="map__road"
+                data-road={edge.key}
+                className={roadClosed(edge) ? "map__road map__road--closed" : "map__road"}
                 x1={positions[edge.from].x}
                 y1={positions[edge.from].y}
                 x2={positions[edge.to].x}
@@ -186,14 +199,32 @@ export default function MapScreen({ sessionId, onClose }) {
               {(focus.roads || []).length > 0 ? (
                 <ul className="map__roads">
                   {focus.roads.map((road) => (
-                    <li key={road.to}>
-                      <button
-                        type="button"
-                        className="map__roadlink"
-                        onClick={() => setSelected(road.to)}
-                      >
-                        {road.name}
-                      </button>
+                    <li key={road.to} data-closed={road.closed ? "yes" : undefined}>
+                      {road.closed ? (
+                        /* A closed road (v0.28.0 E1) is drawn dimmed and presses nothing: aria-disabled, never
+                           `disabled`, so it stays focusable and its sentence is read. */
+                        <>
+                          <button
+                            type="button"
+                            className="map__roadlink map__roadlink--closed"
+                            aria-disabled="true"
+                            aria-describedby={`map-closed-${focus.id}-${road.to}`}
+                          >
+                            {road.name}
+                          </button>
+                          <span className="map__closed" id={`map-closed-${focus.id}-${road.to}`}>
+                            Toward {road.name}: {road.closed}
+                          </span>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="map__roadlink"
+                          onClick={() => setSelected(road.to)}
+                        >
+                          {road.name}
+                        </button>
+                      )}
                       {road.hours ? <span className="map__cost">{road.hours}h</span> : null}
                     </li>
                   ))}

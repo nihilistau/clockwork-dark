@@ -1,0 +1,320 @@
+{
+ "active_arc": "the_count",
+ "active_effects": [],
+ "agendas": {},
+ "archetype": "runner",
+ "arcs_unlocked": [
+  "the_file",
+  "the_count"
+ ],
+ "assistant_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "awareness": 7.0,
+ "challenge": {},
+ "clocks": {
+  "debt": 4.0,
+  "timestamp": 21.0
+ },
+ "doom_resistance": 0.0,
+ "encounter": {},
+ "ended": false,
+ "evil_phase": "dormant",
+ "evil_progress": 0.0,
+ "flags": {
+  "clock_beat_debt_broke_deep": true,
+  "clock_beat_debt_broke_early": true,
+  "clock_beat_debt_broke_late": true,
+  "clock_beat_debt_broke_mid": true,
+  "clock_beat_debt_consequence": true,
+  "clock_beat_debt_reminder": true,
+  "clock_beat_debt_visit": true,
+  "clock_beat_timestamp_due": true,
+  "clock_beat_timestamp_week_one": true,
+  "clock_beat_timestamp_week_two": true,
+  "clock_beat_ts_day_01": true,
+  "clock_beat_ts_day_02": true,
+  "clock_beat_ts_day_03": true,
+  "clock_beat_ts_day_04": true,
+  "clock_beat_ts_day_05": true,
+  "clock_beat_ts_day_06": true,
+  "clock_beat_ts_day_07": true,
+  "clock_beat_ts_day_08": true,
+  "clock_beat_ts_day_09": true,
+  "clock_beat_ts_day_10": true,
+  "clock_beat_ts_day_11": true,
+  "clock_beat_ts_day_12": true,
+  "clock_beat_ts_day_13": true,
+  "clock_beat_ts_day_14": true,
+  "clock_beat_ts_day_15": true,
+  "clock_beat_ts_day_16": true,
+  "clock_beat_ts_day_17": true,
+  "clock_beat_ts_day_18": true,
+  "clock_beat_ts_day_19": true,
+  "clock_beat_ts_day_20": true,
+  "clock_beat_ts_day_21": true,
+  "clock_beat_ts_day_22": true,
+  "clock_beat_ts_day_23": true,
+  "collections_consequence": true,
+  "collections_visited": true,
+  "gate_option_papers": true,
+  "timestamp_due": true,
+  "timestamp_final_week": true
+ },
+ "hunger": 55.0,
+ "inventory": [
+  {
+   "id": "courier_wrap",
+   "name": "Courier Wrap",
+   "qty": 1,
+   "tags": [
+    "salvage",
+    "scavenge",
+    "gear"
+   ]
+  },
+  {
+   "id": "rain_shell",
+   "name": "Rain Shell",
+   "qty": 1,
+   "tags": [
+    "gear",
+    "provisions"
+   ]
+  },
+  {
+   "id": "protein_paste",
+   "name": "Protein Paste",
+   "qty": 3,
+   "tags": [
+    "food",
+    "ration",
+    "scavenge"
+   ]
+  },
+  {
+   "id": "the_shard",
+   "name": "The Shard",
+   "qty": 1,
+   "tags": [
+    "quest",
+    "data"
+   ]
+  }
+ ],
+ "jobs": {},
+ "last_cutscene_phase": "",
+ "last_sim_tick_at": 0.0,
+ "law": {},
+ "location_id": "ripper_street",
+ "media_cache": {},
+ "media_cutscenes_shown": [],
+ "meters": {},
+ "moved": [
+  {
+   "kind": "event",
+   "location_id": "",
+   "text": "A two-person crew has been standing across from Mira's counter for an hour, not buying."
+  },
+  {
+   "kind": "beat",
+   "location_id": "",
+   "text": "The visit. Two of them, unhurried, and the taller one knows your walk."
+  },
+  {
+   "kind": "event",
+   "location_id": "",
+   "text": "Forecast traffic out of Uptown has doubled, and none of it is about weather."
+  },
+  {
+   "kind": "beat",
+   "location_id": "",
+   "text": "Two weeks gone. The date on the file has stopped being arithmetic and started being a place."
+  },
+  {
+   "kind": "beat",
+   "location_id": "",
+   "text": "It happens between one streetlight and the next, professionally, nothing personal in it anywhere. The arrangement afterwards is simple: what you owe, plus the cost of the visit."
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "the file: strong -> utmost"
+  },
+  {
+   "kind": "event",
+   "location_id": "",
+   "text": "It is the day on the header. The rain is the rain from the render."
+  },
+  {
+   "kind": "beat",
+   "location_id": "",
+   "text": "The timestamp is tonight. You are either ahead of it or inside it."
+  }
+ ],
+ "player_name": "Ash",
+ "plot_involvement": 19.8,
+ "premise_intel": {},
+ "procgen": {
+  "bakery_job_day": 3,
+  "buildings": [],
+  "festival": {},
+  "forest": {
+   "barrow_dungeon": {},
+   "forage_nodes": [],
+   "hidden_paths": []
+  },
+  "npcs": [],
+  "premises": [],
+  "seed": 7,
+  "shrine_mural": ""
+ },
+ "provenance": {},
+ "quests": {
+  "_meta": {
+   "events_seen": {
+    "collections_crew_seen": 13,
+    "forecast_traffic_spike": 14,
+    "the_date_arrives": 21
+   },
+   "visited": [
+    "the_grid",
+    "ripper_street"
+   ]
+  },
+  "forty_seconds": {
+   "flags_seen": [],
+   "quest_id": "forty_seconds",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  },
+  "the_appointment": {
+   "flags_seen": [],
+   "quest_id": "the_appointment",
+   "stage_index": 0,
+   "stage_started_day": 23,
+   "started_day": 23,
+   "status": "active"
+  },
+  "the_shadow_crossing": {
+   "flags_seen": [],
+   "quest_id": "the_shadow_crossing",
+   "stage_index": 0,
+   "stage_started_day": 23,
+   "started_day": 23,
+   "status": "active"
+  }
+ },
+ "reputations": {},
+ "rng_counters": {},
+ "rng_seed": 7,
+ "rumors": [
+  "Somebody upstream re-ran a forecast this week and did not say whose.",
+  "Somebody was asking after your ledger at the Anchor, politely, by name."
+ ],
+ "save_version": 2,
+ "scene": {},
+ "session_id": "past_the_date",
+ "stats": {
+  "agility": 12,
+  "craft": 10,
+  "focus": 10,
+  "gold": 0,
+  "grit": 10,
+  "hp": 7,
+  "max_focus": 10,
+  "max_hp": 20,
+  "max_stamina": 100,
+  "presence": 10,
+  "stamina": 30,
+  "wits": 10
+ },
+ "story_pressure": 19.86,
+ "story_pressure_prev": 19.86,
+ "storyteller_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "threads": [],
+ "tracks": {},
+ "turn_number": 0,
+ "world_clock_hours": 532.0,
+ "world_events": [
+  {
+   "beat": "debt_visit",
+   "day": 13,
+   "event_id": "collections_crew_seen",
+   "expires_day": 999999,
+   "source": "clock",
+   "text": "A two-person crew has been standing across from Mira's counter for an hour, not buying."
+  },
+  {
+   "beat": "timestamp_week_two",
+   "day": 14,
+   "event_id": "forecast_traffic_spike",
+   "expires_day": 999999,
+   "source": "clock",
+   "text": "Forecast traffic out of Uptown has doubled, and none of it is about weather."
+  },
+  {
+   "beat": "timestamp_due",
+   "day": 21,
+   "event_id": "the_date_arrives",
+   "expires_day": 999999,
+   "source": "clock",
+   "text": "It is the day on the header. The rain is the rain from the render."
+  }
+ ],
+ "wounds": [
+  {
+   "check_penalty": -2,
+   "heals_on_day": 25,
+   "id": "wound_d20_4",
+   "severity": 3,
+   "skills": [
+    "craft",
+    "stealth",
+    "survival",
+    "nerve"
+   ],
+   "text": "the long ache of whatever put you down"
+  },
+  {
+   "check_penalty": -2,
+   "heals_on_day": 26,
+   "id": "wound_d21_4",
+   "severity": 3,
+   "skills": [
+    "craft",
+    "stealth",
+    "survival",
+    "nerve"
+   ],
+   "text": "the long ache of whatever put you down"
+  },
+  {
+   "check_penalty": -2,
+   "heals_on_day": 28,
+   "id": "wound_d23_3",
+   "severity": 3,
+   "skills": [
+    "craft",
+    "stealth",
+    "survival",
+    "nerve"
+   ],
+   "text": "the long ache of whatever put you down"
+  }
+ ]
+}

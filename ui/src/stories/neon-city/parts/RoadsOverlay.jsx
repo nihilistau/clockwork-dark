@@ -57,6 +57,24 @@ const NO_TEASE = {
   silhouette: "Something already done has closed this. It does not reopen.",
 };
 
+/**
+ * Where each ending is taken (spec 8.5): the plugin's own table, keyed by ending id, and not read from
+ * `endings.yaml` (a new `CLIENT_ROW_KEYS` key would move other stories' payloads). Held equal to the door
+ * decks' places by `tests/test_neon_city_doors.py::test_the_roads_overlay_names_each_doors_place`, which
+ * reads THIS block as text: keep one `id: "words",` row per line.
+ */
+const DOORS = {
+  quiet_floor: "taken in the Core Hall",
+  beta_city: "taken in the Core Hall",
+  standing_order: "taken in the Core Hall",
+  house_rules: "taken in the Core Hall",
+  open_signal: "taken in the Core Hall",
+  long_quiet: "taken in the Core Hall",
+  blackout: "taken in the Core Hall",
+  walk_away: "refused at the lift",
+  a_name_they_stopped_saying: "in the Core Hall, or at Mira's counter, or wherever the file closes",
+};
+
 function Road({ row }) {
   const tier = TIER[row.tier] || TIER.locked;
   const shut = row.tier === "silhouette";
@@ -81,6 +99,12 @@ function Road({ row }) {
               header. */}
           <dd>{String(row.closeness || "unread").toUpperCase()}</dd>
         </div>
+        {row.tier === "unlocked" && DOORS[row.id] && (
+          <div className="nc-road__row">
+            <dt>WHERE</dt>
+            <dd>{DOORS[row.id]}</dd>
+          </div>
+        )}
         {row.lock_reason && (
           <div className="nc-road__row">
             <dt>IN THE WAY</dt>

@@ -370,7 +370,10 @@ def matches(state: GameState, row: dict[str, Any], from_id: str, to_id: str) -> 
 
     An omitted filter means "any". Filters are deliberately few and flat: a
     condition language here would become a second place for content logic to
-    hide, and a designer has to be able to read the table.
+    hide, and a designer has to be able to read the table. The one exception
+    is a row's ``triggers.when`` (v0.28.0): a single context-free condition,
+    read after every flat filter, that reads state and draws nothing and may
+    not read a quest's progress clock (``quests.CONTEXT_FREE_FORBIDS``).
 
     Args:
         state: Game state, read for phase, hour, day and flags.
@@ -424,6 +427,17 @@ def matches(state: GameState, row: dict[str, Any], from_id: str, to_id: str) -> 
     forbids_flag = str(triggers.get("forbids_flag") or "")
     if forbids_flag and state.flags.get(forbids_flag):
         return False
+
+    # A row's `when:` (v0.28.0 E2): a context-free condition read after every flat filter. The flat
+    # filters remain the first resort; a `when:` reads meters, items, flags and events, never a quest's
+    # progress clock (`CONTEXT_FREE_FORBIDS`). It reads state and draws nothing; with no row declaring
+    # it, every story's encounters are byte-identical.
+    when = triggers.get("when")
+    if when is not None:
+        from engine.game.quests import evaluate_condition
+
+        if not evaluate_condition(state, when):
+            return False
 
     if row.get("once") and state.flags.get(_seen_flag(str(row.get("id")))):
         return False

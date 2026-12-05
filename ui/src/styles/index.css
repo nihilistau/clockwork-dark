@@ -3899,6 +3899,12 @@ input[type="radio"] {
   opacity: 0.45;
 }
 
+/* A gated road that refuses this player (v0.28.0 E1): the line is dimmed and dashed. */
+.map__road--closed {
+  stroke-dasharray: 3 4;
+  opacity: 0.2;
+}
+
 .map__node {
   cursor: pointer;
 }
@@ -3997,6 +4003,25 @@ input[type="radio"] {
 
 .map__roadlink:hover {
   color: var(--accent-brass);
+}
+
+/* A closed road presses nothing: dimmed, its sentence under it (v0.28.0 E1). */
+.map__roads li[data-closed="yes"] {
+  flex-wrap: wrap;
+  opacity: 0.6;
+}
+
+.map__roadlink--closed,
+.map__roadlink--closed:hover {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.map__closed {
+  order: 3;
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 .map__cost,

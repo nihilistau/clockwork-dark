@@ -1042,7 +1042,7 @@ def test_a_thread_due_in_one_day_is_discharged_by_d1_00_and_breaks_when_nothing_
     favor = clocks.value_of(left, "favor")
     advance_time(left, 24)                              # past its day, no chapter dealt
     assert _thread(left, "hospitality_dawn")["status"] == "broken"
-    assert clocks.value_of(left, "favor") < favor - 10  # on_break: favour -20
+    assert clocks.value_of(left, "favor") < favor - 10  # on_break: favour -17
 
     assert director.resolve(state, chosen="resolve")["ok"]
     assert _thread(state, "hospitality_dawn")["status"] == "discharged"

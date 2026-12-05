@@ -33,7 +33,7 @@ settles the result, and a model on your own machine writes the prose.
   shipped art packs mean scenes have pictures without any of them. Serving
   it to other people, with accounts, is opt-in (hosted mode).
 
-**Status:** **v0.27.0** is the current release: **The Wicked Garden's overhaul**. Each day now ends in a night and a morning of your own; the bargains are struck and renegotiated by cards and the contracts overlay; all 23 endings are locked at doors, each a card dealt where its person is; four court visits and counterfactual epilogue lines join the story, and the screen shows a people strip, an ending plate and the night. A doors harness measured every ending (five rows missed and recorded). Its 31-plate art pack and live play with a model were deferred by the owner on 2026-12-01. Before it, **v0.26.0** was **engine correctness and tools**. Negations now read across a whole clause, intent options are ranked before the cap, the test suite runs in well under half its old time, epilogues can echo what did not happen, Studio has a replay inspector, `scripts/compliance_report.py` reports per model, and the barter screen, the no-session map and a respawn's open hand agree with the verbs. Before it, **v0.25.0** was **The Clockwork Dark's overhaul**. Each of the flagship's eight endings is locked at a door, a card dealt where and when its person is (Maris at the bakery at dawn, old Wenna at the shrine, Sera at the gate); the stages on every ending's path have cards of their own; Sera's levy fills and forces a press in the square, and Sergeant Venn offers a bargain; four people the lore named are placed with routines; two secret places; every road banded; the barter, pack, recipes and notice board press engine intents; and a 47-plate art pack. A doors harness measured every ending (five rows missed and recorded), and the flagship was played live on LM Studio for part of Act I, which found and fixed a narrated turn that offered no way to move. Before it, **v0.24.0** brought **sound effects** for the engine and every story, and READ RECEIPTS' morning after a stay-over and four more life-event decks. READ RECEIPTS is the dating story played on a phone (new in v0.22.0, reworked in v0.23.0) -- people who grow closer at their own pace, no set time on dating, phone numbers that work, a world outside the phone (your flat and 28 places with 48 plates, meet-ups played in person) and life events; its scripted live play with a model has not been done (the owner deferred it again on 2026-10-26). **v0.28.0, NEON CITY's overhaul, is next.** Seven stories ship. Six
+**Status:** **v0.28.0** is the current release: **NEON CITY's overhaul**. Roads are gated and bite (heat tiers on the street and the counter), the critical path runs on one-card decks, nine endings are locked at twelve doors, the paper and the kit press engine intents, and a contact strip, closed roads and an ending plate join the screen. A doors harness measured every ending (several rows missed and recorded). Its 88-plate art pack and live play with a model were deferred by the owner on 2026-12-05. Before it, **v0.27.0** was **The Wicked Garden's overhaul**. Each day now ends in a night and a morning of your own; the bargains are struck and renegotiated by cards and the contracts overlay; all 23 endings are locked at doors, each a card dealt where its person is; four court visits and counterfactual epilogue lines join the story, and the screen shows a people strip, an ending plate and the night. A doors harness measured every ending (five rows missed and recorded). Its 31-plate art pack and live play with a model were deferred by the owner on 2026-12-01. Before it, **v0.26.0** was **engine correctness and tools**. Negations now read across a whole clause, intent options are ranked before the cap, the test suite runs in well under half its old time, epilogues can echo what did not happen, Studio has a replay inspector, `scripts/compliance_report.py` reports per model, and the barter screen, the no-session map and a respawn's open hand agree with the verbs. Before it, **v0.25.0** was **The Clockwork Dark's overhaul**. Each of the flagship's eight endings is locked at a door, a card dealt where and when its person is (Maris at the bakery at dawn, old Wenna at the shrine, Sera at the gate); the stages on every ending's path have cards of their own; Sera's levy fills and forces a press in the square, and Sergeant Venn offers a bargain; four people the lore named are placed with routines; two secret places; every road banded; the barter, pack, recipes and notice board press engine intents; and a 47-plate art pack. A doors harness measured every ending (five rows missed and recorded), and the flagship was played live on LM Studio for part of Act I, which found and fixed a narrated turn that offered no way to move. Before it, **v0.24.0** brought **sound effects** for the engine and every story, and READ RECEIPTS' morning after a stay-over and four more life-event decks. READ RECEIPTS is the dating story played on a phone (new in v0.22.0, reworked in v0.23.0) -- people who grow closer at their own pace, no set time on dating, phone numbers that work, a world outside the phone (your flat and 28 places with 48 plates, meet-ups played in person) and life events; its scripted live play with a model has not been done (the owner deferred it again on 2026-10-26). **v0.28.0, NEON CITY's overhaul, is in progress** on `release/v0.28.0` (its roads are gated and bite, its critical path is on cards, its nine endings are locked at twelve doors, its paper and kit press engine intents, and a doors harness has measured it; its art pack and live play with a model were deferred by the owner on 2026-12-05). Seven stories ship. Six
 can be played to an ending (HUE & CRY eight ways); READ RECEIPTS is endless
 (`endless: true`, no ending, by the owner's brief). The engine
 is model-server agnostic: LM Studio stays the default, and llama-server,
@@ -45,9 +45,9 @@ your stories to a small group with accounts, an admin panel and a Docker
 image ([docs/HOSTING.md](docs/HOSTING.md)). Since v0.21.0 the play screen is
 built from shared engine panels (wanted poster, job panel, casing board,
 people, encounter, rolls), holds its layout from a phone to a desktop, and
-reconnects by itself. At v0.27.0 the full suite stood at 9682 passing, 39 skipped, none failed
-on Windows in 43.0 minutes (recorded in
-CLAUDE.md), plus 936 client tests. Those numbers are re-measured each
+reconnects by itself. At v0.28.0 the full suite stood at 10064 passing, 32 skipped, none failed
+on Windows in about 52 minutes (recorded in
+CLAUDE.md), plus 980 client tests. Those numbers are re-measured each
 release in [CLAUDE.md](CLAUDE.md), and [CHANGELOG.md](CHANGELOG.md) records
 every change from 0.4.0 on.
 
@@ -79,7 +79,7 @@ release.
 |---|---|---|---|---|
 | **The Clockwork Dark** | `clockwork-dark` | Grounded low fantasy. A frontier village, and something brass winding outward from the Wound | Travel graph, survival, crafting, encounters, awareness-gated arcs, the evil clock, death rules | The flagship. The evil advances whether you become a hero or a baker, and the quiet life counts as a complete game |
 | **The Wicked Garden** | `wicked-garden` | Fae-court bargain. One day in the garden costs ten at home | Scene decks, veiled meters, clocks, threads, many endings | The deck exemplar, with no HP, no hunger, no skill checks and nothing to buy. It shows the engine isn't one game with the nouns swapped |
-| **NEON CITY: THE CROSSING** | `neon-city` | Cyberpunk survival expedition across the Sprawl on a 21-day timestamp | Graph world, scavenge economy, a doom-style clock that quests can make *slip*, debt escalation, threads, six ending classes | A graph story with no evil clock. The pressure comes from heat, debt, the weather and the file |
+| **NEON CITY: THE CROSSING** | `neon-city` | Cyberpunk survival expedition across the Sprawl on a 21-day timestamp | Graph world, scavenge economy, a doom-style clock that quests can make *slip*, debt escalation, threads and commissions, gated roads, one-card decks, nine endings in six classes at twelve doors | A graph story with no evil clock. The pressure comes from heat, debt, the weather and the file |
 | **THE LONG CON** | `the-long-con` | Rain-and-radiator noir. A client, a photograph, a man already dead | Graph city with road encounters, a shop, and a clock that forces an authored deck scene | The first hybrid: a walkable city with a set-piece deck inside it. It also has secret places, a clue board, gossip, and a continuity guard that rejects a scene greeting someone you know as a stranger |
 | **HUE & CRY** | `hue-and-cry` | Wry, warm thief's comedy with real gallows. Tallowmere, a candle-port, where everyone has decided you are the Magpie | Premises, the Law, jobs and flashbacks, NPC agendas, survival, labour, factions, lore, a guild economy (crafting, a collectable set, blackmail, credit), Acts I–III (the Magpie's trail, an alibi and an accusation, the Hanging Fair, a jailbreak), death with a respawn, and eight endings | The systems-heavy one, finishable eight ways, and still in progress toward v1.0.0 (screens, art, live play). The world schemes, robs and hunts on its own clock |
 | **READ RECEIPTS** | `read-receipts` | A dating story on a phone. Port Merrow, a harbour city of the present day, two dating apps, texts and a messenger | `paths.social`: a seeded population the engine runs, apps, matching, messaging on the engine's clock, relationships, photos, voice notes and videos, meet-ups, two games | No plot and no ending (`endless: true`): the people are populated and the system runs them, the model writes what they say. Its own play screen, a phone, instead of narration and choices |
@@ -136,12 +136,18 @@ an oath, and each of the 23 endings is a door at the ground where it lives.
 <summary><b>NEON CITY: THE CROSSING</b></summary>
 
 Somebody sold you forty seconds of your own death, with a timestamp 21 days
-out. Fourteen locations across four altitudes, 22 quests in four arcs, forage
-tables per district, vendors and jobs. The **timestamp** clock winds down one
-segment a day and quests make it slip back. **Collections** escalates your
-debt. Threads track the Sprawl's contracts. It has its own UI plugin with a
-heat ladder and credits. No art plates ship yet, so scenes use the procedural
-silhouette.
+out. Fifteen locations across four altitudes (two of them secret), 22 quests
+in four arcs, forage tables per district, vendors and jobs. The **timestamp**
+clock winds down one segment a day (the file counts action hours, never the
+wall clock) and quests make it slip back. **Collections** escalates your debt.
+Threads track the Sprawl's contracts and six factions' commissions, and the
+paper and the kit press engine intents. Since v0.28.0 the roads are gated in
+their own words (the wire, the Bunker, the descent) and bite (street, wire and
+shadow encounters rise with heat), the critical path is dealt on 57 one-card
+decks, and each of nine endings is locked at a door, where a pen is signed in
+the Core Hall or the walk away is taken at the lift. It has its own UI plugin
+with a heat ladder, a contact strip and credits. No art plates ship yet (v0.28.0's
+art pack was deferred by the owner on 2026-12-05), so scenes use the procedural silhouette.
 
 | Title screen | In play |
 |---|---|
@@ -900,9 +906,11 @@ conversations run and why they end, cold messages left unanswered, ghosting,
 the real minutes from a match to a phone number, promises kept, and the
 in-game minutes a real minute buys. Seed ranges run side by side
 (`--first-seed`, `--raw`) fold into one report with `--fold`.
-NEON CITY's and THE LONG CON's numbers are authored judgement and haven't been
-simulated; their READMEs say so, and `simulate.py --game` refuses them (and
-Dev Story, the engine's test bench) until their overhauls, v0.28.0-v0.29.0.
+NEON CITY's numbers are measured since v0.28.0 (`scripts/simulate_crossing.py`, which
+`simulate.py --game neon-city` runs; the rows still outside their bands are recorded
+in CLAUDE.md). THE LONG CON's are authored judgement and haven't been simulated; its
+README says so, and `simulate.py --game` refuses it (and Dev Story, the engine's test
+bench) until its overhaul, v0.29.0.
 
 </details>
 
@@ -974,8 +982,8 @@ fixed; details may change as each release lands.
 | v0.25.0 | **The Clockwork Dark overhaul**: every ending at a door, the critical path on cards, Sera's levy, four people placed, two secret places, overlays that act, a 47-plate art pack | **shipped** |
 | v0.26.0 | **Engine correctness and tools**: negations read across a whole clause, ranked intent options, a faster test suite, counterfactual echoes in epilogues, a replay inspector in Studio, a per-model compliance report (`scripts/compliance_report.py`), and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs | **shipped** |
 | v0.27.0 | **The Wicked Garden overhaul**: each day ends in a night and a morning of your own, the bargains struck and renegotiated by cards and the contracts overlay, all 23 endings at doors, four court visits, counterfactual echoes, a doors harness | **shipped** (its 31-plate art pack and live play with a model were deferred by the owner, 2026-12-01) |
-| v0.28.0 | **NEON CITY overhaul** | next |
-| v0.29.0 | **THE LONG CON overhaul** | planned |
+| v0.28.0 | **NEON CITY overhaul**: gated roads and roads that bite, heat tiers on the street and the counter, the story's own effect bounds, the critical path on one-card decks, nine endings at twelve doors, the paper and the kit pressing intents, a doors harness and balance pass | **shipped** (2026-12-05; its 88-plate art pack and live play with a model were deferred by the owner) |
+| v0.29.0 | **THE LONG CON overhaul** | next |
 | v1.0.0 | **Every story finished**, each with its art and live play (Dev Story stays the engine's test bench) | planned |
 
 Each overhaul gives a story HUE & CRY's full treatment: a design spec, its

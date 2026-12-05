@@ -1,0 +1,27 @@
+# NEON CITY -- C1, the courier's route (spec §4.4): Ghost Alley, any hour.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: c1_his_last_route
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { quest_state: { quest: the_dead_courier, status: active } }
+    - { quest_state: { quest: the_dead_courier, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: the_dead_courier, stage_at_least: 1 } } ]
+cards:
+  - id: C1_his_last_route
+    required: true
+    tags: [gm]
+    title: "His Last Route"
+    text: >-
+      INTENT: the runner walks Halloran's last route -- noodle stall, dry-cleaner, junction box, dead
+      camera, home. CONSTRAINTS: every step was ordinary on purpose; the careful man left a careful trail.
+    beats:
+      - id: walk_his_route
+        label: "Walk his route"
+        text: "Walk the route he walked every night for four months."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_route_walked }

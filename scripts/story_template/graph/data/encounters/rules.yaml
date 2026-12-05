@@ -1,0 +1,51 @@
+# {{title}} -- how often a road bites, and how a scene runs.
+#
+# Read by engine/game/encounter.py beside road.yaml (every *.yaml under
+# `paths.encounters` merges into one table; this file carries config blocks
+# only). WITHOUT a `trigger:` block every road's chance is 0.0 and road.yaml's
+# rows are never drawn by a walk; the validator warns ("no leg can open an
+# encounter"; docs/AUTHORING.md, "No `trigger:` block, no encounters").
+#
+# chance = (base + per_danger_dc * danger_dc) * time_of_day[now]
+#          - stealth_reduction_per_point * <the walker's stealth modifier>
+#          clamped to [min_chance, max_chance]; 0 on a road of danger 0.
+#
+# At these values the wood road (danger 8) bites about one walk in five by
+# day and one in three by night. Measure before you tune (scripts/simulate.py).
+#
+# Version: v0.1.0
+
+version: 1
+
+trigger:
+  base: 0.0
+  per_danger_dc: 0.028
+  time_of_day:
+    dawn: 1.0
+    day: 0.9
+    dusk: 1.2
+    night: 1.5
+  evil_progress_bonus: 0.0
+  stealth_reduction_per_point: 0.02
+  min_chance: 0.0
+  max_chance: 0.60
+
+# One to three contested checks, then it is over; a failure ends the scene
+# (its price is paid once). Without this block no degree ends a scene and
+# every one runs its full three rounds.
+scene:
+  max_rounds: 3
+  default_resolve: 3
+  degree_resolve:
+    crit_success: 5
+    success: 3
+    partial: 1
+    failure: 0
+  ends_on: [crit_success, failure]
+
+# A degree a row does not write falls back to one it does.
+degree_fallback:
+  crit_success: [success]
+  success: [crit_success]
+  partial: [failure, success]
+  failure: [partial]

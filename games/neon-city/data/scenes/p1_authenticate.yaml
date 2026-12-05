@@ -1,0 +1,27 @@
+# NEON CITY -- P1, the provenance traced (spec §4.4): Ghost Alley's memory, any hour.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: p1_authenticate
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { quest_state: { quest: rho_settles_a_provenance, status: active } }
+    - { quest_state: { quest: rho_settles_a_provenance, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: rho_settles_a_provenance, stage_at_least: 1 } } ]
+cards:
+  - id: P1_authenticate
+    required: true
+    tags: [gm]
+    title: "Authenticate"
+    text: >-
+      INTENT: the runner traces Rho's piece through the alley's memory. CONSTRAINTS: the log runs through
+      Halloran's spring courier run and then stops, cleanly, the way logs do not.
+    beats:
+      - id: trace_it
+        label: "Trace it"
+        text: "Run the piece's history against the alley's logs."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_provenance_traced }

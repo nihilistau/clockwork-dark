@@ -1,0 +1,37 @@
+# NEON CITY -- the closed counter (v0.28.0 spec §4.3, door 10; Revision 1, I5). The canon's burn: heat 90
+# or two debts the runner could not cover (two broken `Debt` threads), at Mira's counter with Mira there.
+# A SEQUENCE card, never a menu: no beat in this story offers the fail-forward beside `not_yet` (The Wicked
+# Garden's drifter took that peer about half the time). The state reaches it, never a coin.
+# Repeatable, so a runner who is burned before they come back to the Grid is dealt it on that return; a run
+# already locked is never dealt it (`ending: {locked: none}`, T7 review m1), so its lock is never refused.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: z0_the_closed_counter
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: the_grid }
+    - { npc_here: mira_vex }
+    - any:
+        - { value: { name: heat, min: 90 } }
+        - { thread: { tag: Debt, status: broken, min_count: 2 } }
+    - { ending: { locked: none } }
+cards:
+  - id: Z0_the_closed_counter
+    required: true
+    tags: [gm]
+    title: "The Closed Counter"
+    text: >-
+      INTENT: Mira's counter, the one place in the Sprawl that always had a price for this runner, has
+      none. She looks at them for a long moment and then, carefully, at the door behind them.
+      CONSTRAINTS: nobody threatens anybody; nothing is said that could be repeated; the counter is
+      simply closed to this one name.
+    beats:
+      - id: look_at_the_door
+        label: "Look at the door behind you"
+        text: "Follow Mira's eyes to the door, and understand that it is the only thing she is offering."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: a_name_they_stopped_saying }
+              - { type: ending_module }

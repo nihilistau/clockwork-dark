@@ -1,0 +1,33 @@
+# NEON CITY -- W1, the codes on account (spec §4.4): the Bunker with Wren there. `wrens_price` is sealed by this
+# card alone (its `requires: {max_day: -1}` keeps the narrator's verb from striking first).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: w1_on_account
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: deepstate_bunker }
+    - { npc_here: wren_solis }
+    - { not_has_item: access_codes }
+    - { no_thread: { template: wrens_price, status: "" } }
+cards:
+  - id: W1_on_account
+    required: true
+    tags: [menu, gm]
+    title: "On Account"
+    text: >-
+      INTENT: Wren slides the lift codes across the counter on account. CONSTRAINTS: the price is on the
+      tag, face down, and is not a suggestion; the Bunker invests in outcomes. MENU -- resolve exactly the
+      beat the player chose.
+    beats:
+      - id: on_account
+        label: "Take the codes on account"
+        text: "Take the codes and owe the Bunker."
+        gate:
+          on_pass:
+            effects:
+              - { type: item, item_id: access_codes, name: "Lift Access Codes", qty: 1 }
+              - { type: thread, op: seal, template: wrens_price }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

@@ -1,0 +1,40 @@
+# NEON CITY -- P2, the provenance settled (spec §4.4): two answers, no `not_yet` (Plan decision 9). The quest's
+# own on_complete pays Ghost_Net +8 either way (review m10).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: p2_return_or_resell
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: velvet_pit }
+    - { npc_here: rho }
+    - { quest_state: { quest: rho_settles_a_provenance, status: active } }
+    - { quest_state: { quest: rho_settles_a_provenance, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: rho_settles_a_provenance, stage_at_least: 2 } } ]
+cards:
+  - id: P2_return_or_resell
+    required: true
+    tags: [menu, gm]
+    title: "Return or Resell"
+    text: >-
+      INTENT: Rho asks whether the piece goes back to Ghost_Net or leaves the cloth with its history filed
+      off. CONSTRAINTS: Rho is amused either way and quotes the resale as ₵330 to the runner. MENU --
+      resolve exactly the beat the player chose.
+    beats:
+      - id: return_it
+        label: "Return it to Ghost_Net"
+        text: "Send the piece back where it was lost."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_prov_returned }
+              - { type: reputation, faction: ghost_net, delta: 6 }
+      - id: resell_it
+        label: "Let Rho resell it"
+        text: "Let Rho move it, history filed off."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_prov_resold }
+              - { type: reputation, faction: blackmarket, delta: 6 }
+              - { type: gold, delta: 330 }

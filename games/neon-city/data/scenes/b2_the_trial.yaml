@@ -1,0 +1,33 @@
+# NEON CITY -- B2, NeoTech's first trial (spec §4.4): the Plaza with Dr. Okonkwo there (10:00-17:59).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: b2_the_trial
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: omnicorp_plaza }
+    - { npc_here: ifeoma_okonkwo }
+    - { not_flag: neotech_trial_one }
+cards:
+  - id: B2_the_trial
+    required: true
+    tags: [menu, gm]
+    title: "The Trial"
+    text: >-
+      INTENT: Okonkwo offers a paid trial of a prototype protocol, consent form first. CONSTRAINTS: she
+      reads the form faster than anyone signs it; it hurts a little and pays ₵250. MENU -- resolve exactly
+      the beat the player chose.
+    beats:
+      - id: take_the_trial
+        label: "Take the trial"
+        text: "Sign the form and sit for the protocol."
+        gate:
+          on_pass:
+            effects:
+              - { type: reputation, faction: neotech, delta: 8 }
+              - { type: hp, delta: -2 }
+              - { type: gold, delta: 250 }
+              - { type: flag, flag: neotech_trial_one }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

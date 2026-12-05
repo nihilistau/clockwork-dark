@@ -6,17 +6,26 @@
 # kept its own hours the whole time you were down. The timestamp does not
 # pause for you; that is the real cost.
 #
-# There is no `terminal:` block, on purpose. The flagship's true game over
-# keys on doom phases this story pins at dormant; here the run ends the way
-# the bible says runs end -- the endings table, including the fail-forward
-# A NAME THEY STOPPED SAYING, which the debt and heat clocks feed. A bad
-# roll costs a knockout, never the save.
+# Each respawn counts a knockout (the hidden `knockouts` meter, state.yaml).
+# The first two are setbacks; the third is the canon's burn: `terminal:`
+# below is read at the moment of death, before any respawn, and locks the
+# fail-forward A NAME THEY STOPPED SAYING by name (v0.28.0 spec §4.3 door
+# 11, §5.7). A bad roll costs a knockout, and only the third costs the run.
 #
-# Version: v0.1.0 [2026-08-14]
+# Version: v0.2.0 [2026-12-04]
 
 version: 1
 
 threshold: 0
+
+# The third knockout (v0.28.0 §5.7, door 11): read at the moment of death, before any respawn, so the
+# first two wake on Ripper Street and the third ends the run (canon: three knockouts).
+terminal:
+  when: { value: { name: knockouts, min: 2 } }
+  ending: a_name_they_stopped_saying
+  text: >-
+    Sable's recovery row has a bed with your name on the chart and nobody in it. The bill is
+    itemised, filed, and never sent.
 
 respawn:
   location_id: ripper_street
@@ -43,6 +52,8 @@ respawn:
     # Whoever hauled you to the recovery row also got something into you.
     - type: hunger
       delta: -45
+    # The knockout, counted (v0.28.0 §5.7): the terminal block reads it.
+    - { type: value, name: knockouts, delta: 1 }
     - type: ledger_fact
       kind: engine
       text: "You woke on Ripper Street short a clinic bill, with no memory of the carry."

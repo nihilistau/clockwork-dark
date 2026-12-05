@@ -30,3 +30,11 @@ spoilers:
 
   - term: "a render"
     instead: "the recording, if that is what it is"
+
+  - term: "the Undercroft"
+    instead: "a way under the arena nobody maps"
+    location: the_undercroft
+
+  - term: "the Bunker"
+    instead: "a door that is not on any map"
+    location: deepstate_bunker

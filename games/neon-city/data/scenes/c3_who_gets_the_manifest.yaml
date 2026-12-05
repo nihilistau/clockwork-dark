@@ -1,0 +1,46 @@
+# NEON CITY -- C3, the manifest's owner (spec §4.4): three answers, no `not_yet` (Plan decision 9).
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: c3_who_gets_the_manifest
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { quest_state: { quest: the_dead_courier, status: active } }
+    - { quest_state: { quest: the_dead_courier, stage_at_least: 2 } }
+    - none: [ { quest_state: { quest: the_dead_courier, stage_at_least: 3 } } ]
+cards:
+  - id: C3_who_gets_the_manifest
+    required: true
+    tags: [menu, gm]
+    title: "Who Gets the Manifest"
+    text: >-
+      INTENT: the runner decides who gets Halloran's traffic logs and routing stamp. CONSTRAINTS: whichever
+      way it goes, a dead man's caution is spent and somebody remembers who spent it. MENU -- resolve
+      exactly the beat the player chose.
+    beats:
+      - id: to_synthsec
+        label: "Give it to SynthSec"
+        text: "Hand it to a name in SynthSec who will read it."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_manifest_synthsec }
+              - { type: reputation, faction: synthsec, delta: 10 }
+              - { type: reputation, faction: ghost_net, delta: -5 }
+      - id: to_the_wire
+        label: "Put it on the wire"
+        text: "Put it up on the alley's screens for everyone."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_manifest_wire }
+              - { type: reputation, faction: ghost_net, delta: 10 }
+              - { type: reputation, faction: synthsec, delta: -5 }
+      - id: in_your_pocket
+        label: "Keep it"
+        text: "Keep it in your own pocket."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_manifest_pocket }

@@ -13,11 +13,11 @@
 # THE ONE RULE THAT SHAPES THIS FILE: an UNDECLARED `paths.*` key resolves to
 # NOTHING. Declare what you ship; omit what you do not.
 #
-# Version: v0.1.0 [2026-08-14]
+# Version: v0.2.0 [2026-12-05]
 
 id: neon-city
 title: "NEON CITY: THE CROSSING"
-version: "0.1.0"
+version: "0.2.0"
 engine_requires: ">=0.2.0"
 
 blurb: >-
@@ -38,8 +38,12 @@ blurb: >-
 # canvas, #06b6d4 scene accent swapped per district, gold mono ₵ on every
 # price, tracked all-caps labels, one-pixel borders, and the heat ladder as
 # real chrome.
+#
+# The engine panels (v0.28.0 spec §8.2): the people strip, the agents' argument
+# and the roll card, drawn by core and enabled by this list.
 ui:
   plugin: neon-city
+  panels: [people, negotiation, rolls]
 
 # The engine default scene, DECLARED rather than inherited, so game.yaml
 # answers the question. `name` keys the `scene.clockwork.*` config block.
@@ -50,16 +54,24 @@ scene:
 
 settings:
   world:
-    # Expedition pace. Travel costs hours, work costs hours, and the
-    # twenty-one-day timestamp is counted in the same world days everything
-    # else spends -- so the tick stays on, at the graph shape's gentle rate.
-    tick_hours: 1.0
+    # Expedition pace, counted in ACTION hours (v0.28.0 spec §1.7). Travel
+    # costs hours, work costs hours, and the twenty-one-day timestamp is
+    # counted in the same world days everything else spends -- so the
+    # wall-clock tick is OFF: the date on the file moves when the runner
+    # does something, never because a turn took a minute to read, and a run
+    # replays from its seed and its choices.
+    tick_hours: 0.0
     tick_max_hours: 4.0
     # NO DOOM CLOCK. The bible is categorical: this story's pressure is heat,
     # debt, weather and the timestamp, all of them declared clocks and meters
     # in state.yaml and data/rules/clocks.yaml. The evil phase stays pinned at
     # `dormant` and no background apocalypse runs under the one on the file.
     evil_base_rate_per_day: 0.0
+
+  # Its vendors are scheduled NPCs (data/world/npc_schedules.yaml), not procgen rows: list them on the
+  # barter screen and in the overlay route's buy and sell rows (v0.28.0 T11a, sanction S33).
+  trade:
+    scheduled_vendors: true
 
   # The story-neutral shaper. The engine's fuller default chain narrates a doom
   # ledger this story does not keep.
@@ -71,11 +83,8 @@ settings:
 #
 #   recipes            nothing is crafted; the Sprawl sells finished goods and
 #                      buys raw salvage, and the gap is the economy.
-#   decks              graph shape; the expedition is quests on a map, not
-#                      authored day-chapters.
 #   challenges         set-pieces are quest stages and encounters.
 #   doom_effects       there is no doom clock (see settings above).
-#   procgen_templates  every district is authored; nothing is generated.
 #   comfyui_templates  no ComfyUI pipeline authored yet; subjects.yaml carries
 #                      both prompt dialects for when the art pass runs.
 #   assistant_hints    the companion voices are agents with personas
@@ -92,6 +101,9 @@ paths:
   economy: "games/neon-city/data/economy.yaml"
   npc_schedules: "games/neon-city/data/world/npc_schedules.yaml"
   tables: "games/neon-city/data/tables"
+  # The scavenging ground (v0.28.0 T5): the template generates the forage
+  # nodes and nothing else, so the scavenge verb has ground to work.
+  procgen_templates: "games/neon-city/data/procgen_templates/sprawl.yaml"
   factions: "games/neon-city/data/world/factions.yaml"
   world_rumors: "games/neon-city/data/world/rumors.yaml"
   world_schedules: "games/neon-city/data/world/schedules.yaml"
@@ -102,6 +114,14 @@ paths:
   threads: "games/neon-city/data/rules/threads.yaml"
   endings: "games/neon-city/data/rules/endings.yaml"
   epilogues: "games/neon-city/data/epilogues"
+  # The story's cards (v0.28.0 spec §4.4): one deck each, its `when:` the
+  # whole condition. N9, the backstop, is forced by the_count_closes
+  # (data/world/schedules.yaml).
+  decks: "games/neon-city/data/scenes"
+  # The story's own word on how much one AUTHORED beat or thread hook may move
+  # (v0.28.0 spec §5.5): credits in the hundreds, and the breaks' canon weight.
+  # No model-composed challenge reads it (this story declares no challenges).
+  challenge_bounds: "games/neon-city/data/rules/challenge_bounds.yaml"
   # Art. The pack is empty at v0.1.0 -- the procedural silhouette carries the
   # story until the batch render runs -- but the subjects file is the full
   # brief for that render, and art_root has to exist and be declared so the

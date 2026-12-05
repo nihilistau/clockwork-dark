@@ -1537,10 +1537,15 @@ def _sum_craft(result: dict[str, Any]) -> str:
 
 
 def _sum_buy(result: dict[str, Any]) -> str:
-    return (
+    line = (
         f"bought {result.get('name') or 'it'} from {result.get('vendor') or 'the vendor'}"
         f" for {_money(result.get('gold_spent'))}."
     )
+    markup = result.get("markup")
+    if isinstance(markup, dict) and markup.get("label"):
+        # The counter's markup (v0.28.0 E3): the receipt names it so the prose can say why the price rose.
+        line += f" The price was marked up against the buyer ({markup['label']})."
+    return line
 
 
 def _sum_sell(result: dict[str, Any]) -> str:

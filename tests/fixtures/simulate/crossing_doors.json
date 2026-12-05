@@ -1,0 +1,425 @@
+{
+  "config": {
+    "game": "neon-city",
+    "seeds": [
+      5,
+      6
+    ],
+    "cap": 600,
+    "policies": [
+      "drifter"
+    ]
+  },
+  "policies": {
+    "drifter": {
+      "target": "",
+      "runs": 2,
+      "own": 0.0,
+      "other": 1.0,
+      "none": 0.0,
+      "endings": {
+        "a_name_they_stopped_saying": 2
+      },
+      "turns": {
+        "median": 363.5,
+        "p10": 192.0,
+        "p90": 535.0
+      },
+      "days": {
+        "median": 18.5,
+        "p10": 10.0,
+        "p90": 27.0
+      },
+      "waits": {
+        "A1_ask_the_yard": {
+          "count": 2,
+          "median_hours": 2.0
+        },
+        "A3_tell_ines": {
+          "count": 1,
+          "median_hours": 0.0
+        },
+        "B1_the_review_desk": {
+          "count": 2,
+          "median_hours": 3.0
+        },
+        "B2_the_trial": {
+          "count": 2,
+          "median_hours": 4.0
+        },
+        "C2_the_dead_drop": {
+          "count": 7,
+          "median_hours": 0.0
+        },
+        "D1_deliver_to_the_line": {
+          "count": 1,
+          "median_hours": 0.0
+        },
+        "F2_lyra_reads_it": {
+          "count": 2,
+          "median_hours": 6.0
+        },
+        "F3_frankie_reads_it": {
+          "count": 1,
+          "median_hours": 8.0
+        },
+        "G1_the_mast": {
+          "count": 2,
+          "median_hours": 2.0
+        },
+        "H1_the_registry": {
+          "count": 3,
+          "median_hours": 8.0
+        },
+        "O4_the_house_commission": {
+          "count": 1,
+          "median_hours": 0.0
+        },
+        "P2_return_or_resell": {
+          "count": 1,
+          "median_hours": 12.2
+        },
+        "R1_the_angle_nobody_stood_at": {
+          "count": 1,
+          "median_hours": 8.2
+        },
+        "S1_drink_where_he_drinks": {
+          "count": 2,
+          "median_hours": 3.1
+        },
+        "S3_the_care_plan": {
+          "count": 1,
+          "median_hours": 2.0
+        },
+        "T1_say_the_number": {
+          "count": 3,
+          "median_hours": 2.0
+        },
+        "T2_the_rehearsal": {
+          "count": 1,
+          "median_hours": 0.0
+        },
+        "W1_on_account": {
+          "count": 1,
+          "median_hours": 6.0
+        },
+        "X2_hands_on_the_winch": {
+          "count": 1,
+          "median_hours": 0.0
+        },
+        "X4_lyra_in_person": {
+          "count": 1,
+          "median_hours": 4.0
+        },
+        "Z1_the_errand": {
+          "count": 2,
+          "median_hours": 0.0
+        },
+        "Z3_the_intake_office": {
+          "count": 1,
+          "median_hours": 14.2
+        }
+      },
+      "person_wait_median_hours": 2.0,
+      "gave_up": {},
+      "gave_up_share": 0.0,
+      "heat_days": {
+        "clean": 0.743,
+        "noticed": 0.143,
+        "wanted": 0.114
+      },
+      "hunted_days_share": 0.0,
+      "heat_peak_median": 51.5,
+      "hunted_runs": 0.5,
+      "burned_runs": 0.0,
+      "refusals": {},
+      "weather_days": {
+        "acid_rain": 4,
+        "rain": 14,
+        "storm": 1
+      },
+      "storm_runs": 0.5,
+      "storm_waits": 0,
+      "storm_wait_median_hours": null,
+      "storm_blocked_after_day_25": 0,
+      "knockouts_mean": 0.0,
+      "terminal": 0.0,
+      "threads": {
+        "commission_blackmarket/": {
+          "sealed": 2,
+          "active": 2,
+          "runs": 2
+        },
+        "danes_arrangement/": {
+          "sealed": 2,
+          "settled": 2,
+          "runs": 2
+        },
+        "ditas_cut/": {
+          "sealed": 1,
+          "active": 1,
+          "runs": 1
+        },
+        "grid_marker/": {
+          "sealed": 2,
+          "settled": 2,
+          "runs": 2
+        }
+      },
+      "marker_sealed": 0.0,
+      "marker_broken_of_sealed": 0.0,
+      "broken_unpaid_runs": {
+        "ditas_cut": 0.0,
+        "danes_arrangement": 0.0,
+        "grid_marker": 0.0,
+        "collections_marker": 0.0,
+        "wrens_price": 0.0
+      },
+      "commissions_at_lock": {
+        "commission_blackmarket": 2
+      },
+      "standings_at_lock_median": {
+        "omnicorp": 15.0,
+        "neotech": 16.0,
+        "synthsec": 0.0,
+        "blackmarket": 37.0,
+        "ghost_net": 17.5,
+        "deepstate": 5.0
+      },
+      "appointment": {
+        "kept": 1,
+        "missed": 1
+      },
+      "appointment_day_median": 15.0,
+      "labour_days_median": {
+        "courier_run": 6.0,
+        "data_scrub": 0.5,
+        "plaza_courier": 0.5
+      },
+      "paying_labour_days_median": 7.0,
+      "paying_share_of_shift_days": 0.636,
+      "lift_day_median": 17.0,
+      "lift_by_day_21": 0.5,
+      "lift_reached": 1.0,
+      "no_pen_at_lift": 1.0,
+      "crossings": {
+        "undercroft": 3,
+        "wire": 2
+      },
+      "fail_forward_doors": {
+        "core": 2
+      },
+      "cards_dealt": {
+        "A1_ask_the_yard": 2,
+        "A2_the_north_face": 2,
+        "A3_tell_ines": 2,
+        "AP1_the_minute": 1,
+        "AP2_wherever_you_stand": 1,
+        "B1_the_review_desk": 2,
+        "B2_the_trial": 2,
+        "B3_the_second_protocol": 2,
+        "C1_his_last_route": 2,
+        "C2_the_dead_drop": 10,
+        "C3_who_gets_the_manifest": 1,
+        "C9_the_pen": 2,
+        "D1_deliver_to_the_line": 2,
+        "F1_forty_seconds": 2,
+        "F2_lyra_reads_it": 2,
+        "F3_frankie_reads_it": 1,
+        "G1_the_mast": 2,
+        "H1_the_registry": 3,
+        "H2_read_it": 2,
+        "M1_the_ten_seconds": 1,
+        "M2_a_name_off_a_list": 4,
+        "M3_the_favour_named": 2,
+        "O1_the_quiet_floor_commission": 1,
+        "O4_the_house_commission": 2,
+        "P1_authenticate": 2,
+        "P2_return_or_resell": 2,
+        "R1_the_angle_nobody_stood_at": 1,
+        "S1_drink_where_he_drinks": 2,
+        "S2_the_mast_reads_faces": 2,
+        "S3_the_care_plan": 3,
+        "T1_say_the_number": 4,
+        "T2_the_rehearsal": 1,
+        "T3_the_window": 1,
+        "W1_on_account": 1,
+        "X1_plan_it_in_a_bar": 2,
+        "X2_hands_on_the_winch": 2,
+        "X4_lyra_in_person": 2,
+        "Y1_the_crane_shift": 2,
+        "Y2_haul_the_chassis": 2,
+        "Y3_choose_the_buyer": 2,
+        "Z1_the_errand": 2,
+        "Z2_paid_in_a_door": 2,
+        "Z3_the_intake_office": 4
+      },
+      "echo_runs": 1.0,
+      "side_flags_runs": 1.0,
+      "deepstate_30": 0.0,
+      "encounters": {
+        "legs": 155,
+        "scenes": 25,
+        "per_leg": 0.161,
+        "scenes_per_run": 12.5,
+        "by_band": {
+          "door": {
+            "legs": 2,
+            "scenes": 0,
+            "per_leg": 0.0
+          },
+          "high": {
+            "legs": 20,
+            "scenes": 8,
+            "per_leg": 0.4
+          },
+          "low": {
+            "legs": 72,
+            "scenes": 6,
+            "per_leg": 0.083
+          },
+          "medium": {
+            "legs": 58,
+            "scenes": 9,
+            "per_leg": 0.155
+          },
+          "severe": {
+            "legs": 3,
+            "scenes": 2,
+            "per_leg": 0.667
+          }
+        },
+        "by_tier": {
+          "clean": {
+            "legs": 79,
+            "scenes": 16,
+            "per_leg": 0.203
+          },
+          "noticed": {
+            "legs": 37,
+            "scenes": 1,
+            "per_leg": 0.027
+          },
+          "wanted": {
+            "legs": 39,
+            "scenes": 8,
+            "per_leg": 0.205
+          }
+        },
+        "ids": {
+          "a_tail": 3,
+          "acid_bite": 1,
+          "camera_sweep": 5,
+          "glitch_weather": 3,
+          "patrol_stop": 1,
+          "storm_front": 1,
+          "street_toll": 7,
+          "sweep_team": 2,
+          "the_dark_takes_inventory": 1,
+          "undercroft_squatters": 1
+        }
+      }
+    }
+  },
+  "union": {
+    "a_name_they_stopped_saying": 2
+  },
+  "pooled": {
+    "banded_person_wait_median_hours": 2.0,
+    "banded_person_waits": 30,
+    "banded_gave_up_share": 0.0,
+    "storm_runs": 0.5,
+    "storm_wait_median_hours": null,
+    "storm_blocked_after_day_25": 0,
+    "broken_unpaid_runs": {
+      "ditas_cut": 0.0,
+      "danes_arrangement": 0.0,
+      "grid_marker": 0.0,
+      "collections_marker": 0.0,
+      "wrens_price": 0.0
+    },
+    "lift_by_day_21_of_the_eight": 0.0,
+    "encounters": {
+      "legs": 155,
+      "scenes": 25,
+      "per_leg": 0.161,
+      "scenes_per_run": 12.5,
+      "by_band": {
+        "door": {
+          "legs": 2,
+          "scenes": 0,
+          "per_leg": 0.0
+        },
+        "high": {
+          "legs": 20,
+          "scenes": 8,
+          "per_leg": 0.4
+        },
+        "low": {
+          "legs": 72,
+          "scenes": 6,
+          "per_leg": 0.083
+        },
+        "medium": {
+          "legs": 58,
+          "scenes": 9,
+          "per_leg": 0.155
+        },
+        "severe": {
+          "legs": 3,
+          "scenes": 2,
+          "per_leg": 0.667
+        }
+      },
+      "by_tier": {
+        "clean": {
+          "legs": 79,
+          "scenes": 16,
+          "per_leg": 0.203
+        },
+        "noticed": {
+          "legs": 37,
+          "scenes": 1,
+          "per_leg": 0.027
+        },
+        "wanted": {
+          "legs": 39,
+          "scenes": 8,
+          "per_leg": 0.205
+        }
+      },
+      "ids": {
+        "a_tail": 3,
+        "acid_bite": 1,
+        "camera_sweep": 5,
+        "glitch_weather": 3,
+        "patrol_stop": 1,
+        "storm_front": 1,
+        "street_toll": 7,
+        "sweep_team": 2,
+        "the_dark_takes_inventory": 1,
+        "undercroft_squatters": 1
+      }
+    }
+  },
+  "coverage": {
+    "cards": 57,
+    "dealt": 43,
+    "never": [
+      "G2_show_the_paper",
+      "K1_hear_the_terms",
+      "K2_the_arrangement",
+      "L1_the_doors",
+      "N2_test_the_paper",
+      "N9_eleven_weeks",
+      "O2_the_beta_commission",
+      "O3_the_standing_order_commission",
+      "O5_the_wire_commission",
+      "O6_the_long_quiet_commission",
+      "V1_the_manifest_feed",
+      "V2_bring_him_the_answer",
+      "X3_the_proxy",
+      "Z0_the_closed_counter"
+    ]
+  }
+}

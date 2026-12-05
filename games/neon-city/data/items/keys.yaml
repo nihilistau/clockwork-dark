@@ -120,3 +120,13 @@ items:
     weight: 1.0
     value: 0
     stack: false
+
+  - id: grid_errand_slip
+    name: "Grid Errand Slip"
+    description: >-
+      A torn half of a delivery chit with Mira's mark on it: the Grid's
+      receipt for a run made inside its window. Nobody else would take it
+      as payment for anything, and at the counter that is the point.
+    tags: [quest, papers]
+    weight: 0.01
+    value: 0

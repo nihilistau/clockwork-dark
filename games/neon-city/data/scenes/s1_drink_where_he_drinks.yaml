@@ -1,0 +1,28 @@
+# NEON CITY -- S1, drink where he drinks (v0.28.0 spec §4.4). One card; the deck's `when:` is its whole
+# condition (place, person, stage), so it rises when Dane arrives at 20:00 and falls when the stage moves.
+id: s1_drink_where_he_drinks
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: rusty_anchor }
+    - { npc_here: ivo_dane }
+    - { quest_state: { quest: six_years_standing, status: active } }
+    - { quest_state: { quest: six_years_standing, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: six_years_standing, stage_at_least: 1 } } ]
+cards:
+  - id: S1_drink_where_he_drinks
+    required: true
+    tags: [gm]
+    title: "The Short End of the Bar"
+    text: >-
+      INTENT: Dane, off shift, uniform jacket folded over the stool, drinking alone. CONSTRAINTS: he talks
+      about nothing that matters until the runner proves they can sit still.
+    beats:
+      - id: drink_with_him
+        label: "Take the stool beside him"
+        text: "Sit at the short end of the bar and drink what he drinks."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_dane_met }

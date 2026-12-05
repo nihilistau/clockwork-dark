@@ -1,0 +1,31 @@
+# NEON CITY -- X4, Lyra crewed (spec §4.4): at standing 24 she will come out from behind the screens.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: x4_lyra_in_person
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { npc_here: lyra_vance }
+    - { value: { name: standing_lyra, min: 24 } }
+    - { not_flag: lyra_crewed }
+cards:
+  - id: X4_lyra_in_person
+    required: true
+    tags: [menu, gm]
+    title: "Lyra, In Person"
+    text: >-
+      INTENT: the runner asks Lyra to walk the crossing in the flesh, just this once. CONSTRAINTS: she has
+      not left the alley in person for a job in years; she answers honestly either way. MENU -- resolve
+      exactly the beat the player chose.
+    beats:
+      - id: ask_her_in
+        label: "Ask her in"
+        text: "Ask Lyra to come along in person."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: lyra_crewed }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

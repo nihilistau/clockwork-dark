@@ -620,3 +620,58 @@ def is_known(state: Any, location_id: str) -> bool:
     except Exception as exc:  # noqa: BLE001 -- no paths is not an error
         logger.debug("[locations] No hidden paths for is_known: %s", exc)
     return False
+
+
+# ---------------------------------------------------------------------------
+# Gated roads: the one rule for "may this player take this road now"
+# ---------------------------------------------------------------------------
+
+#: The engine's words for a gated road whose failing clause names no sentence and whose edge gives
+#: no ``refusal:`` (v0.28.0 E1).
+ROAD_CLOSED = "That road is closed to you."
+
+
+def road_refusal(state: Any, from_id: str, to_id: str) -> str:
+    """
+    Why the road ``from_id`` -> ``to_id`` is closed to this player, or "" when it is open.
+
+    THE ONE READER for a gated road (v0.28.0 E1): the travel enum, ``GameEngine.move_to``, the map
+    and the resume roads all ask it, so they cannot disagree. ``""`` when the edge declares no
+    ``requires:``, when ``state`` is None (a sessionless map shows no closures, as it shows no
+    secrets), or when the condition holds. Otherwise the ``refusals:`` sentence of the first failing
+    ``id``'d top-level clause in authored order (the reading ``endings`` gives ``lock_reasons``),
+    else the edge's ``refusal:``, else ``ROAD_CLOSED``. Pure: reads state and draws nothing; it writes
+    nothing but the empty ``_meta`` block ``quests._meta`` creates when a gate reads ``event_seen``,
+    ``days_since_event`` or ``visited`` (the recorded rule-3 row in CLAUDE.md's deferred list).
+
+    A gate is a ROAD's; a secret is a PLACE's (``is_known``). It gates that direction only: the
+    reverse edge is its own row, and a return the loader mirrors (``_mirror_missing_returns``)
+    carries no ``requires``. A discovered hidden path (``foraging.shortcut_targets``) is not an edge
+    and is a way round: the callers offer and walk it whatever this says.
+    """
+    if state is None:
+        return ""
+    edge = get_edge(str(from_id), str(to_id)) or {}
+    requires = edge.get("requires")
+    if requires is None:
+        return ""
+    from engine.game.quests import evaluate_condition
+
+    if evaluate_condition(state, requires):
+        return ""
+    if isinstance(requires, list):
+        clauses = requires
+    elif isinstance(requires, dict) and "all" in requires:
+        clauses = requires.get("all")
+    else:
+        clauses = [requires]
+    if not isinstance(clauses, list):
+        clauses = [clauses]
+    refusals = edge.get("refusals") or {}
+    for clause in clauses:
+        if isinstance(clause, dict) and clause.get("id") and not evaluate_condition(state, clause):
+            text = str(refusals.get(str(clause["id"])) or "").strip()
+            if text:
+                return text
+            break
+    return str(edge.get("refusal") or "").strip() or ROAD_CLOSED

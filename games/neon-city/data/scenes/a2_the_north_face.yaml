@@ -1,0 +1,28 @@
+# NEON CITY -- A2, Marek found (spec §4.4): the Junkyard with Grease there.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: a2_the_north_face
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: junkyard_sprawl }
+    - { npc_here: grease }
+    - { quest_state: { quest: the_anchor_ledger, status: active } }
+    - { quest_state: { quest: the_anchor_ledger, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: the_anchor_ledger, stage_at_least: 2 } } ]
+cards:
+  - id: A2_the_north_face
+    required: true
+    tags: [gm]
+    title: "The North Face"
+    text: >-
+      INTENT: the runner finds Marek two districts over, under a different name, short two fingers.
+      CONSTRAINTS: what he wanted listened to is that the north face buries serials, some still warm.
+    beats:
+      - id: find_him
+        label: "Find him"
+        text: "Follow the night-job lead to where Marek is hiding."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_marek_found }

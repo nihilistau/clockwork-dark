@@ -1,0 +1,29 @@
+# NEON CITY -- X1, provisioned (spec §4.4): the Anchor with Inés there, food carried for the crossing.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: x1_plan_it_in_a_bar
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: rusty_anchor }
+    - { npc_here: ines_barbosa }
+    - { quest_state: { quest: the_shadow_crossing, status: active } }
+    - { quest_state: { quest: the_shadow_crossing, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: the_shadow_crossing, stage_at_least: 1 } } ]
+    - { any: [ { has_item: sealed_ration }, { has_item: synth_food }, { has_item: protein_paste } ] }
+cards:
+  - id: X1_plan_it_in_a_bar
+    required: true
+    tags: [gm]
+    title: "Plan It in a Bar"
+    text: >-
+      INTENT: the runner plans the crossing over the Anchor's bar, with Inés listening. CONSTRAINTS:
+      everything they need past the wire, they carry; she counts it twice.
+    beats:
+      - id: plan_it
+        label: "Plan the crossing"
+        text: "Lay out the crossing over a cheap synth-beer."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_provisioned }

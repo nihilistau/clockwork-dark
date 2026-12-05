@@ -1,9 +1,11 @@
 # Version: v0.1.0 [2026-08-14]
 #
-# The one-way edge, taken or refused. Refusal (`nf_walk_away`) is a real
-# road: THE WALK AWAY reads it, and the quest completes without the hall.
-# The engine's `visited: core_hall` record -- not a flag -- is what the
-# endings use to know whether the descent actually happened.
+# The one-way edge, taken or refused. Refusal (`nf_walk_away`, written by
+# `L1_the_doors`' walk_away beat) is a real road: THE WALK AWAY reads it, and
+# the quest completes without the hall. The engine's `visited: core_hall`
+# record -- not a flag -- is what the endings use to know whether the
+# descent actually happened, and what the first stage completes on: the
+# descent is a road now, not a thing the narrator says happened.
 
 id: the_descent
 arc: the_count
@@ -28,12 +30,9 @@ start_text: >-
 stages:
   - id: the_doors
     objective: "Ride the lift down -- or pay the crew off and drop the keys down the shaft."
-    narrative_flags:
-      - nf_descend
-      - nf_walk_away
     complete_when:
       any:
-        - flag: nf_descend
+        - visited: core_hall
         - flag: nf_walk_away
     complete_text: >-
       The decision is made at the doors, out loud, in front of the people

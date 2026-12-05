@@ -183,7 +183,14 @@ def _decks_dir() -> Optional[Path]:
     return (_ROOT / rel) if rel else None
 
 
-@lru_cache(maxsize=32)
+#: Room for every deck the shipped stories carry (113 at v0.28.0: NEON CITY 57, the Garden 25, the flagship
+#: 14, ...) with room to spare. `director.due()` and `rearm()` read every deck the running story ships on each
+#: call, in order, so an LRU smaller than the story's deck count never hits: NEON CITY's 57 overflowed 32 and
+#: every call re-read every file (v0.28.0 T8 review I2). `tests/test_deck_cache.py` holds it at twice the total.
+DECK_CACHE_SIZE = 256
+
+
+@lru_cache(maxsize=DECK_CACHE_SIZE)
 def _read_deck(path_str: str, _mtime: float) -> dict[str, Any]:
     """Parse one deck file, memoized on (path, mtime). See engine/game/survival.py."""
     try:
@@ -445,7 +452,23 @@ def load_deck(deck_id: str) -> Optional[Deck]:
     except OSError:
         logger.debug("[deck] No deck file (operation=load_deck, path=%s)", path)
         return None
-    data = _read_deck(str(path), mtime)
+    bounds = (tuple(sorted(spec_module.effect_ceilings().items())), spec_module.allowed_effect_types())
+    return _parsed_deck(deck_id, str(path), mtime, bounds)
+
+
+@lru_cache(maxsize=DECK_CACHE_SIZE)
+def _parsed_deck(deck_id: str, path_str: str, mtime: float, _bounds: tuple[Any, ...]) -> Optional[Deck]:
+    """
+    The bounded ``Deck`` for one file, memoized on (id, path, mtime) and the bounds that clamped its effects
+    (the running story's ceilings and allowed types, or the validator's scope, ``spec.bounds_of``), so a deck is
+    parsed once per file and bounds rather than on every ``director.due()`` (v0.28.0 T8 review I2).
+
+    THE RESULT IS SHARED, READ-ONLY: every caller, and in hosted mode every session on the worker, holds the
+    same ``Deck``, its cards and their beat dicts. Nothing in the engine writes into one after ``_parse_deck``
+    (the director reads ``cards``, ``beats`` and ``when``; a hand stores card ids); a caller that needs to
+    change a beat copies it. ``tests/test_deck_cache.py::test_play_changes_no_parsed_deck`` holds it.
+    """
+    data = _read_deck(path_str, mtime)
     if not data:
         return None
     return _parse_deck(deck_id, data)
@@ -869,12 +892,36 @@ def chosen_beats(card: Card, chosen: Optional[str] = None) -> list[dict[str, Any
     return [card.beats[0]]
 
 
+def _has_complement_beat(beats: list[dict[str, Any]]) -> bool:
+    """
+    Whether one beat's ``when:`` is exactly ``none:`` of every other beat's
+    ``when:`` (v0.28.0): then one of them always holds, so a menu whose every
+    beat is gated can never be dealt with nothing to answer. Compared as
+    canonical JSON, order-insensitive; anything short of the exact complement
+    does not count.
+    """
+    import json
+
+    def key(condition: Any) -> str:
+        return json.dumps(condition, sort_keys=True, default=str)
+
+    for index, beat in enumerate(beats):
+        when = beat.get("when")
+        if not (isinstance(when, dict) and set(when) == {"none"} and isinstance(when["none"], list)):
+            continue
+        others = sorted(key(b.get("when")) for i, b in enumerate(beats) if i != index)
+        if others and sorted(key(c) for c in when["none"]) == others:
+            return True
+    return False
+
+
 def beat_when_problems(card: Any) -> list[str]:
     """
     What is wrong with a card's beat-level ``when:`` (v0.25.0 E5), for the
     validator. Allowed only on a ``menu`` card (a sequence's beats are steps,
-    not choices); a menu card using one keeps at least one beat without one, so
-    it can never be dealt with nothing to answer; each is a condition the
+    not choices); a menu card using one keeps at least one beat without one, or
+    one beat that is the exact complement of the rest (``_has_complement_beat``),
+    so it can never be dealt with nothing to answer; each is a condition the
     shared grammar reads.
     """
     beats = [b for b in ((card or {}).get("beats") or []) if isinstance(b, dict)]
@@ -887,7 +934,7 @@ def beat_when_problems(card: Any) -> list[str]:
     from engine.game.quests import condition_problem
 
     problems: list[str] = []
-    if len(with_when) == len(beats):
+    if len(with_when) == len(beats) and not _has_complement_beat(beats):
         problems.append("every beat of this menu card has a `when:`; keep one without, or the card "
                         "can be dealt with nothing to answer")
     for beat in with_when:

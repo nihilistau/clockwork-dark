@@ -27,3 +27,34 @@ rumors:
   - "A room over the noodle stall in Ghost Alley is paid up four months ahead, and nobody has gone in or out."
   - "Dane at the Grid Point requested his transfer again. The paperwork expired again. Coincidence, again."
   - "Frankie asked three separate people what they knew about floor numbering in the towers. Frankie never asks. Frankie pays."
+
+# The weather (v0.28.0 E2/E3 data): a chain, so a storm is always the end of a wet spell.
+# The rates are v0.28.0 T9's lever 5 (fix round 1, measured over seeds 0-39 of every policy): rain 0.20 ->
+# 0.30, acid 0.35 -> 0.50, storm 0.40 -> 0.60 brought "a storm in at least half the runs" into its band
+# (22.7% -> 55.2%) with the median storm wait 23.9 h (band a day) and no other row out of its band.
+events:
+  rain:
+    probability_per_day: 0.30
+    when: { none: [ { event_active: rain }, { event_active: acid_rain }, { event_active: storm } ] }
+    duration_days: 2
+    text: "Rain over the Sprawl, the ordinary kind, which here means warm and slightly wrong."
+  acid_rain:
+    probability_per_day: 0.50
+    when: { all: [ { event_active: rain }, { none: [ { event_active: storm } ] } ] }
+    duration_days: 2
+    text: "The rain turns. It takes the paint off the Junkyard and the shine off the Plaza."
+  storm:
+    probability_per_day: 0.60
+    when: { event_active: acid_rain }
+    duration_days: 1
+    text: "Storm over the Shadow zone. Nothing crosses until it clears."
+
+  # The backstop (v0.28.0 spec §4.3, door 12): a `when:` event, so fire-once and deterministic (no
+  # draw). The first day rolled at day 29 or later starts it, and while it is active it owes the
+  # n9_eleven_weeks deck (data/scenes/n9_eleven_weeks.yaml), whose own `when:` deals it only to a run
+  # no ending has played.
+  the_count_closes:
+    when: { min_day: 29 }
+    duration_days: 60
+    forces_scene: n9_eleven_weeks
+    text: "The file's date is a week behind you, and the count has stopped waiting for you to arrive."

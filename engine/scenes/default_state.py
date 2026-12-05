@@ -135,9 +135,10 @@ def _journals(session: GameSession) -> bool:
     write none and take no capture for them."""
     from engine.persistence import replay
     from engine.persistence.saves import SaveStore
-    from engine.social.saves import keeps_nothing
 
-    if keeps_nothing(session) or not replay.enabled():
+    # engine.social.saves.keeps_nothing, inlined: importing it put engine.social into every
+    # story's turn (v0.28.0 C1; tests/test_social_seam.py pin 9).
+    if getattr(getattr(session, "saves", None), "keeps_nothing", False) or not replay.enabled():
         return False
     store = session.saves if session.saves is not None else get_save_store()
     return isinstance(store, SaveStore)
@@ -674,12 +675,26 @@ def resume_opening(state: GameState, ledger: StoryLedger) -> dict[str, Any]:
         choices.append({"id": "resume_wait", "text": _engine_words()["wait"]})
         return _resume_payload(state, narration, choices)
     try:
-        from engine.game.locations import LOCATIONS, is_known
+        from engine.game.locations import LOCATIONS, is_known, road_refusal
 
         row = LOCATIONS.get(state.location_id) or {}
         # Only roads the player knows lead somewhere: a secret place is not
-        # offered here any more than in the travel enum (`locations.is_known`).
-        roads = [o for o in (row.get("connections") or {}) if is_known(state, str(o))]
+        # offered here any more than in the travel enum (`locations.is_known`),
+        # nor a gated road that refuses this player (`locations.road_refusal`,
+        # v0.28.0 E1), which `move_to` would only refuse -- unless a found hidden
+        # path leads there, a way round `_travel` and the map also offer.
+        shortcuts: set[str] = set()
+        try:
+            from engine.game import foraging
+
+            shortcuts = set(foraging.shortcut_targets(state, state.location_id))
+        except Exception as exc:  # noqa: BLE001 -- no paths is not an error
+            logger.debug("[default_state] No hidden paths for resume roads: %s", exc)
+        roads = [
+            o for o in (row.get("connections") or {})
+            if is_known(state, str(o))
+            and (str(o) in shortcuts or not road_refusal(state, state.location_id, str(o)))
+        ]
         for other in roads[:2]:
             name = str((LOCATIONS.get(str(other)) or {}).get("name") or other)
             choices.append(

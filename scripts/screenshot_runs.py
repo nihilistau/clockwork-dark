@@ -77,6 +77,8 @@ PLAYERS: dict[str, str] = {
     "world": "Wren Vesper",
     "scene": "Wren Larkin",
     "barter": "Wren Cooper",
+    "card": "Wren Doyle",
+    "closed": "Wren Pryor",
 }
 #: Each story's archetype, named rather than left to the manifest's default.
 ARCHETYPES: dict[str, str] = {
@@ -133,7 +135,33 @@ RUNS: dict[str, dict[str, tuple[Step, ...]]] = {
         # (21 picks at this seed; the repeat stops when no card is dealt.)
         "play": (("intent", "travel", "gate_of_briars"), ("repeat", "card", "24")),
     },
-    "neon-city": {"play": (("intent", "travel", ""),)},
+    "neon-city": {
+        "play": (("intent", "travel", ""),),
+        # The contact strip (v0.28.0 T11b; a real walk since T9b, when the story's roads gained their
+        # `trigger:` chance): out to the Strip, its cards played, then the Grid road (danger 4) walked
+        # back and forth until it deals a scene, as the flagship's forest road does. Travel stops being
+        # legal once the scene owns the turn, so the run stands in it; the last reply offers every
+        # approach as an `encounter` intent, pressable on the strip.
+        "encounter": (
+            ("intent", "check", "lore"),
+            ("intent", "travel", "neon_strip"),
+            ("repeat", "card", "6"),
+            ("alternate", "travel", "the_grid|neon_strip", "24"),
+            ("offer", "encounter"),
+        ),
+        # A dealt card (v0.28.0 T11b): the opening turn, where `F1` is dealt, and no move after it.
+        "card": (),
+        # A closed road (v0.28.0 T11b): standing at the Gridpoint, where the wire and the Bunker's road
+        # refuse this runner, so the map draws them dimmed with their sentences.
+        "closed": (
+            ("intent", "check", "lore"),
+            ("intent", "travel", "neon_strip"),
+            ("repeat", "card", "6"),
+            ("intent", "travel", "omnicorp_plaza"),
+            ("repeat", "card", "6"),
+            ("intent", "travel", "synthsec_gridpoint"),
+        ),
+    },
     "the-long-con": {"play": (("intent", "travel", ""),)},
     "hue-and-cry": {
         # Going quietly deals the Lantern House's interrogation deck first;

@@ -1,0 +1,13 @@
+# NEON CITY: THE CROSSING -- effect bounds for AUTHORED content (v0.28.0 spec §5.5, review C1).
+#
+# The engine's base ceilings are the flagship's balance (gold 25, reputation 10). This story's money is
+# credits in the hundreds and its breaks carry canon weight, so its own word, read at precedence 3 by
+# engine/challenges/spec.py::effect_ceilings, lets card beats and thread hooks arrive at their authored
+# values. The story declares no `paths.challenges`, so no model-composed outcome reads these. V1
+# (validation.check_truncated_content) reports any authored effect still dropped or clamped as an ERROR.
+version: 1
+ceilings:
+  gold: 1500
+  reputation: 15
+  standing_dita: 40
+  standing_dane: 30

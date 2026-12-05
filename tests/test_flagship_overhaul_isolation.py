@@ -37,8 +37,8 @@ def test_the_recorder_refuses_a_dirty_tree() -> None:
     rec.refuse_a_dirty_tree(lambda: "")
 
 
-#: Entries v0.27.0 moves on purpose, each with its reason (spec §4.4: only an entry whose `counts`
-#: show a verb over eight may appear here). None against v0260.json.
+#: Entries v0.28.0 moves on purpose, each with its reason (spec §4.4: only an entry whose `counts`
+#: show a verb over eight may appear here). None against v0270.json.
 SANCTIONED_ENTRIES: dict[str, str] = {}
 
 
@@ -59,9 +59,27 @@ def test_the_v0260_recording_exists_or_is_made_now() -> None:
     assert rec.FIXTURE_V0260.is_file(), "plan T0 records this from 20daffd"
 
 
+def _at_v0270() -> None:
+    """Review finding 14: the v0.27.0 baselines are written only from a clean tree at b8f0cfb."""
+    import subprocess
+
+    rec.refuse_a_dirty_tree()
+    head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    assert head.startswith("b8f0cfb"), f"v0270 recordings are made at b8f0cfb only, not {head}"
+
+
+def test_the_v0270_recording_exists_or_is_made_now() -> None:
+    if os.environ.get("CLOCKWORK_NEON_RECORD") == "1":
+        _at_v0270()
+        rec.FIXTURE_V0270.parent.mkdir(parents=True, exist_ok=True)
+        rec.FIXTURE_V0270.write_text(json.dumps(rec.record_all_v0270(), indent=1, sort_keys=True) + "\n",
+                                     encoding="utf-8")
+    assert rec.FIXTURE_V0270.is_file(), "plan T0 records this from b8f0cfb"
+
+
 @pytest.fixture(scope="module")
 def recorded() -> dict:
-    return json.loads(rec.FIXTURE_V0260.read_text(encoding="utf-8"))
+    return json.loads(rec.FIXTURE_V0270.read_text(encoding="utf-8"))
 
 
 def _same(key: str, now: dict, then: dict) -> None:
@@ -83,31 +101,31 @@ def _same(key: str, now: dict, then: dict) -> None:
 
 
 @pytest.mark.parametrize("slug", rec.SEVEN)
-def test_every_storys_opening_catalogue_is_v0260s(recorded: dict, slug: str) -> None:
+def test_every_storys_opening_catalogue_is_v0270s(recorded: dict, slug: str) -> None:
     if slug in rec.UNDER_CHANGE:
-        pytest.skip("v0.27.0: the story under change; held by tests/test_wicked_garden_doors.py")
+        pytest.skip("v0.28.0: the story under change; held by tests/test_neon_city_doors.py")
     now = rec.openings_v0250(slug, (rec.OPENING_SEED,))
     for seed, entry in recorded["openings"][slug].items():
         _same(f"opening/{slug}/{seed}", now[seed], entry)
 
 
-def test_the_flagship_catalogue_at_the_golden_seeds_is_v0260s(recorded: dict) -> None:
+def test_the_flagship_catalogue_at_the_golden_seeds_is_v0270s(recorded: dict) -> None:
     now = rec.openings_v0250(rec.FLAGSHIP, rec.FLAGSHIP_GOLDEN_SEEDS)
     for seed, entry in recorded["flagship_golden"].items():
         _same(f"golden/{seed}", now[seed], entry)
 
 
 @pytest.mark.parametrize("slug", rec.OTHER_SIX)
-def test_every_shipped_decks_bound_beats_are_v0260s(recorded: dict, slug: str) -> None:
+def test_every_shipped_decks_bound_beats_are_v0270s(recorded: dict, slug: str) -> None:
     if slug in rec.UNDER_CHANGE:
-        pytest.skip("v0.27.0: the story under change; held by tests/test_wicked_garden_doors.py")
+        pytest.skip("v0.28.0: the story under change; held by tests/test_neon_city_doors.py")
     assert rec.bound_beats(slug) == recorded["beats"][slug]
 
 
 @pytest.mark.parametrize("slug", [s for s in rec.RUN_STORIES if s != rec.FLAGSHIP])
-def test_a_20_turn_stub_run_is_v0260s(recorded: dict, slug: str) -> None:
+def test_a_20_turn_stub_run_is_v0270s(recorded: dict, slug: str) -> None:
     if slug in rec.UNDER_CHANGE:
-        pytest.skip("v0.27.0: the story under change; held by tests/test_wicked_garden_doors.py")
+        pytest.skip("v0.28.0: the story under change; held by tests/test_neon_city_doors.py")
     now, then = rec.stub_run_v0250(slug), recorded["runs"][slug]
     for index, (a, b) in enumerate(zip(now["catalogues"], then["catalogues"], strict=True)):
         _same(f"run/{slug}/{index}", a, b)
@@ -119,11 +137,11 @@ def test_a_20_turn_stub_run_is_v0260s(recorded: dict, slug: str) -> None:
 @pytest.mark.parametrize("slug", rec.LEGACY_SLOT_STORIES)
 def test_the_legacy_slots_roll_as_in_v0250(recorded: dict, slug: str) -> None:
     if slug in rec.UNDER_CHANGE:
-        pytest.skip("v0.27.0: the story under change; held by tests/test_wicked_garden_doors.py")
+        pytest.skip("v0.28.0: the story under change; held by tests/test_neon_city_doors.py")
     assert rec.legacy_rolls(slug) == recorded["legacy"][slug]
 
 
-def test_hue_and_crys_endings_block_is_v0260s(recorded: dict) -> None:
+def test_hue_and_crys_endings_block_is_v0270s(recorded: dict) -> None:
     assert rec.hue_endings() == recorded["hue_endings"]
 
 
@@ -134,15 +152,57 @@ def test_a_sanctioned_entry_names_a_recorded_key(recorded: dict) -> None:
     assert set(SANCTIONED_ENTRIES) <= keys
 
 
-@pytest.mark.parametrize("slug", [s for s in rec.SEVEN if s not in rec.UNDER_CHANGE])
-def test_every_storys_overlay_lists_are_v0260s_but_the_five_new_verbs(recorded: dict, slug: str) -> None:
-    now, then = rec.overlay_dict(slug), recorded["overlay"][slug]
-    new = set(now) - set(then)
-    assert new <= {"bargain", "discharge", "renegotiate", "cut", "swear"}, new
-    assert all(now[verb] == [] for verb in new), {v: now[v] for v in new}
-    assert {k: v for k, v in now.items() if k in then} == then
+OTHERS = [s for s in rec.SEVEN if s not in rec.UNDER_CHANGE]
 
 
-@pytest.mark.parametrize("slug", [s for s in rec.SEVEN if s not in rec.UNDER_CHANGE])
+@pytest.mark.parametrize("slug", OTHERS)
+def test_every_storys_overlay_lists_are_v0270s(recorded: dict, slug: str) -> None:
+    assert rec.overlay_dict(slug) == recorded["overlay"][slug]
+
+
+@pytest.mark.parametrize("slug", OTHERS)
+def test_every_storys_map_roads_are_v0270s(recorded: dict, slug: str) -> None:
+    assert rec.map_roads(slug) == recorded["map_roads"][slug]
+
+
+@pytest.mark.parametrize("slug", OTHERS)
+def test_every_storys_encounter_eligibility_is_v0270s(recorded: dict, slug: str) -> None:
+    assert rec.encounter_eligibility(slug) == recorded["encounters"][slug]
+
+
+@pytest.mark.parametrize("slug", OTHERS)
+def test_every_storys_buy_quotes_are_v0270s(recorded: dict, slug: str) -> None:
+    assert rec.buy_quotes(slug) == recorded["quotes"][slug]
+
+
+@pytest.mark.parametrize("slug", OTHERS)
 def test_no_other_storys_deck_gains_a_key(recorded: dict, slug: str) -> None:
     assert rec.deck_keys(slug) == recorded["deck_keys"][slug]
+
+
+@pytest.mark.parametrize("slug", OTHERS)
+def test_no_other_story_declares_a_gated_road(slug: str) -> None:
+    from engine.game.locations import LOCATIONS
+
+    with rec.active(slug):
+        gated = [f"{a}>{b}" for a, row in LOCATIONS.items() for b, e in (row.get("connections") or {}).items()
+                 if {"requires", "refusals", "refusal"} & set(e or {})]
+    assert gated == [], gated
+
+
+@pytest.mark.parametrize("slug", OTHERS)
+def test_no_other_story_declares_an_encounter_when(slug: str) -> None:
+    from engine.game import encounter
+
+    with rec.active(slug):
+        declared = [r.get("id") for r in encounter.all_encounters()
+                    if isinstance(r.get("triggers"), dict) and "when" in r["triggers"]]
+    assert declared == [], declared
+
+
+@pytest.mark.parametrize("slug", OTHERS)
+def test_no_other_story_declares_a_markup(slug: str) -> None:
+    from engine.game import trade
+
+    with rec.active(slug):
+        assert not trade.load_rules().get("markup")

@@ -1,13 +1,15 @@
-# Version: v0.1.0 [2026-08-14]
+# Version: v0.2.0 [2026-12-04]
 #
-# THE FINALE LOCK. The choice flags are the pen roads; the on_complete
-# carries `{type: ending_lock}` with NO id -- whatever the run has earned
-# (engine/game/endings.py::resolve: the intent if eligible, else the
-# highest-scoring eligible ending, else the declared fail-forward) -- and
-# then `{type: ending_module}` plays the locked ending's Speak - Act - Seal.
-# The epilogue card rides the same turn's payload
-# (engine/scenes/default_state.py). Both effect kinds are authored-content-
-# only; no model can compose them mid-turn.
+# THE CHOICE IS A CARD. `C9_the_pen` (data/scenes/c9_the_pen.yaml) is dealt
+# in the Core Hall while this quest is active: each of its pens locks its
+# own ending BY NAME, plays that ending's Speak - Act - Seal, and writes its
+# pen flag (nf_pen_sign / nf_pen_broadcast / nf_pen_shelf / nf_pen_cut) as a
+# journal fact, which completes the stage below. They are not narrative
+# flags (v0.28.0 spec §4.1): the narrator cannot complete the choice without
+# the card, and this quest locks nothing. With no pen open, `let_it_finish`
+# locks the fail-forward and writes no flag, so the quest stays open under
+# an ended run; the walk away (`nf_walk_away`, at the lift) completes it
+# without the hall.
 
 id: who_holds_the_pen
 arc: the_count
@@ -32,11 +34,6 @@ start_text: >-
 stages:
   - id: the_choice
     objective: "Decide who holds the pen."
-    narrative_flags:
-      - nf_pen_sign
-      - nf_pen_broadcast
-      - nf_pen_shelf
-      - nf_pen_cut
     complete_when:
       any:
         - flag: nf_pen_sign
@@ -52,9 +49,6 @@ stages:
 on_complete:
   effects:
     - { type: flag, flag: quest_pen_done }
-    # Lock whatever the run earned, then play its Speak - Act - Seal.
-    - { type: ending_lock }
-    - { type: ending_module }
 
 complete_text: >-
   Somewhere above, the city goes on pricing itself by the minute, not yet

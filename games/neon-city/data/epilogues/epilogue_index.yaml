@@ -1,7 +1,11 @@
 # NEON CITY: THE CROSSING -- epilogue index.
 #
 # Read by engine/game/epilogue.py through `paths.epilogues`. One row per
-# ending in data/rules/endings.yaml; six ids, matching that file exactly.
+# ending in data/rules/endings.yaml; nine ids, matching that file exactly.
+# `class:` names the endings.yaml class each ending belongs to: the three
+# corporate pens are variants of `sign_for_it`, `open_signal` and
+# `house_rules` of `publish_it` (v0.28.0 spec §4.2); the other four are
+# variant-less, so their class is their id.
 #
 # `{garden_days}` is the ENGINE's placeholder name for world days elapsed,
 # whatever the story is about; here it is the days of the crossing.
@@ -14,7 +18,11 @@
 # the clause NEVER fires. Declared explicitly so nobody has to rediscover
 # why it is absent.
 #
-# Version: v0.1.0 [2026-08-14]
+# The time line counts action days: the night's hours tick only on actions
+# (v0.28.0, `world.tick_hours: 0.0`), so the crossing is measured in what
+# the runner did, not in how long the screen sat open.
+#
+# Version: v0.3.0 [2026-12-05]
 
 version: 1
 prose_source: epilogue_cards.yaml
@@ -22,7 +30,20 @@ prose_source: epilogue_cards.yaml
 time_line_template: >-
   The crossing took {garden_days} {garden_days_word}, counter to hall.
 
-render_order: [title, card_m, card_g, echoes, time_line, gallery_unlock]
+render_order: [title, card_m, card_g, echoes, counterfactuals, time_line, gallery_unlock]
+
+# Counterfactual echoes (v0.28.0 T10, engine/game/counterfactuals.py; the Garden's shape). At a door the
+# engine projects the road taken and up to two roads not taken ONE day ahead with no model, and keeps the
+# two that differed most. `{not_taken}` is the engine's chip wording for the road not taken; `{ending}` is
+# the ending's title. Open endings only; a locked one or the fail-forward is never named.
+counterfactuals:
+  horizon_days: 1
+  max_alternatives: 2
+  max_shown: 2
+  text:
+    ending_closer: "Had you taken “{not_taken}” instead, the door called “{ending}” would have stood nearer by day {day_end}."
+    ending_further: "Had you taken “{not_taken}” instead, the door called “{ending}” would have stood further off by day {day_end}."
+    thread: "Had you taken “{not_taken}” instead, a bargain would have gone another way by day {day_end}."
 
 hollow_clause_if_time_debt_gte: 1
 hollow_clause_text: ""
@@ -30,18 +51,39 @@ hollow_clause_text: ""
 endings:
 
   - id: quiet_floor
-    class: quiet_floor
+    class: sign_for_it
     title: "The Quiet Floor"
     gallery_key: rating_desk
     echo_speaker: [mira_vex]
     ng_plus_seed: one_of_four
 
   - id: open_signal
-    class: open_signal
+    class: publish_it
     title: "Open Signal"
     gallery_key: tuesday_0400
     echo_speaker: [lyra_vance]
     ng_plus_seed: unwritten_city
+
+  - id: beta_city
+    class: sign_for_it
+    title: "Beta City"
+    gallery_key: employee_zero
+    echo_speaker: [ifeoma_okonkwo]
+    ng_plus_seed: null
+
+  - id: standing_order
+    class: sign_for_it
+    title: "Standing Order"
+    gallery_key: review_desk
+    echo_speaker: [odalys_bright]
+    ng_plus_seed: null
+
+  - id: house_rules
+    class: publish_it
+    title: "House Rules"
+    gallery_key: priced_by_the_query
+    echo_speaker: [rho]
+    ng_plus_seed: null
 
   - id: long_quiet
     class: long_quiet

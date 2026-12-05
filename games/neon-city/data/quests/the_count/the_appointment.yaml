@@ -1,8 +1,9 @@
 # Version: v0.1.0 [2026-08-14]
 #
-# The timestamp made flesh. If the player is ahead of the file, it fires
-# as the forecast resolving AROUND them; if the clock beat them to it
-# (`timestamp_due`), it fires wherever they stand. The choice flags are
+# The timestamp made flesh. If the player is ahead of the file, it is dealt
+# at the lift head (`AP1_the_minute`); if the clock beat them to it
+# (`timestamp_due`), it is forced wherever they stand (`AP2_wherever_you_stand`,
+# data/rules/clocks.yaml). The choice flags are written by those cards and
 # read by the endings table: `appointment_broken` is the spine of THE WALK
 # AWAY, and `appointment_missed` (the fail path) closes THE QUIET FLOOR.
 # The big slip lands here.
@@ -17,8 +18,9 @@ summary: >-
   The proxy lives. That is not the part that keeps you up.
 
 preconditions:
-  all:
+  any:
     - flag: timestamp_final_week
+    - flag: lift_reached
 
 start_text: >-
   The header does not change, which is how you know it is getting close:
@@ -32,10 +34,6 @@ expires_after_days: 9
 stages:
   - id: one_night_one_choice
     objective: "Decide what the appointment gets: you, your absence, or a proxy in your coat."
-    narrative_flags:
-      - appointment_kept
-      - appointment_broken
-      - appointment_proxy
     complete_when:
       any:
         - flag: appointment_kept
@@ -66,6 +64,7 @@ on_complete:
 on_fail:
   effects:
     - { type: flag, flag: appointment_missed }
+    - { type: flag, flag: appointment_resolved }
     - type: ledger_fact
       kind: event
       text: "The appointment came and went without an answer. The file will read that as confirmation."

@@ -2,8 +2,9 @@
 #
 # The lift's canon gate: keys AND crew. The keys are an item three roads
 # supply (Wren's counter, the Floor 87 set, Frankie's miracle); the crew is
-# the standing the whole game was for -- Dita's sealed cut, or whoever the
-# threads earned, sworn in fiction and flagged by the narrator.
+# the standing the whole game was for -- two of the four crews the threads and
+# the Anchor earned, sworn on a card (`X2_hands_on_the_winch`, which writes
+# `crew_committed`) at the lift head.
 
 id: keys_and_hands
 arc: the_count
@@ -39,23 +40,14 @@ stages:
 
   - id: the_hands
     objective: "Commit a crew: two beside yours, sworn where the dark can hear it."
-    narrative_flags:
-      - nf_crew_sworn
     complete_when:
       all:
-        - flag: nf_crew_sworn
-        - any:
-            - flag: dita_crewed
-            - flag: danes_arrangement
-            - flag: anchor_family
+        - flag: crew_committed
     complete_text: >-
       They come because the threads held: the number said out loud, the
       arrangement kept, the ledger's other column settled. Nobody makes a
       speech. Somebody checks the winch grease. It is the most loyalty the
       Sprawl knows how to show.
-    on_complete:
-      effects:
-        - { type: flag, flag: crew_committed }
 
 on_complete:
   effects:

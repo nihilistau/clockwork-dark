@@ -1,0 +1,111 @@
+# NEON CITY -- the pen (v0.28.0 spec §4.3, doors 1-7 and 9). The Core Hall has no road out (the descent
+# is one-way), so the card has no `not_yet` (ruling, §14). Exactly eight beats: the card verb's cap,
+# held by tests/test_neon_city_doors.py because validation.check_option_overflow only advises.
+# Each pen reads its own ending's eligibility, so the card offers only the hands this runner can put the
+# pen in now; `let_it_finish` (the fail-forward) is offered only when no pen is, never beside one and
+# never beside `not_yet` (Revision 1, I5). A pen writes its `nf_pen_*` flag as a journal fact (it also
+# completes `who_holds_the_pen`), then locks its ending by name and plays its module.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3). Not repeatable
+# (the default; only the shipped repeatable decks write the key, tests/test_forced_and_repeatable_decks.py).
+id: c9_the_pen
+draw: 1
+when:
+  all:
+    - { at_location: core_hall }
+    - { quest_state: { quest: who_holds_the_pen, status: active } }
+cards:
+  - id: C9_the_pen
+    required: true
+    tags: [menu, gm]
+    title: "Who Holds the Pen"
+    text: >-
+      INTENT: the count's hall, and the pen that edits it, within reach. Offer only the hands this
+      runner can put it in now. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: sign_for_the_towers
+        label: "Sign for the towers"
+        when: { ending: { eligible: quiet_floor } }
+        text: "Hand the pen to the towers and sign where the lanyard says."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pen_sign }
+              - { type: ending_lock, ending: quiet_floor }
+              - { type: ending_module }
+      - id: hand_it_to_the_trial
+        label: "Hand it to the trial"
+        when: { ending: { eligible: beta_city } }
+        text: "Give the pen to NeoTech's trial and let the city become the control group."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pen_sign }
+              - { type: ending_lock, ending: beta_city }
+              - { type: ending_module }
+      - id: hand_it_to_the_desk
+        label: "Hand it to the review desk"
+        when: { ending: { eligible: standing_order } }
+        text: "Give the pen to SynthSec's review desk and take your place on its side of the glass."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pen_sign }
+              - { type: ending_lock, ending: standing_order }
+              - { type: ending_module }
+      - id: price_it_by_the_query
+        label: "Price it by the query"
+        when: { ending: { eligible: house_rules } }
+        text: "Open the count to anyone who can pay, and let the house set the price."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pen_broadcast }
+              - { type: ending_lock, ending: house_rules }
+              - { type: ending_module }
+      - id: publish_it
+        label: "Publish it"
+        when: { ending: { eligible: open_signal } }
+        text: "Put the whole count on the wire, every rating and every table, at once."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pen_broadcast }
+              - { type: ending_lock, ending: open_signal }
+              - { type: ending_module }
+      - id: shelf_it
+        label: "Shelf it"
+        when: { ending: { eligible: long_quiet } }
+        text: "Give the count back to the Archive's shelving, where nobody reads it twice."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pen_shelf }
+              - { type: ending_lock, ending: long_quiet }
+              - { type: ending_module }
+      - id: cut_it
+        label: "Cut it"
+        when: { ending: { eligible: blackout } }
+        text: "Set the cutter to the trunk lines and end the count for everyone."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_pen_cut }
+              - { type: ending_lock, ending: blackout }
+              - { type: ending_module }
+      - id: let_it_finish
+        label: "Let the cursor finish"
+        when:
+          none:
+            - { ending: { eligible: quiet_floor } }
+            - { ending: { eligible: beta_city } }
+            - { ending: { eligible: standing_order } }
+            - { ending: { eligible: house_rules } }
+            - { ending: { eligible: open_signal } }
+            - { ending: { eligible: long_quiet } }
+            - { ending: { eligible: blackout } }
+        text: "There is no hand here the count will take the pen from. Watch the cursor finish its sentence about you."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: a_name_they_stopped_saying }
+              - { type: ending_module }

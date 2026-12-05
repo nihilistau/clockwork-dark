@@ -154,8 +154,12 @@ def test_every_story_is_listed_with_its_health(client) -> None:
     body = client.get("/api/studio/stories").get_json()
     slugs = {row["slug"] for row in body["stories"]}
     assert {"clockwork-dark", "wicked-garden", "neon-city", "the-long-con", "dev-story"} <= slugs
+    from tests.test_validate_bounds import KNOWN_BOUND_DEBT
+
     for row in body["stories"]:
-        assert row["health"]["errors"] == 0, f"{row['slug']} is not clean"
+        # V1's recorded debt (v0.28.0 T3) is an error the studio shows, as it should; nothing else is.
+        debt = len([d for d in KNOWN_BOUND_DEBT if d[0] == row["slug"]])
+        assert row["health"]["errors"] == debt, f"{row['slug']} is not clean"
 
 
 def test_a_story_lists_its_editable_files(client) -> None:

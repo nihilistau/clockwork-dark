@@ -1,0 +1,41 @@
+# NEON CITY -- G2, the wire through the paper (spec §4.4): the forged ID shown to the checkpoint by day, once.
+# The paper is spent either way; a pass opens the wire, a fail costs heat.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: g2_show_the_paper
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: synthsec_gridpoint }
+    - { hour_between: [6, 20] }
+    - { not_flag: wire_open }
+    - { has_item: forged_id }
+    - { flag: gate_option_papers }
+cards:
+  - id: G2_show_the_paper
+    required: true
+    tags: [menu, gm]
+    title: "Show the Paper"
+    text: >-
+      INTENT: the runner puts the forged ID in front of the checkpoint's reader in daylight, when the queue is
+      long and the corporals are bored. CONSTRAINTS: the paper is good once; the reader's amber is the whole
+      verdict. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: show_it
+        label: "Show the paper"
+        text: "Hold the forged ID up to the reader and walk like you belong."
+        gate:
+          check: { skill: stealth, difficulty: standard }
+          on_pass:
+            effects:
+              - { type: flag, flag: wire_open }
+              - { type: remove_item, item_id: forged_id, qty: 1 }
+              - { type: value, name: heat, delta: 3, why: "the reader logged a face against its paper" }
+          on_fail:
+            text: "The reader holds amber, then red. A corporal takes the paper out of your hand and keeps it."
+            effects:
+              - { type: remove_item, item_id: forged_id, qty: 1 }
+              - { type: value, name: heat, delta: 12, why: "a checkpoint kept a forged ID and a face" }
+      - id: not_yet
+        label: "Not yet"
+        text: "Keep the paper in your pocket for now. Nothing changes hands."

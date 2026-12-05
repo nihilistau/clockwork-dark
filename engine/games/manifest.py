@@ -227,6 +227,10 @@ SETTING_ALLOWLIST: dict[str, str] = {
     "world.doom_resistance_decay_per_day": (
         "points of earned doom_resistance spent per in-game day"
     ),
+    # -- who the barter screen lists -------------------------------------
+    # Presentation only: which of a place's vendors `/api/trade` and the overlay route name. The prices
+    # and the `trade` skill are untouched; off (the default) lists the procgen cast, as every story did.
+    "trade.scheduled_vendors": "list a place's scheduled vendors (trade.vendors_at) on the barter screen",
     # -- what the player is told, and when ------------------------------
     # Reveal thresholds are pure story pacing: they decide when the narration
     # stops being coy. Nothing outside the prompt layer reads them.

@@ -24,9 +24,7 @@ start_text: >-
 stages:
   - id: get_the_registry
     objective: "Buy or steal the stamp registry extract at Club Noir."
-    narrative_flags:
-      - nf_registry_bought
-      - nf_registry_stolen
+    # Carried by H1 (v0.28.0 spec §4.1): its ₵400 or its check, so no narrative flags.
     complete_when:
       all:
         - at_location: club_noir

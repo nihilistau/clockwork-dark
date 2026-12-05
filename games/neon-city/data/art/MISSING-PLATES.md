@@ -1,6 +1,6 @@
 # Missing plates — NEON CITY: THE CROSSING
 
-75 subject(s) are authored in `subjects.yaml` and have no image in
+76 subject(s) are authored in `subjects.yaml` and have no image in
 `plates/`, so each falls through the resolution chain to the procedural
 silhouette.
 One of them is `the_grid`, the entry location, which is why a new run
@@ -47,7 +47,7 @@ bottom.
 
 ---
 
-## Locations (14)
+## Locations (15)
 
 ### `the_grid`
 
@@ -879,6 +879,82 @@ An archive hall below ground, shelving receding past the light. Visible detail: 
 
 ```text
 An archive hall below ground, shelving receding past the light, numbered drive racks going back into dark, a single desk with a blotter, a counter with tags face down, violet accent light, unchanged; time is a thing that happens upstairs, the desk lamp, and the dark taking the rest, cyberpunk illustration, black canvas, neon noir, rain-slick streets, cyan accent lighting, screen-lit faces, painterly, heavy atmosphere, volumetric haze, no text, no watermark
+```
+
+</details>
+
+---
+
+### `the_undercroft`
+
+- **Size:** 1344x768
+
+#### dawn
+
+- **File:** `scenes/the-undercroft-dawn.jpg`
+
+**Grok Imagine** (prose)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness. Visible detail: wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls. Unchanged; daylight never reaches this deep, a cook-fire's orange glow far off, wet concrete catching it. Cinematic cyberpunk illustration on a near-black canvas, rain-slick surfaces, neon as the only light source, cyan accent light threading the dark, heavy atmosphere, painterly grain, faces and objects lit by screens and signage, no text or lettering anywhere in the frame.
+```
+
+**ComfyUI** (tags)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness, wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls, unchanged; daylight never reaches this deep, a cook-fire's orange glow far off, wet concrete catching it, cyberpunk illustration, black canvas, neon noir, rain-slick streets, cyan accent lighting, screen-lit faces, painterly, heavy atmosphere, volumetric haze, no text, no watermark
+```
+
+<details><summary>day (`scenes/the-undercroft-day.jpg`)</summary>
+
+- **File:** `scenes/the-undercroft-day.jpg`
+
+**Grok Imagine** (prose)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness. Visible detail: wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls. Unchanged, water running along the gutter, the cook-fire and one hand torch, everything else black. Cinematic cyberpunk illustration on a near-black canvas, rain-slick surfaces, neon as the only light source, cyan accent light threading the dark, heavy atmosphere, painterly grain, faces and objects lit by screens and signage, no text or lettering anywhere in the frame.
+```
+
+**ComfyUI** (tags)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness, wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls, unchanged, water running along the gutter, the cook-fire and one hand torch, everything else black, cyberpunk illustration, black canvas, neon noir, rain-slick streets, cyan accent lighting, screen-lit faces, painterly, heavy atmosphere, volumetric haze, no text, no watermark
+```
+
+</details>
+
+<details><summary>dusk (`scenes/the-undercroft-dusk.jpg`)</summary>
+
+- **File:** `scenes/the-undercroft-dusk.jpg`
+
+**Grok Imagine** (prose)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness. Visible detail: wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls. Unchanged, the camp's tarps drawn, low orange firelight down the gallery. Cinematic cyberpunk illustration on a near-black canvas, rain-slick surfaces, neon as the only light source, cyan accent light threading the dark, heavy atmosphere, painterly grain, faces and objects lit by screens and signage, no text or lettering anywhere in the frame.
+```
+
+**ComfyUI** (tags)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness, wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls, unchanged, the camp's tarps drawn, low orange firelight down the gallery, cyberpunk illustration, black canvas, neon noir, rain-slick streets, cyan accent lighting, screen-lit faces, painterly, heavy atmosphere, volumetric haze, no text, no watermark
+```
+
+</details>
+
+<details><summary>night (`scenes/the-undercroft-night.jpg`)</summary>
+
+- **File:** `scenes/the-undercroft-night.jpg`
+
+**Grok Imagine** (prose)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness. Visible detail: wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls. Unchanged; the tunnel keeps one hour, a single torch beam on the chalk marks, the rest dark. Cinematic cyberpunk illustration on a near-black canvas, rain-slick surfaces, neon as the only light source, cyan accent light threading the dark, heavy atmosphere, painterly grain, faces and objects lit by screens and signage, no text or lettering anywhere in the frame.
+```
+
+**ComfyUI** (tags)
+
+```text
+A vaulted service tunnel under an old stadium, running off into darkness, wet concrete arches, cable trays sagging overhead, a tarp camp's cook-fire glow far down the gallery, chalk junction marks on the walls, unchanged; the tunnel keeps one hour, a single torch beam on the chalk marks, the rest dark, cyberpunk illustration, black canvas, neon noir, rain-slick streets, cyan accent lighting, screen-lit faces, painterly, heavy atmosphere, volumetric haze, no text, no watermark
 ```
 
 </details>
@@ -2357,6 +2433,12 @@ locations:
       day: scenes/deepstate-bunker-day.jpg
       dusk: scenes/deepstate-bunker-dusk.jpg
       night: scenes/deepstate-bunker-night.jpg
+  the_undercroft:
+    times:
+      dawn: scenes/the-undercroft-dawn.jpg
+      day: scenes/the-undercroft-day.jpg
+      dusk: scenes/the-undercroft-dusk.jpg
+      night: scenes/the-undercroft-night.jpg
   shadow_crossing:
     times:
       dawn: scenes/shadow-crossing-dawn.jpg

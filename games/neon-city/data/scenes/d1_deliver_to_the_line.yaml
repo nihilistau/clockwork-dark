@@ -1,0 +1,28 @@
+# NEON CITY -- D1, the alley's drops delivered (spec §4.4): Ghost Alley, Lyra there.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: d1_deliver_to_the_line
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { npc_here: lyra_vance }
+    - { quest_state: { quest: dead_drops, status: active } }
+    - { quest_state: { quest: dead_drops, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: dead_drops, stage_at_least: 2 } } ]
+cards:
+  - id: D1_deliver_to_the_line
+    required: true
+    tags: [gm]
+    title: "Deliver to the Line"
+    text: >-
+      INTENT: the runner hands Lyra two dead-drop shards peeled from the alley's seams. CONSTRAINTS: she
+      reads both in under a minute and files both without comment.
+    beats:
+      - id: deliver_them
+        label: "Hand them over"
+        text: "Put both shards on Lyra's desk."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_drops_delivered }

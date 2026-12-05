@@ -34,9 +34,7 @@ stages:
 
   - id: walk_it_to_a_reader
     objective: "Walk it to a reader -- Lyra reads it properly and keeps a copy; Frankie pays and tells the room."
-    narrative_flags:
-      - nf_read_lyra
-      - nf_read_frankie
+    # Carried by F2 and F3 (v0.28.0 spec §4.1): F3 pays and heats, so the stage keeps no narrative flags.
     complete_when:
       any:
         - all:
@@ -55,9 +53,12 @@ stages:
         - { type: value, name: standing_lyra, delta: 6, why: "you brought her the most interesting thing on the line this year" }
         - { type: value, name: standing_frankie, delta: 6, why: "he saw it early, which to Frankie is the whole of friendship" }
 
+# The gift (v0.28.0 spec §4.5, §5.5): Mira's shard is handed over through the authored `thread` effect's
+# `gift` op, which seals the story's gift_obligation template, grid_marker, on day 1 with its 7-day favour,
+# and binds the shard to it.
 on_start:
   effects:
-    - { type: item, item_id: the_shard, name: "The Shard", qty: 1, tags: [quest, data] }
+    - { type: thread, op: gift, item_id: the_shard, name: "The Shard", from: mira_vex }
 
 on_complete:
   effects:

@@ -580,3 +580,24 @@ def test_the_constant_gate_would_have_caught_the_v030_remnants() -> None:
     assert "GOSSIP" in reads
     assert "SAFETY_REDIRECT" not in reads
     assert "FADE_FALLBACK_LINE" not in reads
+
+
+def test_every_private_helper_of_the_default_api_has_a_caller() -> None:
+    """
+    A module-level ``_helper`` in ``engine/scenes/default_api.py`` is called inside that module.
+
+    The sweeps above walk skills and constants, not plain functions, so a helper whose last
+    caller moved away stays green forever: ``_quoted`` outlived ``trade_offer``'s switch to
+    ``_sells_row`` (v0.28.0 T14 review m2). Narrow on purpose -- the API module is where the
+    per-route helpers gather -- and read by name, so a helper passed as a value counts.
+    """
+    path = ENGINE / "scenes" / "default_api.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    helpers = {
+        node.name for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name.startswith("_") and not node.name.startswith("__")
+    }
+    used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+    used |= {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
+    assert not sorted(helpers - used), f"private helpers with no caller: {sorted(helpers - used)}"

@@ -181,6 +181,8 @@ LRU_CACHES: tuple[tuple[str, str], ...] = (
     ("engine.game.threads", "_read_table"),
     ("engine.game.endings", "_read_table"),
     ("engine.content.deck", "_read_deck"),
+    # v0.28.0 T8 review I2: the parsed deck, beside the YAML it is built from (keyed on its bounds too).
+    ("engine.content.deck", "_parsed_deck"),
     ("engine.challenges.spec", "_read_bounds"),
     # v0.20.0 (the module-state inventory, spec §5.2): the rest of the
     # per-story lru_cache loaders, mtime-keyed like the entries above --
@@ -426,7 +428,7 @@ def _warm_social_tables() -> None:
 
 
 def _warm_decks() -> None:
-    """Every deck the running story ships (``deck._read_deck``, one per file)."""
+    """Every deck the running story ships (``deck._read_deck`` and ``deck._parsed_deck``, one per file)."""
     from engine.content import deck
 
     for deck_id in deck.deck_ids():

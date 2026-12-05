@@ -20,7 +20,7 @@ and complications on the natural 20 and 1.
 | Skills, difficulty bands, modifiers | `data/rules/skills.yaml` |
 | Character classes | `data/rules/archetypes.yaml` + `entry.archetypes` |
 | Quests | `data/quests/arcs.yaml` + `data/quests/<arc>/` |
-| Road danger | `data/encounters/` + `danger_dc` on edges |
+| Road danger | `data/encounters/` (rows) + `data/encounters/rules.yaml` (`trigger:`, how often a road bites) + `danger_dc` on edges |
 | Who sells what, at what price | `data/economy.yaml` + `data/tables/trade.yaml` |
 | Paid work | `data/tables/labour.yaml` |
 | Free food | `data/tables/forage.yaml` |
@@ -36,9 +36,12 @@ and complications on the natural 20 and 1.
    Price everything and you have authored a countdown, not an economy — the
    flagship shipped that bug and `scripts/simulate.py` is how it was found.
    Run it before trusting any balance number you change here.
-3. **Danger and encounters agree.** `danger_dc` on an edge with no matching
-   encounter rows is a roll that cannot pay off; encounters for an edge with
-   `danger_dc: 0` never fire.
+3. **Danger, the trigger and encounters agree.** `danger_dc` on an edge with
+   no matching encounter rows is a roll that cannot pay off; encounters for an
+   edge with `danger_dc: 0` never fire; and without the `trigger:` block in
+   `data/encounters/rules.yaml` (or with one that can give nothing) every
+   road's chance is 0.0, so no row is ever drawn by a walk (the validator
+   warns: "no leg can open an encounter").
 
 ## Growing it
 

@@ -1,0 +1,36 @@
+# NEON CITY -- F3, the other reader (spec §4.4): Club Noir with Frankie at the back tables. He pays, and tells the room.
+# A menu with `not_yet` (T5 fix round 1, review M4 ruling; the one exception to Plan decision 9's sequence rule):
+# walking into Noir is not the choice of reader, so a runner declines and is dealt it again on a later visit.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: f3_frankie_reads_it
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: club_noir }
+    - { npc_here: frankie }
+    - { quest_state: { quest: forty_seconds, status: active } }
+    - { quest_state: { quest: forty_seconds, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: forty_seconds, stage_at_least: 2 } } ]
+cards:
+  - id: F3_frankie_reads_it
+    required: true
+    tags: [menu, gm]
+    title: "Frankie Reads It"
+    text: >-
+      INTENT: Frankie runs the shard at a back table, smiles for most of it and stops smiling once.
+      CONSTRAINTS: he pays well for seeing it early, and by the end of the night half the room has heard.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: let_him_read_it
+        label: "Let him read it"
+        text: "Slide Frankie the shard and let him pay for the look."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_read_frankie }
+              - { type: gold, delta: 600 }
+              - { type: value, name: heat, delta: 6, why: "he pays, and tells the room" }
+      - id: not_yet
+        label: "Not yet"
+        text: "Keep the shard in your pocket for now. Nothing changes hands."

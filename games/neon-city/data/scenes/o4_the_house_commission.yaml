@@ -1,0 +1,32 @@
+# NEON CITY -- O4, the BlackMarket's commission (spec §5.4): Rho makes the offer once Floor 87 is named.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: o4_the_house_commission
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: velvet_pit }
+    - { npc_here: rho }
+    - { flag: floor87_named }
+    - { reputation: { faction: blackmarket, min: 25 } }
+    - { no_thread: { template: commission_blackmarket } }
+cards:
+  - id: O4_the_house_commission
+    required: true
+    tags: [menu, gm]
+    title: "The House Commission"
+    text: >-
+      INTENT: Rho offers the house's commission -- whatever is below the lift is worth something to the
+      Grid's six. CONSTRAINTS: Rho does not haggle over commissions; the towers and the wire will both hear.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: take_it
+        label: "Take the house's commission"
+        text: "Take Rho's commission."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: commission_blackmarket }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

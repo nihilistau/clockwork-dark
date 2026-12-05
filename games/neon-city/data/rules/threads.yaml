@@ -5,40 +5,59 @@
 # STAYS -- active, discharged, broken -- until something resolves it. In
 # this story a thread is how the Sprawl does everything important: the
 # marker Collections holds, Dita's fifteen percent, Dane's four seconds,
-# Wren's invoice. Money is the moral system; these are the instruments.
+# Wren's invoice, and the commission a faction writes you into. Money is
+# the moral system; these are the instruments.
 #
-# The endings read them: A NAME THEY STOPPED SAYING is fed by broken
-# markers, and THE WALK AWAY requires paying the crew off -- discharging,
-# not breaking. The distinction is the whole of the last act.
+# WHAT RUNS (v0.28.0 spec §5.4, §5.5):
+# - Settling is honest. A live thread is settled (`threads.discharge`: the
+#   paper's Settle, the narrator's `discharge` verb, or a card) only while
+#   its `discharge_requires:` holds, and no Settle is free: the money a
+#   settlement moves is its `on_discharge`'s `{type: gold}` effect, and the
+#   condition is that the runner can pay it, or has done the thing the
+#   bargain was for. A renegotiated variant repeats its base's condition:
+#   `threads.transform` rebuilds the offer from the live thread, which does
+#   not carry the condition over.
+# - A cut BREAKS (`threads.cut`): it runs the template's `on_break`, and the
+#   one cutter is a forged identity, spent on use. Collections files what it
+#   cannot collect.
+# - The gift is the shard. Mira's shard is handed over through
+#   `threads.accept_gift`, which seals `grid_marker`; its `requires:` never
+#   holds, so neither the narrator's `bargain` nor the paper can strike it.
+#   Wren's price is the same: its card (`W1`) is its only seal.
+# - A commission (`commission_<faction>`, tag `Patron`) is sealed by its
+#   patron's card and never settles, lapses or cuts: holding it is the
+#   point, and holding a rival's costs you with the other side.
+# - The crew's threads carry no due day: Dita is paid at the lift, Dane at
+#   the gate. Their breaks keep their canon weight (Dita -40, Dane -30; the
+#   story's bounds, data/rules/challenge_bounds.yaml, let them through).
 #
-# Version: v0.1.0 [2026-08-14]
+# The endings read them: A NAME THEY STOPPED SAYING is fed by broken Debt
+# threads, the corporate pens by a Patron, and THE WALK AWAY by a crew
+# that was paid, not burned.
+#
+# Version: v0.2.0 [2026-12-04]
 
 version: 1
 
+# Opts this story's bargains into the paper (v0.27.0 E4): the overlay's
+# `bargain`, `discharge`, `renegotiate` and `cut` verbs list rows only where a
+# story declares this.
+overlay_verbs: true
+
 # The story's tag vocabulary. An offer naming a tag off this list has it
-# dropped at bounding.
+# dropped at bounding -- so `Patron` must be here, or no commission would
+# carry it and the endings' `no_thread: {tag: Patron}` could never fail.
 tags:
   - Debt
   - Passage
   - Crew
   - Silence
   - Provenance
+  - Patron
 
-# What can end a thread early AT ALL in this story, and what each costs.
+# What can end a thread early AT ALL in this story. A payment is not a cut
+# (it is a settlement, above); a cut breaks.
 cutters:
-  # Money closes most things here. Checked as an invocation gated on the
-  # purse, because the payment itself is the discharge effect.
-  paid_in_full:
-    kind: invocation
-    requires: { value: { name: credits, min: 400 } }
-    denied_text: "The number is the number. Come back when you are holding it."
-
-  # Mira's word. She takes names off lists; standing is what buys the ask.
-  miras_word:
-    kind: invocation
-    requires: { value: { name: standing_mira, min: 15 } }
-    denied_text: "Mira looks at you the way she prices things, and does not reach for the shelf."
-
   # A forged identity walks away from certain obligations. The cutter key
   # IS the item id (threads.py checks the inventory for it), and it is
   # consumed: the paper spends, and the third spend was always the problem.
@@ -62,12 +81,14 @@ templates:
     source: collections
     tags: [Debt]
     terms: "What you owe, plus the cost of the visit, by the date named. The date is not renegotiated twice."
-    can_cut_with: [paid_in_full, miras_word]
+    requires: { flag: collections_visited }
+    can_cut_with: [forged_id]
     due_in_days: 4
+    discharge_requires: { value: { name: credits, min: 300 } }
     on_seal:
       - { type: flag, flag: debt_marker }
     on_discharge:
-      - { type: stat, stat: gold, delta: -300 }
+      - { type: gold, delta: -300 }
       - { type: value, name: heat, delta: -3, why: "a settled ledger is a quiet ledger" }
       - { type: flag, flag: marker_settled }
     on_break:
@@ -81,8 +102,14 @@ templates:
         tags: [Debt]
         requires: { value: { name: credits, min: 200 } }
         due_in_days: 6
+        # Half at the seal, the other half at the settlement: ₵300 in all, as the base.
+        discharge_requires: { value: { name: credits, min: 100 } }
         on_seal:
-          - { type: stat, stat: gold, delta: -200 }
+          - { type: gold, delta: -200 }
+        on_discharge:
+          - { type: gold, delta: -100 }
+          - { type: value, name: heat, delta: -3, why: "a settled ledger is a quiet ledger" }
+          - { type: flag, flag: marker_settled }
         on_break:
           - { type: value, name: heat, delta: 8 }
           - { type: reputation, faction: blackmarket, delta: -8 }
@@ -91,9 +118,12 @@ templates:
         terms: "One named errand for the people they answer to. Then the marker burns, and you were never in the book."
         tags: [Debt, Silence]
         due_in_days: 3
+        # The errand is a Grid run made on time: its slip is the receipt, and the settlement spends it.
+        discharge_requires: { has_item: grid_errand_slip }
         on_seal:
           - { type: value, name: heat, delta: 4, why: "the errand is not a clean one" }
         on_discharge:
+          - { type: remove_item, item_id: grid_errand_slip, qty: 1 }
           - { type: reputation, faction: blackmarket, delta: 6 }
         on_break:
           - { type: value, name: heat, delta: 12 }
@@ -101,15 +131,19 @@ templates:
 
   # ---------------------------------------------------------------------
   # The Grid's own marker: you took something off a counter without asking
-  # the price. Sealed automatically by gift_obligation.
+  # the price. Sealed only by gift_obligation, when the shard is handed over.
+  # Settled at Mira's counter with the slip from a Grid run (courier_run).
   # ---------------------------------------------------------------------
   grid_marker:
     source: the_grid
     tags: [Debt]
     terms: "One favour back, named later, at a moment that suits the Grid and not you."
-    can_cut_with: [paid_in_full, miras_word, forged_id]
+    requires: { max_day: -1 }
+    can_cut_with: [forged_id]
     due_in_days: 7
+    discharge_requires: { all: [{ npc_here: mira_vex }, { has_item: grid_errand_slip }] }
     on_discharge:
+      - { type: remove_item, item_id: grid_errand_slip, qty: 1 }
       - { type: value, name: standing_mira, delta: 5 }
       - { type: reputation, faction: blackmarket, delta: 4 }
     on_break:
@@ -120,19 +154,20 @@ templates:
   # Dita's cut. Fifteen percent, said out loud to the whole crew, up front.
   # Sealing it is what puts her on the winch; breaking it is how you learn
   # why everyone who burned her did it in a room where nobody heard the
-  # number.
+  # number. Paid at the lift, not by a date.
   # ---------------------------------------------------------------------
   ditas_cut:
     source: dita_halvorsen
     tags: [Crew, Passage]
     terms: "Fifteen percent, said out loud, up front. She drives; you do not ask how she knows the tunnels are clear."
-    can_cut_with: [paid_in_full]
-    due_in_days: 10
+    requires: { all: [{ at_location: velvet_pit }, { npc_here: dita_halvorsen }, { flag: nf_dita_recruited }] }
+    can_cut_with: []
+    discharge_requires: { all: [{ flag: lift_reached }, { value: { name: credits, min: 300 } }] }
     on_seal:
       - { type: value, name: standing_dita, delta: 10 }
       - { type: flag, flag: dita_crewed }
     on_discharge:
-      - { type: stat, stat: gold, delta: -300 }
+      - { type: gold, delta: -300 }
       - { type: value, name: standing_dita, delta: 10 }
       - { type: reputation, faction: blackmarket, delta: 6 }
     on_break:
@@ -144,7 +179,7 @@ templates:
         label: "Offer twenty, for the route staying unmapped afterwards"
         terms: "Twenty percent, and the tunnel map dies with the job. Nobody retraces you."
         tags: [Crew, Passage, Silence]
-        due_in_days: 10
+        discharge_requires: { all: [{ flag: lift_reached }, { value: { name: credits, min: 300 } }] }
         on_seal:
           - { type: value, name: standing_dita, delta: 14 }
           - { type: flag, flag: dita_crewed }
@@ -156,16 +191,23 @@ templates:
   # ---------------------------------------------------------------------
   # Dane's arrangement. Four hundred and four seconds of looking at the
   # ground. It is not a bribe; it is a care plan instalment with a gate
-  # attached, and he needs it to be treated like one.
+  # attached, and he needs it to be treated like one. Paid at its seal;
+  # settled only at the gate, once his four seconds are used: `G1`'s
+  # `four_seconds` writes `dane_window_used` (the other two ways through the
+  # wire write only `wire_open`, so they never settle it).
   # ---------------------------------------------------------------------
   danes_arrangement:
     source: ivo_dane
     tags: [Passage, Silence]
     terms: "Four hundred, don't look pleased about it, and the mast never happens to be watching when you cross. Standing offer while nobody says the word bribe."
-    can_cut_with: [paid_in_full]
-    due_in_days: 9
+    # The ₵400 is paid at the seal, so it is struck only by a runner holding it (as S3's card).
+    requires: { all: [{ at_location: rusty_anchor }, { npc_here: ivo_dane }, { flag: gate_intel }, { value: { name: credits, min: 400 } }] }
+    refusals:
+      - { when: { value: { name: credits, max: 399 } }, text: "Dane does not discuss four hundred with someone who is not holding it." }
+    can_cut_with: []
+    discharge_requires: { all: [{ at_location: synthsec_gridpoint }, { flag: dane_window_used }] }
     on_seal:
-      - { type: stat, stat: gold, delta: -400 }
+      - { type: gold, delta: -400 }
       - { type: value, name: standing_dane, delta: 8 }
       - { type: flag, flag: danes_arrangement }
     on_discharge:
@@ -177,20 +219,103 @@ templates:
   # ---------------------------------------------------------------------
   # Wren's invoice. The Bunker does not sell; it invests in outcomes. What
   # you take from the counter is priced in a favour DeepState will name
-  # when the record requires it.
+  # when the record requires it -- or paid, in full, across the counter.
   # ---------------------------------------------------------------------
   wrens_price:
     source: wren_solis
     tags: [Debt, Silence, Provenance]
     terms: "Taken against account. The price is on it; the balance is a thing DeepState does with you later, once, without cruelty."
-    can_cut_with: [paid_in_full]
+    # Never by verb or paper (as the Grid's marker): `W1_on_account` is its only seal, so a strike
+    # can never pre-empt the card that hands the codes over (v0.28.0 T4 review I3).
+    requires: { max_day: -1 }
+    can_cut_with: []
     due_in_days: 12
+    discharge_requires: { value: { name: credits, min: 1500 } }
     on_seal:
       - { type: flag, flag: deepstate_account }
+      - { type: reputation, faction: deepstate, delta: 5 }
     on_discharge:
+      - { type: gold, delta: -1500 }
       - { type: reputation, faction: deepstate, delta: 12 }
     on_break:
-      - { type: reputation, faction: deepstate, delta: -25 }
+      - { type: reputation, faction: deepstate, delta: -15 }
       - type: ledger_fact
         kind: secret
         text: "The Archivist has moved you to a different shelf."
+
+  # ---------------------------------------------------------------------
+  # The commissions (v0.28.0 spec §5.4). One per faction, offered by its
+  # patron where they stand, to a runner who knows what the pen is and whom
+  # the faction already rates. Never settled (`discharge_requires` never
+  # holds), never lapsed, never cut: a commission is held. Its seal raises
+  # the patron's faction and costs the canon rivals.
+  # ---------------------------------------------------------------------
+  commission_omnicorp:
+    source: celine_dorr
+    tags: [Patron]
+    terms: "The Quiet Floor keeps a desk for you, and the desk keeps a file, and the file is the company's to read."
+    requires: { all: [{ npc_here: celine_dorr }, { reputation: { faction: omnicorp, min: 25 } }, { flag: floor87_named }] }
+    can_cut_with: []
+    discharge_requires: { max_day: -1 }
+    on_seal:
+      - { type: reputation, faction: omnicorp, delta: 5 }
+      - { type: reputation, faction: blackmarket, delta: -8 }
+      - { type: reputation, faction: ghost_net, delta: -8 }
+
+  commission_neotech:
+    source: ifeoma_okonkwo
+    tags: [Patron]
+    terms: "You are enrolled in the beta, with every consent form signed and every result the lab's to keep."
+    requires: { all: [{ npc_here: ifeoma_okonkwo }, { reputation: { faction: neotech, min: 25 } }, { flag: floor87_named }] }
+    can_cut_with: []
+    discharge_requires: { max_day: -1 }
+    on_seal:
+      - { type: reputation, faction: neotech, delta: 5 }
+      - { type: reputation, faction: deepstate, delta: -8 }
+
+  commission_synthsec:
+    source: odalys_bright
+    tags: [Patron]
+    terms: "Your face goes on the review desk's good list, and the desk expects you to look back at it when asked."
+    requires: { all: [{ npc_here: odalys_bright }, { reputation: { faction: synthsec, min: 25 } }, { flag: floor87_named }] }
+    can_cut_with: []
+    discharge_requires: { max_day: -1 }
+    on_seal:
+      - { type: reputation, faction: synthsec, delta: 5 }
+      - { type: reputation, faction: blackmarket, delta: -8 }
+      - { type: reputation, faction: ghost_net, delta: -8 }
+
+  commission_blackmarket:
+    source: rho
+    tags: [Patron]
+    terms: "The house takes you on its books, and the house's books are the only ones on the cloth that never get audited."
+    requires: { all: [{ npc_here: rho }, { reputation: { faction: blackmarket, min: 25 } }, { flag: floor87_named }] }
+    can_cut_with: []
+    discharge_requires: { max_day: -1 }
+    on_seal:
+      - { type: reputation, faction: blackmarket, delta: 5 }
+      - { type: reputation, faction: omnicorp, delta: -8 }
+      - { type: reputation, faction: synthsec, delta: -8 }
+
+  commission_ghost_net:
+    source: lyra_vance
+    tags: [Patron]
+    terms: "The broker line carries your signal and your name, and what goes out on the line does not come back."
+    requires: { all: [{ npc_here: lyra_vance }, { reputation: { faction: ghost_net, min: 25 } }, { flag: floor87_named }] }
+    can_cut_with: []
+    discharge_requires: { max_day: -1 }
+    on_seal:
+      - { type: reputation, faction: ghost_net, delta: 5 }
+      - { type: reputation, faction: omnicorp, delta: -8 }
+      - { type: reputation, faction: synthsec, delta: -8 }
+
+  commission_deepstate:
+    source: the_archivist
+    tags: [Patron]
+    terms: "The record writes you in the present tense, on a shelf the Archivist keeps for people who are still useful."
+    requires: { all: [{ npc_here: the_archivist }, { reputation: { faction: deepstate, min: 20 } }, { flag: floor87_named }] }
+    can_cut_with: []
+    discharge_requires: { max_day: -1 }
+    on_seal:
+      - { type: reputation, faction: deepstate, delta: 5 }
+      - { type: reputation, faction: neotech, delta: -8 }

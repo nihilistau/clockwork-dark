@@ -1,0 +1,106 @@
+# NEON CITY: THE CROSSING -- how often a road bites, and how a scene runs.
+#
+# Read by engine/game/encounter.py alongside streets.yaml, wire.yaml and
+# shadow.yaml (every *.yaml under `paths.encounters` merges into one table;
+# this file carries config blocks only, no rows).
+#
+# WHY IT EXISTS (v0.28.0 T9b). Until this file the story declared no
+# `trigger:` block and no row a `min_chance`, so `encounter.leg_chance` was
+# 0.0 on every road and no walk ever opened a street, wire or shadow scene:
+# the tolls, the tail at heat 20, the compliance stop at 45, the bounty team
+# at 70 and the kill order at 90 (spec §5.3) were content nothing reached,
+# from the story's v0.1.0 to v0.28.0 T9. The validator now warns about a
+# table like that (`engine/games/validation.py`, "no leg can open an
+# encounter").
+#
+# Version: v0.1.0 [2026-12-05]
+
+version: 1
+
+# ------------------------------------------------------------
+# How often a road bites.
+# ------------------------------------------------------------
+#
+# chance = (base + per_danger_dc * danger_dc) * time_of_day[now]
+#          - stealth_reduction_per_point * <the runner's stealth modifier>
+#          clamped to [min_chance, max_chance]; 0 on a road of danger 0.
+#
+# The ladder is locations.yaml's: 3-4 the Midtown and Downzone hops, 8-9 the
+# roads up to the Plaza and the Gridpoint and down Ripper Street, 12 the
+# wire (the undercroft, the Bunker road, the lift approach), 15 the open
+# ground of the Shadow Crossing. At these values a runner (stealth +2 by
+# day: agility and the archetype; +4 at night with the dark) meets a scene
+#
+#   danger    day     night
+#     3        5%      6%     (the half-hour hops between the clubs)
+#     4        7%      9%
+#     9       18%     25%
+#    12       25%     35%
+#    15       32%     45%
+#
+# so a day of Midtown errands costs a scene now and then, and the road out
+# to the dark ground is a coin worth respecting. Why each value:
+#   per_danger_dc 0.025  a little under the flagship's 0.028: NEON's runner
+#                        walks four to ten legs a day (the flagship's walker
+#                        two or three), so the same rate would double the
+#                        scenes a day.
+#   time_of_day          the city is never dark; the night is worse, not
+#                        twice as bad (the flagship's 1.5 is for a forest).
+#   evil_progress 0.0    NEON CITY's doom rate is 0.0 (locations.yaml's
+#                        header): `state.evil_progress` stays 0.0 in every
+#                        run, so the term would add nothing; heat is the
+#                        story's pressure, and it widens the rows (`when:`),
+#                        not the chance.
+#   stealth 0.01         half the flagship's rate, so a careful runner's +4
+#                        at night pays back about what the night costs on a
+#                        low road, but can never zero one.
+#   min_chance 0.02      a road with any danger can always bite, whatever the
+#                        runner's modifiers (a road of danger 0 never does:
+#                        the lift's descent, the core).
+#   max_chance 0.50      the Crossing at night stays a coin, never a certainty.
+#
+# MEASURED: scripts/simulate_crossing.py, the root CHANGELOG's T9b entry
+# (encounters per leg by danger band and heat tier, knockouts, heat days).
+trigger:
+  base: 0.0
+  per_danger_dc: 0.025
+  time_of_day:
+    dawn: 1.0
+    day: 0.9
+    dusk: 1.1
+    night: 1.3
+  evil_progress_bonus: 0.0
+  stealth_reduction_per_point: 0.01
+  min_chance: 0.02
+  max_chance: 0.50
+
+# ------------------------------------------------------------
+# Scene shape (the flagship's).
+# ------------------------------------------------------------
+#
+# Without it a scene's degrees strip no resolve and no degree ends it, so
+# every scene ran its full three rounds and a failure's price (a kill order's
+# hp -8) was paid up to three times over.
+scene:
+  max_rounds: 3
+  default_resolve: 3
+  degree_resolve:
+    crit_success: 5
+    success: 3
+    partial: 1
+    failure: 0
+  # A failure ends it: the price IS the ending.
+  ends_on: [crit_success, failure]
+
+# A degree a row does not write falls back to one it does. Every NEON row
+# writes all four today; the chain is there for the next one that does not.
+degree_fallback:
+  crit_success: [success]
+  success: [crit_success]
+  partial: [failure, success]
+  failure: [partial]
+
+# NO `default_approaches`. The engine merges those into EVERY scene, and a
+# free "back away" beside each row's three ways through (the canon's four
+# exits mapped onto the skills: TALK, FIGHT, SLIP, HACK; streets.yaml's
+# header) would be an unpriced escape from every toll and every stop.

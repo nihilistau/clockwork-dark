@@ -36,8 +36,6 @@ stages:
 
   - id: crack_a_manifest
     objective: "Board one or crack its manifest feed."
-    narrative_flags:
-      - nf_manifest_cracked
     complete_when:
       all:
         - at_location: synthsec_gridpoint

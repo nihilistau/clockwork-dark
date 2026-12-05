@@ -1,165 +1,302 @@
-# NEON CITY: THE CROSSING -- six endings.
+# NEON CITY: THE CROSSING -- nine endings in six classes (v0.28.0 spec §4.1-§4.3, §4.7).
 #
-# Read by engine/game/endings.py through `paths.endings`. Six classes mapped
-# from the canon nine (BIBLE.md section 6), variant-less: each class id IS an
-# ending id, and data/epilogues/epilogue_index.yaml agrees with these ids
-# exactly.
+# Read by engine/game/endings.py through `paths.endings`. The canon's three corporate pens are
+# variants of SIGN FOR IT (`quiet_floor`, `beta_city`, `standing_order`), and the canon's
+# `house_rules` a variant of PUBLISH IT beside `open_signal`; `endings.declared` flattens a class with
+# `variants:` into its variant ids, so `sign_for_it` and `publish_it` are classes, never ending ids,
+# and the kept ids keep their saves. The other four classes are variant-less: each class id IS an
+# ending id. data/epilogues/epilogue_index.yaml agrees with these nine ids exactly.
 #
-# THE SHAPE OF THE FINALE. The pen choice is made in the Core Hall: the
-# quest `who_holds_the_pen` hands the narrator one choice flag per road
-# (nf_pen_sign / nf_pen_broadcast / nf_pen_shelf / nf_pen_cut), the walk-away
-# refusal is flagged at the lift (nf_walk_away, in `the_descent`), and the
-# quest's on_complete carries `{type: ending_lock}` with no id -- whatever
-# the run has EARNED. A player who chose a road their run does not back
-# (signed for it with no corporate standing, say) falls through to the
-# highest-scoring eligible ending, else the declared fail-forward. The id
-# belongs to the player, not to the beat.
+# EACH ENDING IS LOCKED BY NAME, AT ITS OWN DOOR. There is no id-less lock anywhere in the story and
+# no score decides which ending happens: the seven pens are the beats of `C9_the_pen`
+# (data/scenes/c9_the_pen.yaml) in the Core Hall, the walk away is `L1_the_doors`' beat at the lift,
+# and the fail-forward has four doors (the core with no pen open, Mira's closed counter `Z0`, the
+# third knockout in data/rules/death.yaml, and the backstop `N9` on day 29). Each door beat reads its
+# own ending's eligibility (`when: {ending: {eligible: <id>}}`), so a door and its gate cannot drift
+# apart, and writes its pen flag (`nf_pen_*`, `nf_walk_away`) as a journal fact: the choice IS the
+# door, so no gate below reads a pen flag. `score:` rows survive for the closeness band the roads
+# overlay draws, and for nothing else.
 #
-# TWO GATES, SEPARATE ON PURPOSE: `requires` is "you have earned this";
-# `completable` is "nothing still live makes it impossible". The lock text a
-# UI renders needs to tell the player which one is in their way.
+# TWO GATES, SEPARATE ON PURPOSE: `requires` is "you have earned this"; `completable` is "nothing
+# still live makes it impossible". Every clause carries an `id:` and a `lock_reasons` sentence in the
+# story's voice, which names no number, hour or person's schedule. A commission is a live thread of
+# template `commission_<faction>` (tag `Patron`, data/rules/threads.yaml); "no patron" is
+# `no_thread: {tag: Patron}`.
 #
-# Version: v0.1.0 [2026-08-14]
+# Version: v0.2.0 [2026-12-04]
 
 version: 1
 
-# ALWAYS ELIGIBLE, BY DECLARATION. The failure state is a real ending with a
-# real card -- canon `burned`, and it only fires when nothing else qualifies.
+# ALWAYS ELIGIBLE, BY DECLARATION. The failure state is a real ending with a real card -- canon
+# `burned` -- reached by a state (burned, knocked down a third time, no pen open at the core, day 29),
+# never offered beside "not yet".
 fail_forward: a_name_they_stopped_saying
 
 classes:
 
   # ---------------------------------------------------------------------
-  # THE QUIET FLOOR -- sign for it. Maps quiet_floor / beta_city /
-  # standing_order.
+  # SIGN FOR IT -- hand the pen to a tower. Canon quiet_floor / beta_city /
+  # standing_order: one class, three patrons.
   # ---------------------------------------------------------------------
-  quiet_floor:
-    label: "The Quiet Floor"
+  sign_for_it:
+    label: "Sign for It"
+    tease: "A pen held out across a desk, and a floor that edits instead of counting."
     requires:
       all:
-        - { id: signed, flag: nf_pen_sign }
-        - id: corporate_standing
-          any:
-            - { reputation: { faction: omnicorp, min: 25 } }
-            - { reputation: { faction: neotech, min: 25 } }
-            - { reputation: { faction: synthsec, min: 25 } }
         - { id: below_wanted, value: { name: heat, max: 44 } }
         - { id: survived, not_flag: appointment_missed }
-    completable:
-      id: crew_kept
-      none:
-        - { flag: crew_burned }
+    completable: { id: crew_kept, none: [ { flag: crew_burned } ] }
     lock_reasons:
-      signed: "Nobody has offered you a pen, and you have not asked for one."
-      corporate_standing: "No tower knows your name in the way that gets a name onto an editing list."
       below_wanted: "There is paper on you. Towers do not hand pens to paper."
       survived: "The appointment came and went without you. So did the offer."
       crew_kept: "You burned the people who carried you here, and the towers watched you do it."
-    score:
-      - { value: heat, at: 0, weight: 0.4 }
-      - { when: { reputation: { faction: omnicorp, min: 15 } }, weight: 0.3 }
-      - { when: { flag: floor87_named }, weight: 0.3 }
-    beats:
-      - id: quiet_floor_speak
-        text: >-
-          SPEAK. You say yes in a room with carpet thick enough to eat the
-          word, and the person opposite notes the time. Nobody shakes hands.
-          Handshakes are for transactions that might not clear.
-        gate:
-          on_pass:
-            effects:
-              - { type: value, name: heat, delta: -10, why: "the towers tidy what they hire" }
-      - id: quiet_floor_act
-        text: >-
-          ACT. Your first rating edit takes four minutes and a two-key
-          confirmation. Somewhere in the city, a door that was going to stay
-          shut on somebody opens on schedule instead.
-        gate:
-          on_pass:
-            effects:
-              - { type: awareness, delta: 5 }
-      - id: quiet_floor_seal
-        text: >-
-          SEAL. Your name becomes one of four that can edit a confidence
-          rating. The other three never ask what you did before. The record
-          says they already know.
-        gate:
-          on_pass:
-            effects:
-              - { type: flag, flag: ending_gallery_unlocked }
+    variants:
+
+      quiet_floor:
+        label: "The Quiet Floor"
+        tease: "A floor in the towers where the count edits instead of counting."
+        requires:
+          all:
+            - { id: commissioned, thread: { template: commission_omnicorp } }
+            - { id: rated, reputation: { faction: omnicorp, min: 40 } }
+        lock_reasons:
+          commissioned: "OmniCorp has not put its pen in your hand. Celine has not made the offer, or you have not taken it."
+          rated: "OmniCorp knows your name, but not well enough to give it an editing key."
+        score:
+          - { value: heat, at: 0, weight: 0.4 }
+          - { when: { reputation: { faction: omnicorp, min: 15 } }, weight: 0.3 }
+          - { when: { flag: floor87_named }, weight: 0.3 }
+        beats:
+          - id: quiet_floor_speak
+            text: >-
+              SPEAK. You say yes in a room with carpet thick enough to eat the
+              word, and the person opposite notes the time. Nobody shakes hands.
+              Handshakes are for transactions that might not clear.
+            gate:
+              on_pass:
+                effects:
+                  - { type: value, name: heat, delta: -10, why: "the towers tidy what they hire" }
+          - id: quiet_floor_act
+            text: >-
+              ACT. Your first rating edit takes four minutes and a two-key
+              confirmation. Somewhere in the city, a door that was going to stay
+              shut on somebody opens on schedule instead.
+            gate:
+              on_pass:
+                effects:
+                  - { type: awareness, delta: 5 }
+          - id: quiet_floor_seal
+            text: >-
+              SEAL. Your name becomes one of four that can edit a confidence
+              rating. The other three never ask what you did before. The record
+              says they already know.
+            gate:
+              on_pass:
+                effects:
+                  - { type: flag, flag: ending_gallery_unlocked }
+
+      beta_city:
+        label: "Beta City"
+        tease: "Employee zero of a city that has not shipped yet."
+        requires:
+          all:
+            - { id: commissioned, thread: { template: commission_neotech } }
+            - { id: rated, reputation: { faction: neotech, min: 40 } }
+        lock_reasons:
+          commissioned: "NeoTech has not asked you to run the trial with them. Okonkwo is still taking notes on you, not with you."
+          rated: "NeoTech rates you as a subject, not yet as staff."
+        score:
+          - { when: { reputation: { faction: neotech, min: 40 } }, weight: 0.6 }
+          - { value: heat, at: 0, weight: 0.4 }
+        beats:
+          - id: beta_city_speak
+            text: >-
+              SPEAK. Okonkwo does not congratulate you. She hands you a tablet
+              with a consent form already signed in your name, dated tomorrow,
+              and waits to see whether you read it. You read it. She writes that
+              down.
+            gate:
+              on_pass:
+                effects:
+                  - { type: reputation, faction: neotech, delta: 10 }
+          - id: beta_city_act
+            text: >-
+              ACT. The count stops forecasting the city and starts testing it:
+              one district, then three, each a control group that does not know
+              it is one. Your badge says EMPLOYEE 0000. The zeros are not a
+              joke anybody explains.
+            gate:
+              on_pass:
+                effects:
+                  - { type: awareness, delta: 5 }
+          - id: beta_city_seal
+            text: >-
+              SEAL. Version two ships in spring. Version one was everybody you
+              ever knew, and the changelog thanks them in a font too small to
+              read.
+            gate:
+              on_pass:
+                effects:
+                  - { type: flag, flag: ending_gallery_unlocked }
+
+      standing_order:
+        label: "Standing Order"
+        tease: "Your name on the review desk's side of the glass."
+        requires:
+          all:
+            - { id: commissioned, thread: { template: commission_synthsec } }
+            - { id: rated, reputation: { faction: synthsec, min: 40 } }
+        lock_reasons:
+          commissioned: "SynthSec has not written your name onto its standing orders. Bright has a statement from you, not a contract."
+          rated: "SynthSec still files you under the people it watches."
+        score:
+          - { when: { reputation: { faction: synthsec, min: 40 } }, weight: 0.6 }
+          - { value: heat, at: 0, weight: 0.4 }
+        beats:
+          - id: standing_order_speak
+            text: >-
+              SPEAK. Bright slides the warrant across the desk, the one with
+              your face on it, and stamps it VOID with the same hand that signed
+              it. Then she slides the stamp across too.
+            gate:
+              on_pass:
+                effects:
+                  - { type: value, name: heat, delta: -10, why: "the desk files its own paper first" }
+          - id: standing_order_act
+            text: >-
+              ACT. The count's forecasts arrive on your side of the glass now,
+              every morning at 06:00, a list of who will be where. Your job is
+              to be there first. You are very good at it, because you used to
+              be on the list.
+            gate:
+              on_pass:
+                effects:
+                  - { type: reputation, faction: synthsec, delta: 10 }
+          - id: standing_order_seal
+            text: >-
+              SEAL. Somewhere in the Grid, a runner reads your name on a duty
+              roster and changes their route. You would have done the same.
+              That is why they hired you.
+            gate:
+              on_pass:
+                effects:
+                  - { type: flag, flag: ending_gallery_unlocked }
 
   # ---------------------------------------------------------------------
-  # OPEN SIGNAL -- publish it. Maps open_signal / house_rules.
+  # PUBLISH IT -- put the file in the open. Canon open_signal / house_rules.
   # ---------------------------------------------------------------------
-  open_signal:
-    label: "Open Signal"
-    requires:
-      all:
-        - { id: broadcast, flag: nf_pen_broadcast }
-        - id: street_standing
-          any:
-            - { reputation: { faction: ghost_net, min: 25 } }
-            - { reputation: { faction: blackmarket, min: 25 } }
-    completable:
-      id: not_owned
-      none:
-        - { flag: deepstate_account }
+  publish_it:
+    label: "Publish It"
+    tease: "The file, out in the open, and somebody deciding what it costs to read."
+    completable: { id: not_owned, none: [ { flag: deepstate_account } ] }
     lock_reasons:
-      broadcast: "You have nothing to publish and no wire to publish it on."
-      street_standing: "The street does not trust you enough to believe what you would show it."
       not_owned: "DeepState holds your account, and what you publish, they edit first."
-    score:
-      - { when: { reputation: { faction: ghost_net, min: 15 } }, weight: 0.4 }
-      - { when: { flag: nf_manifest_wire }, weight: 0.3 }
-      - { when: { flag: render_proven }, weight: 0.3 }
-    beats:
-      - id: open_signal_speak
-        text: >-
-          SPEAK. You do not say anything. At 04:00 on a Tuesday, every screen
-          in the Sprawl says it for you: every rating, every routing table,
-          unredacted, alphabetical. The alphabetical part is what makes it
-          undeniable.
-        gate:
-          on_pass:
-            effects:
-              - { type: value, name: heat, delta: 15, why: "everyone knows exactly who did this" }
-      - id: open_signal_act
-        text: >-
-          ACT. For a week the city is unbearable. You spend it in the Grid,
-          watching people read their own files, which nobody is prepared for
-          and everybody does twice.
-        gate:
-          on_pass:
-            effects:
-              - { type: reputation, faction: ghost_net, delta: 10 }
-      - id: open_signal_seal
-        text: >-
-          SEAL. Then the strangest thing: a forecast everyone can read is a
-          forecast everyone can spite. By spring the ratings are worthless,
-          and the city is loud and stupid and genuinely unwritten.
-        gate:
-          on_pass:
-            effects:
-              - { type: flag, flag: ending_gallery_unlocked }
+    variants:
+
+      open_signal:
+        label: "Open Signal"
+        tease: "The file, everywhere at once, with your name on the header."
+        requires:
+          all:
+            - { id: commissioned, thread: { template: commission_ghost_net } }
+            - { id: rated, reputation: { faction: ghost_net, min: 40 } }
+            - { id: proven, flag: render_proven }
+        lock_reasons:
+          commissioned: "Ghost_Net has not offered you the wire. Lyra has not said the word, or you have not answered it."
+          rated: "The street does not trust you enough to believe what you would show it."
+          proven: "Nobody has proved the render is real, and an unproven file is only a rumour with a header."
+        score:
+          - { when: { reputation: { faction: ghost_net, min: 15 } }, weight: 0.4 }
+          - { when: { flag: nf_manifest_wire }, weight: 0.3 }
+          - { when: { flag: render_proven }, weight: 0.3 }
+        beats:
+          - id: open_signal_speak
+            text: >-
+              SPEAK. You do not say anything. At 04:00 on a Tuesday, every screen
+              in the Sprawl says it for you: every rating, every routing table,
+              unredacted, alphabetical. The alphabetical part is what makes it
+              undeniable.
+            gate:
+              on_pass:
+                effects:
+                  - { type: value, name: heat, delta: 15, why: "everyone knows exactly who did this" }
+          - id: open_signal_act
+            text: >-
+              ACT. For a week the city is unbearable. You spend it in the Grid,
+              watching people read their own files, which nobody is prepared for
+              and everybody does twice.
+            gate:
+              on_pass:
+                effects:
+                  - { type: reputation, faction: ghost_net, delta: 10 }
+          - id: open_signal_seal
+            text: >-
+              SEAL. Then the strangest thing: a forecast everyone can read is a
+              forecast everyone can spite. By spring the ratings are worthless,
+              and the city is loud and stupid and genuinely unwritten.
+            gate:
+              on_pass:
+                effects:
+                  - { type: flag, flag: ending_gallery_unlocked }
+
+      house_rules:
+        label: "House Rules"
+        tease: "Priced by the query, and the house sets the price."
+        requires:
+          all:
+            - { id: commissioned, thread: { template: commission_blackmarket } }
+            - { id: rated, reputation: { faction: blackmarket, min: 40 } }
+        lock_reasons:
+          commissioned: "The house has not offered you a seat at its table. Rho prices your goods, not your future."
+          rated: "The BlackMarket counts you as a customer, and customers do not set prices."
+        score:
+          - { when: { reputation: { faction: blackmarket, min: 40 } }, weight: 0.6 }
+          - { value: heat, at: 0, weight: 0.4 }
+        beats:
+          - id: house_rules_speak
+            text: >-
+              SPEAK. Rho reads the price list you wrote, crosses out one figure,
+              writes a larger one, and pushes it back. Nobody in the Pit says
+              the word count. They say the house, and they say it softly.
+            gate:
+              on_pass:
+                effects:
+                  - { type: reputation, faction: blackmarket, delta: 10 }
+          - id: house_rules_act
+            text: >-
+              ACT. A forecast costs what a forecast is worth to the person
+              asking, and the house always knows what that is. Towers pay the
+              most. Runners pay in favours. Nobody reads for free.
+            gate:
+              on_pass:
+                effects:
+                  - { type: awareness, delta: 5 }
+          - id: house_rules_seal
+            text: >-
+              SEAL. The city learns to budget for its own future, line by line,
+              query by query. Your name is on none of the receipts. That is the
+              house's first rule, and you wrote it.
+            gate:
+              on_pass:
+                effects:
+                  - { type: flag, flag: ending_gallery_unlocked }
 
   # ---------------------------------------------------------------------
-  # THE LONG QUIET -- shelf it. Maps long_quiet.
+  # THE LONG QUIET -- shelf it. Canon long_quiet: DeepState's commission.
   # ---------------------------------------------------------------------
   long_quiet:
     label: "The Long Quiet"
+    tease: "A shelf below the city, and a record nobody reads twice."
     requires:
       all:
-        - { id: shelved, flag: nf_pen_shelf }
+        - { id: commissioned, thread: { template: commission_deepstate } }
+        - { id: rated, reputation: { faction: deepstate, min: 30 } }
         - { id: bunker, flag: bunker_entered }
-        - { id: not_hostile, reputation: { faction: deepstate, min: -30 } }
-    completable:
-      id: record_intact
-      none:
-        - { flag: marker_broken }
+    completable: { id: record_intact, none: [ { flag: marker_broken } ] }
     lock_reasons:
-      shelved: "You have not seen the shelving, so you cannot put anything on it."
+      commissioned: "The Archivist has not offered you a shelf, or you have not put your name beside the offer."
+      rated: "DeepState has you on file, but not yet among the people who keep the files."
       bunker: "The door that is not on any map has not found you worth finding."
-      not_hostile: "DeepState has resolved you as a hostile variable, and hostile variables do not get shelves."
       record_intact: "You broke a marker the record was watching. The record does not shelve what it cannot trust."
     score:
       - { when: { flag: bunker_entered }, weight: 0.5 }
@@ -198,23 +335,25 @@ classes:
               - { type: flag, flag: ending_gallery_unlocked }
 
   # ---------------------------------------------------------------------
-  # BLACKOUT -- cut it. Maps blackout. The hard road: no patron, heat held
-  # under Hunted, and eleven minutes of plasma cutter.
+  # BLACKOUT -- cut it. Canon blackout. The hard road: no patron, heat held
+  # under Hunted, the dark ground crossed and the render proven.
   # ---------------------------------------------------------------------
   blackout:
     label: "Blackout"
+    tease: "Every feed in the Sprawl loses you at the same second."
     requires:
       all:
-        - { id: cut, flag: nf_pen_cut }
         - { id: below_hunted, value: { name: heat, max: 69 } }
-    completable:
-      id: no_patron
-      none:
-        - { flag: deepstate_account }
+        - { id: crossed, flag: shadow_crossed }
+        - { id: proven, flag: render_proven }
+        - { id: no_patron, no_thread: { tag: Patron } }
+    completable: { id: not_owned, none: [ { flag: deepstate_account } ] }
     lock_reasons:
-      cut: "You have not decided to be the one who ends it, and deciding is most of the eleven minutes."
       below_hunted: "The city is hunting you, and a hunted hand shakes on the cutter."
-      no_patron: "DeepState invested in you. They do not permit their outcomes to burn their archive."
+      crossed: "You have not crossed the dark ground, and the cutter does not travel any other way."
+      proven: "Nobody has proved the render is real. You would be cutting a rumour."
+      no_patron: "Somebody holds your commission. A patron does not permit its outcome to burn the archive."
+      not_owned: "DeepState holds your account. They do not permit their outcomes to burn their archive."
     score:
       - { value: heat, at: 0, weight: 0.3 }
       - { when: { flag: shadow_crossed }, weight: 0.4 }
@@ -250,27 +389,23 @@ classes:
 
   # ---------------------------------------------------------------------
   # THE WALK AWAY -- refuse the room. The lift reached and not taken; the
-  # crew paid off, the keys dropped down the shaft. Maps neon_crown's
-  # independence, inverted for the expedition shape.
+  # crew paid off, the keys dropped down the shaft. Locked by `L1_the_doors`.
   # ---------------------------------------------------------------------
   walk_away:
     label: "The Walk Away"
+    tease: "The doors stay shut, and you are on the right side of them."
     requires:
       all:
-        - { id: refused, flag: nf_walk_away }
         - { id: at_the_door, flag: lift_reached }
         - { id: pattern_broken, flag: appointment_broken }
-    completable:
-      id: crew_squared
-      none:
-        - { flag: crew_burned }
-        # Engine-true rather than a flag: descending IS having stood in the
-        # hall, and `visited` is the record the engine already keeps.
-        - { visited: core_hall }
+        - { id: no_patron, no_thread: { tag: Patron } }
+    # Engine-true rather than a flag: descending IS having stood in the hall, and `visited` is the
+    # record the engine already keeps.
+    completable: { id: crew_squared, none: [ { flag: crew_burned }, { visited: core_hall } ] }
     lock_reasons:
-      refused: "You have not stood at the doors and declined them, which is the only place declining counts."
       at_the_door: "The lift is still a rumour to you. You cannot walk away from a room you never reached."
-      pattern_broken: "The count scored you once and you kept the appointment it wrote. Walking away needs the score to be wrong."
+      pattern_broken: "The count still expects you where it wrote you down. Walking away needs the score to be wrong."
+      no_patron: "Somebody holds your commission, and a patron does not let its runner walk away from the room it paid for."
       crew_squared: "You went down, or you burned the people who would have waited at the top. Either way the walk back is closed."
     score:
       - { when: { flag: appointment_broken }, weight: 0.5 }
@@ -307,12 +442,15 @@ classes:
               - { type: flag, flag: ending_gallery_unlocked }
 
   # ---------------------------------------------------------------------
-  # A NAME THEY STOPPED SAYING -- the failure state. Maps `burned`. No
+  # A NAME THEY STOPPED SAYING -- the failure state. Canon `burned`. No
   # `requires` at all: this is what is left when nothing else qualifies,
-  # and the finale must never softlock.
+  # and the finale must never softlock. Its four doors are states, never
+  # a coin: the pen with no road open, the closed counter, the third
+  # knockout and the backstop.
   # ---------------------------------------------------------------------
   a_name_they_stopped_saying:
     label: "A Name They Stopped Saying"
+    tease: "The counters close, one by one, and the name goes with them."
     score:
       - { when: { value: { name: heat, min: 70 } }, weight: 0.4 }
       - { when: { flag: marker_broken }, weight: 0.3 }

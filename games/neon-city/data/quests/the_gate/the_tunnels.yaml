@@ -23,8 +23,7 @@ start_text: >-
 stages:
   - id: recruit_her
     objective: "Say the number back to her, out loud, and shake on the rehearsal."
-    narrative_flags:
-      - nf_dita_recruited
+    # Carried by T1 (v0.28.0 spec §4.1): its seal, so no narrative flags.
     complete_when:
       all:
         - at_location: velvet_pit
@@ -38,12 +37,13 @@ stages:
         - { type: value, name: standing_dita, delta: 10, why: "the number, said out loud, before the job" }
 
   - id: rehearse_it_empty
-    objective: "Run the undercroft to the Grid Point once, empty-handed."
+    objective: "Run the undercroft once, empty-handed."
     narrative_flags:
       - nf_rehearsal_done
+    # The undercroft is a place since v0.28.0 (spec §3.4): the rehearsal is walked there.
     complete_when:
       all:
-        - at_location: synthsec_gridpoint
+        - at_location: the_undercroft
         - flag: nf_rehearsal_done
     complete_text: >-
       Three hours of service dark, Dita navigating by feel and pulse-count,

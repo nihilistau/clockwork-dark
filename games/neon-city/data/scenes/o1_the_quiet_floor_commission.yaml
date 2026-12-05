@@ -1,0 +1,32 @@
+# NEON CITY -- O1, OmniCorp's commission (spec §5.4): Celine makes the offer once Floor 87 is named.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: o1_the_quiet_floor_commission
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: omnicorp_plaza }
+    - { npc_here: celine_dorr }
+    - { flag: floor87_named }
+    - { reputation: { faction: omnicorp, min: 25 } }
+    - { no_thread: { template: commission_omnicorp } }
+cards:
+  - id: O1_the_quiet_floor_commission
+    required: true
+    tags: [menu, gm]
+    title: "The Quiet Floor Commission"
+    text: >-
+      INTENT: Dorr offers OmniCorp's commission -- whatever is below the lift, kept quiet and kept theirs.
+      CONSTRAINTS: she does not say what the company would do with it; the wire and the market will hear.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: take_it
+        label: "Take OmniCorp's commission"
+        text: "Take Dorr's commission."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: commission_omnicorp }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

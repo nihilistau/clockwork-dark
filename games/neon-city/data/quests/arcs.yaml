@@ -70,3 +70,5 @@ arcs:
       - flag: gate_option_papers
       - flag: gate_option_tunnels
       - flag: gate_option_dane
+      # Dane's arrangement, held and not yet settled, is a way through the wire on its own (`G1`).
+      - thread: { template: danes_arrangement }

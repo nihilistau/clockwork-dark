@@ -51,8 +51,8 @@ that keeps it. Both roads go through the same gate.
 
 ## 2. THE MAP
 
-Fourteen waypoints. Edges list rough travel hours and a danger band (`low / medium / high /
-severe`) for the graph author. Entry/cross costs are the *fiction* of energy and heat — final
+Fifteen waypoints (the Colosseum undercroft is the fifteenth). Edges list rough travel hours and a danger band (`low / medium / high /
+severe`) for the graph author; what the engine runs is `data/world/locations.yaml`. Entry/cross costs are the *fiction* of energy and heat — final
 numbers belong to the economy pass. Weather (Section 4) multiplies every outdoor leg.
 Canonical district ids from `districts.js` kept where they exist.
 
@@ -116,7 +116,8 @@ Viktor "Surplus" for what you do back. Knockouts wake here, short a clinic bill.
   out.
 - **Held by:** BlackMarket. The true authority is whoever is holding the bone saw.
 - **Edges:** Grid 1h low · Ghost Alley 0.5h low · Velvet Pit 1h medium · Junkyard 1h medium ·
-  the Undercroft (Colosseum tunnels, see 2.10 note) 3h high.
+  the Undercroft 1h high (a secret place: known once Dita is recruited or the window is mapped,
+  `known_when`).
 
 ### 2.7 `ghost_alley` — Ghost Alley (Downzone · Ghost_Net)
 A nowhere lane where netrunners meet in the flesh, just this once. Halloran kept a room here
@@ -148,35 +149,43 @@ you are.
 - **Cost:** low energy, steady heat: ID checkpoints, gait scanners, drones. At Wanted the
   approach is a gauntlet; at Hunted it is a mistake.
 - **Scavenge:** nothing. Uptown does not drop things.
-- **Held by:** OmniCorp; SynthSec under contract (Barracks gate refuses heat above 80).
-- **Edges:** Strip 2h medium · SynthSec Barracks corridor 1h medium → Grid Point 1h medium.
+- **Held by:** OmniCorp; SynthSec under contract. The road to the Grid Point is not gated.
+- **Edges:** Strip 2h medium · Grid Point 2h medium (the Barracks corridor and the approach, taken together).
 
 ### 2.10 `synthsec_gridpoint` — SynthSec Grid Point (Shadow · SynthSec) — **GATE**
 A militarized checkpoint between the city and the dark. They are watching. Cpl. Ivo Dane stands
 the gate, counting days to a transfer that will not come, wondering what it is he has been
 guarding. Trucks go out full and come back full; nobody unloads them here. The mast reads
 faces, not badges.
-- **Cost (canon gate):** the checkpoint refuses anyone at **heat above 70**. Below that:
-  papers, or ₵450 and Dane looking at the ground for four seconds, or the tunnels.
-- **The tunnels:** the Colosseum undercroft route out of Ripper Street — 3h, high danger, no
-  scan, and it delivers you *outside* the wire with the walk still to do. Dita drives it by
-  feel. This is the Hunted player's only door, and it costs like one.
+- **Cost (the wire, outbound only):** the road out to the Shadow Crossing is refused unless the
+  wire is open (`wire_open`, written by the cards: papers, or Dane's ₵400 and four seconds of
+  looking at the ground), refused at **heat 70 and above** (the mast puts the face on a list) and
+  refused in a **storm**. The way back in is never refused. The Hunted runner's only other door is
+  the undercroft.
+- **The tunnels:** the Colosseum undercroft out of Ripper Street, 3h, danger 12, no scan, and it
+  delivers you *outside* the wire with the walk still to do. Its road to the Crossing is refused
+  until Dita has marked the window (`undercroft_mapped`) and in a storm. The place itself is a
+  secret: found through Dita (`nf_dita_recruited` or `undercroft_mapped`).
 - **Scavenge:** none inside the wire. The approach ditches hold patrol logs and dropped kit.
 - **Held by:** SynthSec. Order at gunpoint, billed by the hour.
-- **Edges:** Barracks 1h medium · DeepState Bunker 2h high · Colosseum/undercroft 1h high ·
-  the Shadow crossing 4h severe.
+- **Edges:** Plaza 2h medium · DeepState Bunker 2h high (gated, below) · the Shadow Crossing 4h
+  severe (gated, above).
 
 ### 2.11 `deepstate_bunker` — DeepState Bunker (Shadow · DeepState) — **GATE**
 It is not on any map. You only find it when it wants finding. Shelving that goes back further
 than the towers do — drives, numbered, and the numbering does not start at one. The Archivist
 blots the page like it is 1908. The forecast on your shard is theirs: not a threat and not a
 promise, simply what the count says happens to people who do what you are currently doing.
-- **Cost (canon gate):** entry requires **heat ≤ 40** and DeepState standing not hostile
-  (≥ −30). The Bunker does not sell; it invests in outcomes, and occasionally an outcome is you.
+- **Cost:** the Bunker is a secret and a road. It becomes known when the gate's intel
+  (`gate_intel`) is held, heat is **40 or below** and DeepState standing is **−30 or above**
+  (`known_when`); a place once visited stays known. The road to it from the Grid Point is refused
+  to everyone above heat 40 and to a runner DeepState has resolved as hostile, first visit or
+  tenth. Standing inside, the way out is open. The Bunker does not sell; it invests in outcomes,
+  and occasionally an outcome is you.
 - **Scavenge:** nothing leaves the Bunker unpriced. Wren's counter carries dossiers, access
   codes, and the only honest map of the Shadow zone — at 1.25× and worth it.
 - **Held by:** DeepState. The shadow under the shadow; here before the city, will outlast it.
-- **Edges:** Grid Point 2h high.
+- **Edges:** Grid Point 2h high (the way out is never refused).
 
 ### 2.12 `shadow_crossing` — The Shadow Crossing (Shadow · nobody) — *new location*
 The dark between the wire and the lift head. No streetlights, no cameras, no count — which
@@ -187,14 +196,15 @@ weather out here is the same weather, with nothing between you and it.
 - **Scavenge:** pre-corporate salvage — cable, tooling, one-of-one artifacts that Rho will go
   quiet over. Every kilo costs energy on the worst ground in the Sprawl.
 - **Held by:** nobody, which out here is not good news.
-- **Edges:** Grid Point 4h severe · the Lift 1h high.
+- **Edges:** Grid Point 4h severe · the Undercroft 3h high (back in, never refused) · the Lift 1h high.
 
 ### 2.13 `the_lift` — The Lift (Shadow · unclaimed) — **GATE, ONE-WAY**
 Behind the Grid Point, past the crossing: a freight lift head in a poured-slab shed older than
 every logo in the city. The lift under the Grid Point goes down further than the city is old.
-- **Cost (canon gate):** the doors need **keys** (access codes — Wren sells them, Floor 87
-  yields them, Dane has seen them) and a **crew**: the winch interlocks want three pairs of
-  hands, minimum two beside yours. It goes down. It is not documented to come up.
+- **Cost (the descent's road):** the road down to the Core Hall is refused without **access
+  codes** (the item; Wren sells them, Floor 87 yields them, Dane has seen them) and a **crew**
+  (`crew_committed`, written by the card that commits it): the winch interlocks want three pairs
+  of hands, minimum two beside yours. It goes down. It is not documented to come up.
 - **Scavenge:** the shed holds the last cache on the map. Take what you can carry. You will not
   be back this way.
 - **Edges:** Shadow crossing 1h high · **descent: one-way to the Core Hall**.
@@ -333,7 +343,8 @@ imperative, timestamped, always slightly ahead of you.
   this." / "Corp comms intercepted. They know about the node. Sending now." / "I'm 0xGH0ST.
   I'm everywhere. But I won't be here much longer. Make it count."
 - **Thread:** none to spend — 0xGH0ST cannot be bought, met, or answered. Its messages are
-  free intel with a heat sting (canon `heat_impact` +0 to +8), and in the final week they start
+  free intel the world notices (canon `heat_impact` +0 to +8 stays canon; the engine does not
+  write it from the signal), and in the final week they start
   addressing the timestamp directly. Whether it wants you to reach the core or to run is never
   resolved. Do not resolve it.
 
@@ -358,8 +369,8 @@ Canon tiers and thresholds (`pressure.js`): the number is 0–100 and never fade
 
 Heat is earned by crime, contraband (each item carries a canon heat stat, 1–14), hot districts
 and 0xGH0ST's attention; it is *bought* down — ID Scrub ₵130/−8, Cooldown Spoof ₵300/−25,
-Burner Face ₵700/−45, Ghost Protocol ₵1500/−80 — or favoured down (Mira ₵500/−7, Dane
-₵450/−6). Travel encounters scale by tier, per the canon table: Street Toll (any), A Tail
+Burner Face ₵700/−45, Ghost Protocol ₵1500/−80 — or favoured down (Mira's name off a list, `M2`, ₵500/−7; Dane's arrangement,
+₵400 at the seal, and −6 only when `G1`'s four seconds is crossed on). Travel encounters scale by tier, per the canon table: Street Toll (any), A Tail
 (Noticed), Patrol Stop (Wanted), Bounty Team (Hunted), Kill Order (Burned). The central
 tension: everything that earns passage money also earns heat, and the gates are heat gates.
 
@@ -411,16 +422,23 @@ canon burn condition. Faction standings are the other thread family: six faction
 (`omnicorp, neotech, blackmarket, ghost_net, synthsec, deepstate`), moved by jobs, purchases
 and quest calls; rivalries per `factions.js` (help SynthSec, bleed Ghost_Net, and so on).
 
-### 4.7 The three gates (canon numbers)
-1. **SynthSec Grid Point:** passes nobody above **heat 70**. Papers (forged ID risks the mast),
-   Dane's ₵450 wave-through, or the undercroft tunnels.
-2. **DeepState Bunker:** finds you only at **heat ≤ 40** and DeepState standing above −30. Not
-   on the critical path — but the Archivist holds the Shadow map, the lift's history, and one
-   of the endings.
-3. **The Lift:** **keys + crew.** Access codes (Wren sells at 1.25×; Floor 87's intake office
-   holds a set; Frankie can be paid to conjure one) and two crew minimum on the winch — which
-   is what the standing threads were for. Nobody descends alone. The doors do not care how good
-   your reasons are.
+### 4.7 The three gates (what runs)
+A gate is a road's `requires:`; a secret is a place's `known_when:` (locations.yaml's header).
+1. **The wire (Grid Point to the Shadow Crossing, outbound):** `wire_open` (papers, or Dane's ₵400),
+   heat **69 or less**, no storm. Or the undercroft: Dita's marked window and no storm.
+2. **DeepState Bunker:** found at **heat ≤ 40** with the gate's intel and DeepState standing ≥ −30;
+   its road refused above heat 40 or to a hostile standing. Not on the critical path — but the
+   Archivist holds the Shadow map, the lift's history, and one of the endings.
+3. **The Lift's descent:** access codes and `crew_committed`. Wren sells the codes at 1.25×;
+   Floor 87's intake office holds a set; Frankie can be paid to conjure one. Nobody descends
+   alone. The doors do not care how good your reasons are.
+
+The doors are cards, not roads: the pen is held in the Core Hall (C9), the doors are refused at
+the lift (L1) and a counter closes at the Grid (Z0, Mira's).
+
+**Time.** `tick_hours: 0.0`: the background tick never moves the file's clock. World time moves
+only by what a turn spends (`clock.advance_time`), so the twenty-one days are counted in action
+hours and a slow model costs the player nothing.
 
 ---
 

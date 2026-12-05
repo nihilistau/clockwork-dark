@@ -1,0 +1,54 @@
+# NEON CITY -- K2, the arrangement (spec §4.4): four answers, no `not_yet` (Plan decision 9). `half_tonight` is
+# offered only to a runner with the ₵200 its seal charges.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: k2_the_arrangement
+draw: 1
+repeatable: true
+when:
+  all:
+    - { quest_state: { quest: collections_calls, status: active } }
+    - { quest_state: { quest: collections_calls, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: collections_calls, stage_at_least: 2 } } ]
+cards:
+  - id: K2_the_arrangement
+    required: true
+    tags: [menu, gm]
+    title: "The Arrangement"
+    text: >-
+      INTENT: Collections wants to know how the number becomes zero. CONSTRAINTS: a marker, half tonight,
+      work it off, or refuse; every answer has a date on it. MENU -- resolve exactly the beat the player
+      chose.
+    beats:
+      - id: take_the_marker
+        label: "Take the marker"
+        text: "Take the marker on their terms."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_marker_taken }
+              - { type: thread, op: seal, template: collections_marker }
+      - id: half_tonight
+        label: "Pay half tonight"
+        text: "Put half on the table tonight."
+        when: { value: { name: credits, min: 200 } }
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_marker_taken }
+              - { type: thread, op: seal, template: collections_marker, variant: pay_half_now }
+      - id: work_it_off
+        label: "Work it off"
+        text: "Offer to run their errands until it is square."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_marker_taken }
+              - { type: thread, op: seal, template: collections_marker, variant: work_it_off }
+      - id: refuse
+        label: "Refuse"
+        text: "Tell them no."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_marker_refused }
+              - { type: value, name: heat, delta: 6, why: "Collections filed a refusal" }

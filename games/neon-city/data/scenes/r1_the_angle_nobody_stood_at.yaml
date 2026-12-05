@@ -1,0 +1,29 @@
+# NEON CITY -- R1, the render proven (spec §4.4): Ghost Alley, Lyra there, three captures held.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: r1_the_angle_nobody_stood_at
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { npc_here: lyra_vance }
+    - { quest_state: { quest: a_render_not_a_recording, status: active } }
+    - { quest_state: { quest: a_render_not_a_recording, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: a_render_not_a_recording, stage_at_least: 2 } } ]
+    - { has_item: { id: camera_capture, qty: 3 } }
+cards:
+  - id: R1_the_angle_nobody_stood_at
+    required: true
+    tags: [gm]
+    title: "The Angle Nobody Stood At"
+    text: >-
+      INTENT: Lyra overlays the three Strip captures on the runner's forty seconds and shows the angle
+      nobody was standing at. CONSTRAINTS: real lenses argue with each other; the file argues with nothing.
+    beats:
+      - id: watch_her_prove_it
+        label: "Watch her prove it"
+        text: "Lay the three captures on her desk and watch the overlay."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_render_shown }

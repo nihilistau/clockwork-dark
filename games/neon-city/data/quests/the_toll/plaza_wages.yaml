@@ -1,10 +1,9 @@
 # Version: v0.1.0 [2026-08-14]
 #
 # The permanent heat is the point: Uptown work pays in access, and access
-# is the count getting a better look at you. The stage grammar cannot
-# branch rewards on which payment the player chose, so the quest pays the
-# middle of the canon fork -- a smaller credit line AND the pass -- and the
-# narration carries the choice's texture.
+# is the count getting a better look at you. The canon fork is a card since
+# v0.28.0 (Z2, data/scenes/z2_paid_in_a_door.yaml): credits OR the pass,
+# chosen, each answer carrying its own payment.
 
 id: plaza_wages
 arc: the_toll
@@ -39,20 +38,16 @@ stages:
         - { type: value, name: heat, delta: 6, why: "every camera in the Plaza feeds Intake, and you walked past forty of them" }
 
   - id: paid_in_a_door
-    objective: "Take the payment: credits on the desk, and the laminate if you will have it."
-    narrative_flags:
-      - nf_pass_taken
+    objective: "Take the payment: credits on the desk, or the laminate if you will have it."
+    # Carried by Z2 (v0.28.0 spec §4.1, §4.5): the card pays what the stage gave (₵1500, or the pass and
+    # OmniCorp +4), so the stage keeps no narrative flags and no payment of its own.
     complete_when:
       all:
         - flag: nf_pass_taken
     complete_text: >-
-      The laminate is a visitor pass for a floor the lift directory does
-      not list. Dorr watches you pocket it with the first genuine
-      expression she has shown: professional pity.
-    on_complete:
-      effects:
-        - { type: item, item_id: floor87_pass, name: "Floor 87 Visitor Pass", qty: 1, tags: [quest, papers] }
-        - { type: stat, stat: gold, delta: 800 }
+      Credits or a laminate for a floor the lift directory does not
+      list: Dorr watches you take whichever you took with the first
+      genuine expression she has shown: professional pity.
 
 on_complete:
   effects:

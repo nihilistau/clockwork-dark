@@ -61,6 +61,8 @@ encounters:
   - id: a_tail
     tier: 1
     weight: 22
+    triggers:
+      when: { value: { name: heat, min: 20 } }
     intro: >-
       Reflections agree: somebody has been four shopfronts behind you for
       three turnings. Amateur, or paid to look like one -- the second kind
@@ -197,6 +199,7 @@ encounters:
     weight: 20
     triggers:
       edges: ["neon_strip>omnicorp_plaza", "omnicorp_plaza>neon_strip", "omnicorp_plaza>synthsec_gridpoint", "synthsec_gridpoint>omnicorp_plaza", "velvet_pit>ripper_street", "ripper_street>velvet_pit", "junkyard_sprawl>ripper_street", "ripper_street>junkyard_sprawl"]
+      when: { value: { name: heat, min: 45 } }
     intro: >-
       SynthSec, two of them, contract-polite. "Compliance check,
       individual," the shorter one says, and the words have no edges at
@@ -239,6 +242,112 @@ encounters:
         effects:
           - { type: value, name: heat, delta: 6, why: "flagged at a compliance stop" }
           - { type: stamina, delta: -8 }
+
+  - id: bounty_team
+    tier: 3
+    weight: 15
+    triggers:
+      # Streets and wire (spec §5.3): every road but the shadow band's two, the Grid Point <-> Shadow Crossing
+      # (danger 15, shadow.yaml). The undercroft's four legs and the lift approach are wire (danger 12).
+      # Not listed, because the row can never be drawn there (v0.28.0 T14 review m5): the Grid Point ->
+      # Bunker road, whose `cool` gate refuses heat over 40 (this row needs 70), and the lift's descent to
+      # the Core Hall, a danger-0 road that rolls no encounter.
+      edges: ["the_grid>neon_strip", "the_grid>ghost_alley", "the_grid>ripper_street", "the_grid>rusty_anchor", "neon_strip>the_grid", "neon_strip>omnicorp_plaza", "neon_strip>club_noir", "neon_strip>velvet_pit", "club_noir>neon_strip", "club_noir>velvet_pit", "velvet_pit>neon_strip", "velvet_pit>club_noir", "velvet_pit>ripper_street", "junkyard_sprawl>ripper_street", "junkyard_sprawl>rusty_anchor", "ripper_street>the_grid", "ripper_street>ghost_alley", "ripper_street>velvet_pit", "ripper_street>junkyard_sprawl", "ripper_street>the_undercroft", "the_undercroft>ripper_street", "the_undercroft>shadow_crossing", "shadow_crossing>the_undercroft", "shadow_crossing>the_lift", "the_lift>shadow_crossing", "ghost_alley>the_grid", "ghost_alley>ripper_street", "rusty_anchor>the_grid", "rusty_anchor>junkyard_sprawl", "omnicorp_plaza>neon_strip", "omnicorp_plaza>synthsec_gridpoint", "synthsec_gridpoint>omnicorp_plaza", "deepstate_bunker>synthsec_gridpoint"]
+      when: { value: { name: heat, min: 70 } }
+    intro: >-
+      They do not announce themselves. Two on the walk ahead, one on the
+      walk behind, and a bounty board somewhere has your face on it at a
+      resolution good enough to collect. The one in front is already
+      reading the number off you.
+    threat: { name: "A bounty team, closing from three sides", resolve: 4 }
+    approaches:
+      outbid_the_board:
+        skill: persuasion
+        difficulty: hard
+        text: "Name a better number than the one on you, and make them check it"
+      break_the_triangle:
+        skill: stealth
+        difficulty: hard
+        text: "Find the gap in the three and be through it before it closes"
+      hold_the_walk:
+        skill: nerve
+        difficulty: severe
+        text: "Stand in the middle of it and make collecting you look expensive"
+    outcomes:
+      crit_success:
+        text: >-
+          The number they were paid to deliver you for turns out to be
+          smaller than the number you can name, and the arithmetic does
+          the rest. They leave with a story instead.
+        effects:
+          - { type: value, name: heat, delta: -4, why: "a bounty team bought off at a profit" }
+      success:
+        text: "Through the gap and gone. They log a near miss, which on this street is the same as a quiet night."
+        effects: []
+      partial:
+        text: >-
+          Out of the triangle with a bruise in the shape of a boot and the
+          board still showing your face.
+        effects:
+          - { type: stamina, delta: -8 }
+          - { type: stat, stat: hp, delta: -1 }
+      failure:
+        text: >-
+          They are professionals. It is quick, and exact, and it ends
+          with the number crossed out on your account of the walk.
+        effects:
+          - { type: stat, stat: hp, delta: -4 }
+          - { type: stamina, delta: -10 }
+          - { type: value, name: heat, delta: 4, why: "a bounty team's report" }
+
+  - id: kill_order
+    tier: 3
+    weight: 10
+    triggers:
+      when: { value: { name: heat, min: 90 } }
+    intro: >-
+      No toll, no check, no courtesy. A car stops at the kerb a length
+      ahead and its doors open together. Whoever signed this did not
+      bother with a bounty: a bounty can be collected alive.
+    threat: { name: "A kill order, delivered in person", resolve: 5 }
+    approaches:
+      go_to_ground:
+        skill: stealth
+        difficulty: severe
+        text: "Be gone before the doors finish opening"
+      stand_and_fight:
+        skill: nerve
+        difficulty: severe
+        text: "There is no running from this. Make it cost them."
+      call_it_in:
+        skill: persuasion
+        difficulty: hard
+        text: "Somebody owns the order. Say the name that makes them check."
+    outcomes:
+      crit_success:
+        text: >-
+          The name lands. One of them takes a call, listens, and the
+          doors close again. Somebody upstairs has just been very
+          surprised by a price.
+        effects:
+          - { type: value, name: heat, delta: -6, why: "a kill order queried and held" }
+      success:
+        text: "You are gone before the doors finish. The order stays open, and so does the street behind you."
+        effects: []
+      partial:
+        text: >-
+          You live, which is the report they will have to explain. It
+          costs you blood and a good deal of breath.
+        effects:
+          - { type: stamina, delta: -12 }
+          - { type: stat, stat: hp, delta: -3 }
+      failure:
+        text: >-
+          Nothing about it is cinematic. It is a transaction with one
+          outcome, and you are lucky it was not the final one.
+        effects:
+          - { type: stat, stat: hp, delta: -8 }
+          - { type: stamina, delta: -14 }
 
   - id: collections_shadow
     tier: 2

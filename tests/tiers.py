@@ -60,6 +60,10 @@ HEAVY_UNITS: dict[str, int] = {
     "tests/test_social_save_size.py::test_a_day_180_save_stays_under_its_bound[bachelor]": 31,
     "tests/test_social_turn_cost.py::test_a_world_turn_at_day_60_costs_little_and_moves_nothing": 14,
     "tests/test_social_save_size.py::test_a_day_180_save_stays_under_its_bound[devoted]": 12,
+    # v0.28.0 T9: NEON CITY's doors harness, 27 runs played once for the module (363 s measured).
+    "tests/test_simulate_crossing.py::three_seeds": 7,
+    # v0.28.0 T17: 148.65 s measured at the release run (a call, in no fixture).
+    "tests/test_simulate_crossing.py::test_a_drifter_run_replays_from_its_seed": 3,
     "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[6.0]": 6,
     "tests/test_simulate_thief.py::measured_living": 6,
     # v0.27.0 T10: the doors harness's 72 runs, played once for the module (329 s measured).

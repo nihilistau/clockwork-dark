@@ -73,6 +73,7 @@ sites:
   engine.challenges.set_pieces._CACHE: {verdict: warmed, loader: engine.challenges.set_pieces.load_set_pieces, reset: engine.challenges.set_pieces.reset_set_piece_cache}
   engine.challenges.spec.EFFECT_CEILINGS: {verdict: constant}
   engine.challenges.spec._read_bounds(): {verdict: warmed, loader: engine.challenges.spec.load_bounds}
+  engine.challenges.spec._VALIDATING: {verdict: per_context, note: "set only by the validator, around one story's bounding, and reset"}
 
   # -- engine.config ------------------------------------------------------
   engine.config._SANDBOX_WARNED: {verdict: log_once}
@@ -86,6 +87,7 @@ sites:
 
   # -- engine.content -----------------------------------------------------
   engine.content.deck._read_deck(): {verdict: warmed, loader: engine.games.caches._warm_decks}
+  engine.content.deck._parsed_deck(): {verdict: warmed, loader: engine.games.caches._warm_decks}
   engine.games.sounds._load_file(): {verdict: warmed, loader: engine.games.sounds.warm}
   engine.content.director._WARNED_FORCED: {verdict: log_once}
 

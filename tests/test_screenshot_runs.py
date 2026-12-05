@@ -189,6 +189,13 @@ def test_every_scripted_move_is_in_its_turns_enum(tmp_path: Path, monkeypatch: p
     from engine.game import encounter
 
     assert encounter.active(end("clockwork-dark", "encounter")), "the encounter run reached no encounter"
+    # NEON CITY's (v0.28.0 T11b; a real walk since T9b): the Grid road walked until it deals a scene, the first
+    # turn's `F1` still in hand, and the Gridpoint where its closed roads draw dimmed.
+    neon_encounter = end("neon-city", "encounter")
+    assert encounter.active(neon_encounter), neon_encounter.encounter
+    assert neon_encounter.location_id in ("the_grid", "neon_strip"), neon_encounter.location_id
+    assert end("neon-city", "card").location_id == "the_grid"
+    assert end("neon-city", "closed").location_id == "synthsec_gridpoint"
     # HUE & CRY's stands in the Law's watch stop, reached by a caught job
     # (v0.21.0 T10): the stop the approach buttons are pressed in.
     stop = end("hue-and-cry", "encounter")

@@ -960,6 +960,13 @@ assistant:
   max_tokens: 200
   reflection_awareness_min: 40
 
+trade:
+  # Where `/api/trade` and the overlay route find a place's vendors. Off: the run's procgen cast at the
+  # place (every story's recorded answer). On: the scheduled vendors who trade there now
+  # (`engine.game.trade.vendors_at`), for a story whose vendors are scheduled NPCs rather than procgen
+  # rows (NEON CITY's, v0.28.0 T11a). A story opts in from its manifest's `settings:`.
+  scheduled_vendors: false
+
 game:
   default: "clockwork-dark"
   # Activate the default game at launch rather than running on the raw config.

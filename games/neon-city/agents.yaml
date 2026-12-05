@@ -39,6 +39,9 @@ agents:
       - ines_barbosa
       - wren_solis
       - the_archivist
+      - celine_dorr
+      - ifeoma_okonkwo
+      - odalys_bright
       - epilogue_card_m
       - epilogue_card_g
 
@@ -46,10 +49,9 @@ agents:
     reads:
       - gm_secrets
 
-    # The count noticing you is the world's call to make. Heat's declared
-    # owner in state.yaml; the grant here folds into the schema at load.
-    writes:
-      - heat
+    # No `writes:`. Heat is engine-written since v0.28.0 (spec §5.3): every
+    # gate and door that reads it is resolved by the engine, so the count
+    # noticing you is a receipt the world narrates, never a number it sets.
 
   # -------------------------------------------------------------------------
   # 0xGH0ST. A signal, not a person: heard, never met, never explained.
@@ -69,12 +71,10 @@ agents:
     voices:
       - ghost
 
-    # Its attention has a price, canon heat_impact +0 to +8 -- and only
-    # ever with the reason journalled beside the number. It may warn you
-    # AND cost you in the same breath; the journal is what keeps that
-    # honest.
-    writes_with_reason:
-      - heat
+    # No `writes_with_reason:`. Heat is engine-written since v0.28.0 (spec
+    # §5.3): canon's heat_impact (+0 to +8) is not carried over as a model
+    # write (docs/GOVERNANCE.md, NOT WIRED). It keeps its voice and its
+    # timing; it may warn you, and the cost is the street's to charge.
 
   # -------------------------------------------------------------------------
   # The Line. The Grid's earpiece: whoever is on shift at the counter end

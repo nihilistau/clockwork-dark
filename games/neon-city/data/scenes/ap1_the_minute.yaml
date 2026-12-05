@@ -1,0 +1,57 @@
+# NEON CITY -- AP1, the minute at the lift (spec §4.3): the appointment, answered where the runner stands when the
+# lift head is reached. Four answers and no `not_yet`: the minute does not wait. Not repeatable (the default; only
+# the shipped repeatable decks write the key, tests/test_forced_and_repeatable_decks.py), and it falls the moment any
+# answer is given (`appointment_resolved`) or the quest has completed; `AP2` is the same four beats for a runner the
+# file finds elsewhere.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: ap1_the_minute
+draw: 1
+when:
+  all:
+    - { at_location: the_lift }
+    - { flag: lift_reached }
+    - none: [ { flag: appointment_resolved }, { quest_completed: the_appointment } ]
+cards:
+  - id: AP1_the_minute
+    required: true
+    tags: [menu, gm]
+    title: "The Minute"
+    text: >-
+      INTENT: the header's minute arrives at the lift head, and the runner answers it with their presence, their
+      absence, a stand-in or nothing. CONSTRAINTS: the model scores whichever it is; no one tells the runner
+      which answer it expected. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: keep_it
+        label: "Keep the appointment"
+        text: "Be in the alley at the minute the file names."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_kept }
+              - { type: flag, flag: appointment_resolved }
+      - id: break_the_pattern
+        label: "Break the pattern"
+        text: "Be somewhere the file cannot see at the minute it names."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_broken }
+              - { type: flag, flag: appointment_resolved }
+      - id: send_the_proxy
+        label: "Send the proxy in your coat"
+        text: "Put the effigy in the alley and walk the other way."
+        when: { has_item: proxy_effigy }
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_proxy }
+              - { type: remove_item, item_id: proxy_effigy, qty: 1 }
+              - { type: flag, flag: appointment_resolved }
+      - id: give_it_nothing
+        label: "Give it nothing"
+        text: "Do not choose. Let the minute pass without an answer."
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: appointment_missed }
+              - { type: flag, flag: appointment_resolved }

@@ -1,0 +1,34 @@
+# NEON CITY -- X3, the proxy (spec §4.4): Lyra sells a modelled stand-in in the timestamp's final week, at standing 16.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: x3_the_proxy
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: ghost_alley }
+    - { npc_here: lyra_vance }
+    - { flag: timestamp_final_week }
+    - { value: { name: standing_lyra, min: 16 } }
+    - { value: { name: credits, min: 600 } }
+    - { not_has_item: proxy_effigy }
+cards:
+  - id: X3_the_proxy
+    required: true
+    tags: [menu, gm]
+    title: "The Proxy"
+    text: >-
+      INTENT: Lyra offers a proxy -- a modelled stand-in built from the runner's own traffic, good for one
+      appointment. CONSTRAINTS: she names the price once, ₵600, and does not pretend it is safe. MENU --
+      resolve exactly the beat the player chose.
+    beats:
+      - id: buy_the_proxy
+        label: "Buy the proxy for ₵600"
+        text: "Pay Lyra and take the proxy."
+        gate:
+          on_pass:
+            effects:
+              - { type: gold, delta: -600 }
+              - { type: item, item_id: proxy_effigy, name: "Proxy Effigy", qty: 1 }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the table for now. Nothing changes hands."

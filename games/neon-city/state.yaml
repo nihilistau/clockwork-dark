@@ -18,9 +18,9 @@
 # read as scores, and scores get optimised. The per-face standings are hidden:
 # how Mira actually rates you is something you find out at her counter.
 #
-# OWNERS. Empty means engine-only. The narrator may move heat (the count
-# noticing you is the world's call); everything else moves through quest and
-# encounter effects with the engine as writer. See agents.yaml.
+# OWNERS. Empty means engine-only, and every value here is engine-only since
+# v0.28.0: heat too moves only through quest, card, thread, item and
+# encounter effects with the engine as writer (spec §5.3). See agents.yaml.
 #
 # Version: v0.1.0 [2026-08-14]
 
@@ -151,7 +151,7 @@ meters:
     default: 0
     visibility: veiled
     label: Heat
-    owners: [gm]
+    owners: []
 
   # Per-face standings, 0-100 from stranger to sworn. The bible's thresholds
   # in one column: Mira 15 takes your name off a list, Dane 15 tells you the
@@ -213,6 +213,17 @@ meters:
     default: 0
     visibility: hidden
     label: Frankie
+
+  # Knockouts (v0.28.0 §5.7): counted by the respawn (data/rules/death.yaml), the third is terminal.
+  # Hidden -- a runner knows how many times they woke at Sable's; the interface does not count for them.
+  knockouts:
+    backing: bag
+    min: 0
+    max: 3
+    default: 0
+    visibility: hidden
+    label: Knockouts
+    owners: []
 
 clocks:
   # The shard's header, 0-21, wound one segment per world day by clocks.yaml.

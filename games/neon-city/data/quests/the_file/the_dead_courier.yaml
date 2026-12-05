@@ -53,10 +53,7 @@ stages:
 
   - id: who_gets_the_manifest
     objective: "Decide who gets it: a name in SynthSec, the alley's screens, or your pocket."
-    narrative_flags:
-      - nf_manifest_synthsec
-      - nf_manifest_wire
-      - nf_manifest_pocket
+    # Carried by C3 (v0.28.0 spec §4.1): its answers move standing, so no narrative flags.
     complete_when:
       any:
         - flag: nf_manifest_synthsec
@@ -73,8 +70,8 @@ stages:
 
 on_start:
   effects:
-    # The drop is found by working the route; the item lands when the
-    # narrator says the box is open. Nothing else grants it.
+    # The drop is found by working the route; the item lands when the box
+    # is open (C2's check, or the narrator). Nothing else grants it.
     - type: ledger_fact
       kind: secret
       text: "Halloran kept a dead drop somewhere on his route through Ghost Alley."

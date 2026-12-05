@@ -5,8 +5,9 @@
     "written anywhere in the content must appear here or be read somewhere,",
     "and a gate on a flag nothing writes is an error. ending_gallery_unlocked",
     "is the deliberately write-only case (the CLIENT reads it). The nf_*",
-    "flags are narrative flags: quests hand them to the narrator to set, so",
-    "the writer is the model and the YAML only ever reads them."
+    "flags are narrative flags: since v0.28.0 the cards (data/scenes/) write",
+    "them through their beats, and a stage the spec lists (spec 4.1) no",
+    "longer offers its flags to the narrator at all."
   ],
   "flags": {
     "booleans": {
@@ -63,7 +64,9 @@
         "nf_terms_heard",
         "nf_marker_taken",
         "nf_marker_refused",
-        "nf_drops_delivered"
+        "nf_drops_delivered",
+        "neotech_trial_one",
+        "neotech_trial_two"
       ],
       "the_gate": [
         "gate_intel",
@@ -84,7 +87,9 @@
         "nf_rehearsal_done",
         "nf_window_marked",
         "nf_manifest_cracked",
-        "nf_dane_told"
+        "nf_dane_told",
+        "dane_window_used",
+        "synthsec_statement"
       ],
       "the_count": [
         "shadow_crossed",
@@ -102,12 +107,13 @@
         "quest_pen_done",
         "nf_provisioned",
         "nf_crew_sworn",
-        "nf_descend",
         "nf_walk_away",
         "nf_pen_sign",
         "nf_pen_broadcast",
         "nf_pen_shelf",
-        "nf_pen_cut"
+        "nf_pen_cut",
+        "wire_open",
+        "lyra_crewed"
       ],
       "clocks_and_markers": [
         "timestamp_final_week",

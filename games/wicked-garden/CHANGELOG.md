@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-05
+
+### Changed
+
+- **`m` opens the mirror pool, and the map has no key here (v0.28.0 T11a fix round 1).** The mirror overlay declares `m`, and core's map used to take it from the mirror (last declared won, so the mirror's shortcut was dead). Core now builds a map or clue-board entry with no key when a story's overlay claims it (`ui/src/core/overlayKeys.js`): `m` opens the mirror, and the map is opened from the footer button. The Menu's keymap and the map's footer title no longer advertise `M`.
+
+- `data/rules/threads.yaml`: `hospitality_dawn`'s break is written as favour -17, the value the bounder has always applied to its -20 (favour 0-100, a sixth); found by V1 (v0.28.0 T3), which reports an authored effect the bounder clamps. No run moves: every save and every v0.27.0 measurement already carries -17.
+
 ## [0.27.0] — 2026-12-01
 
 ### Added

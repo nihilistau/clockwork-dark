@@ -1,0 +1,33 @@
+# NEON CITY -- O3, SynthSec's commission (spec §5.4): Bright makes the offer once Floor 87 is named and the
+# company rates the runner at 25.
+# One card; the deck's `when:` is its whole condition (v0.28.0 spec §4.4, Revision 1 C3).
+id: o3_the_standing_order_commission
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: synthsec_gridpoint }
+    - { npc_here: odalys_bright }
+    - { flag: floor87_named }
+    - { reputation: { faction: synthsec, min: 25 } }
+    - { no_thread: { template: commission_synthsec } }
+cards:
+  - id: O3_the_standing_order_commission
+    required: true
+    tags: [menu, gm]
+    title: "The Standing Order Commission"
+    text: >-
+      INTENT: Bright offers SynthSec's standing order -- whatever is below the lift is the company's to
+      secure, and the runner's to carry. CONSTRAINTS: she puts it as an order, not an offer; the market and
+      the wire will both hear who took it. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: take_it
+        label: "Take SynthSec's commission"
+        text: "Take the standing order."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: commission_synthsec }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave it on the desk for now. Nothing changes hands."

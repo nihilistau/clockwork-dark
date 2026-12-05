@@ -45,11 +45,28 @@ def _manifest(slug: str) -> GameManifest:
 # ---------------------------------------------------------------------------
 
 
+#: Advisories a shipped story carries as recorded debt, each with a CLAUDE.md Deliberately deferred row:
+#: (slug, source, ref_id, code). THE LONG CON's one road encounter never fires (no `trigger:` block, no row
+#: `min_chance`; v0.28.0 T9b's warning), left for its overhaul (v0.29.0).
+KNOWN_ADVISORIES: set[tuple[str, str, str, str]] = {
+    ("the-long-con", "games/the-long-con/data/encounters", "trigger", validation.NO_ENCOUNTER_TRIGGER),
+}
+
+
+def _less_known_bound_debt(slug: str, issues: list) -> list:
+    """Every issue but V1's recorded debt (v0.28.0 T3, ``tests.test_validate_bounds.KNOWN_BOUND_DEBT``) and the
+    recorded advisories (``KNOWN_ADVISORIES``): each such row has a CLAUDE.md Deliberately deferred row, so the
+    debt stays visible there."""
+    from tests.test_validate_bounds import KNOWN_BOUND_DEBT
+
+    return [i for i in issues if (slug, i.source, i.ref_id, i.code) not in KNOWN_BOUND_DEBT | KNOWN_ADVISORIES]
+
+
 @pytest.mark.skipif(not SLUGS, reason="no games discovered under games/")
 @pytest.mark.parametrize("slug", SLUGS)
 def test_story_content_has_no_broken_references(slug: str) -> None:
     """The one assertion this file exists for, per story."""
-    issues = validation.validate_story(_manifest(slug))
+    issues = _less_known_bound_debt(slug, validation.validate_story(_manifest(slug)))
     errors = validation.errors_only(issues)
     assert not errors, "\n".join(str(e) for e in errors)
 
@@ -64,7 +81,7 @@ def test_story_content_is_strict_clean(slug: str) -> None:
     drowning; a SHIPPED story with a standing advisory is a shipped question
     nobody answered. This is `validate_content.py --game <slug> --strict`.
     """
-    issues = validation.validate_story(_manifest(slug))
+    issues = _less_known_bound_debt(slug, validation.validate_story(_manifest(slug)))
     assert not issues, "\n".join(str(i) for i in issues)
 
 
