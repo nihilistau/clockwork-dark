@@ -8,22 +8,28 @@
 # produces a pick the player can never receive -- the classic silent content
 # bug of this shape of story.
 #
-# WHAT MONEY IS FOR HERE. This story has no hunger and no rest -- it ships no
-# `survival.yaml`, so `survival.rest_kinds()` is empty and nothing eats. The
-# registry it inherited from the graph template was four FOOD items, which in
-# a story with no eating is an economy with nothing to buy.
+# WHAT MONEY IS FOR HERE. Nothing in this story is food: nothing eats
+# (data/rules/survival.yaml accrues no hunger), and rest is free -- the office
+# cot or a short rest anywhere. The registry it inherited from the graph
+# template was four FOOD items, which in a story with no eating is an economy
+# with nothing to buy.
 #
-# So coin buys the only two things this city sells: quiet, and the benefit of
-# the doubt. Every row below either moves `heat` or `standing` through a
-# `use:` block, or is worth real money to the one man who trades. That matters
-# because the case only ever pushes those meters one way -- read
-# data/quests/the_case/: every stage adds heat and spends standing. Without
-# something to spend money ON, the frame fills and the player watches.
+# So coin buys three things in this city: quiet, the benefit of the doubt, and
+# a light. Every goods row below either moves `heat` or `standing` through a
+# `use:` block, or is a light for the drying room's stairs (the hand lamp: spec
+# §3.4 gates that road on carrying one; the gate lands with the cold room,
+# v0.29.0 T6), or is worth real money to
+# the one man who trades. That matters because the case only ever pushes those
+# meters one way -- read data/quests/the_case/: every stage adds heat and
+# spends standing -- and because the money arrives on cards and in the book
+# (Delphine's retainer, Sarn's marker, data/rules/threads.yaml) and leaves
+# across Pell's counter and Sonia's bar. Spending it is the counterplay to the
+# frame filling.
 #
-# `value` is the copper baseline the trade spread prices from. An item with
+# `value` is the dollar baseline the trade spread prices from. An item with
 # value 0 CANNOT be sold, which is how evidence stays evidence.
 #
-# Version: v0.2.0
+# Version: v0.3.0 [2026-12-07]
 
 version: 1
 
@@ -92,6 +98,8 @@ items:
           delta: 7
           why: "you used a name that is not yours, in a building that files things"
 
+  # Where it comes from: `sarns_doorman`'s crit_success (data/encounters/road.yaml), pressed on you to forget his
+  # face.
   - id: filed_watch
     name: "Watch With The Name Filed Off"
     description: >-
@@ -114,3 +122,28 @@ items:
     weight: 0.02
     value: 0
     stack: true
+
+  # Pell's counter, $8 (data/economy.yaml). The drying room's road asks for one (spec §3.4, gated with the
+  # cold room in v0.29.0 T6). No `use:`: carrying it is the use.
+  - id: hand_lamp
+    name: "A Hand Lamp"
+    description: >-
+      A dented steel torch with a wire handle and a scratched round lens. The
+      battery is somebody else's, which is how most things on the harbour road
+      are.
+    tags: [goods]
+    weight: 0.6
+    value: 6
+    stack: false
+
+  # Given only by `D1_the_cold_room` (spec §4.4). `value: 0`, as the carbon's: evidence is not for sale.
+  - id: the_dry_coat
+    name: "A Dry Coat"
+    description: >-
+      A man's good wool overcoat, the collar turned, taken off a hook in a room
+      where everything else is wet. Not a drop of rain on it, on a night it
+      rained on everyone.
+    tags: [evidence]
+    weight: 1.5
+    value: 0
+    stack: false

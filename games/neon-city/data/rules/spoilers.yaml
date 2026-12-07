@@ -2,8 +2,9 @@
 #
 # Found by fixed filename inside `paths.rules`; read by
 # engine/lore/interceptors.py. Below `awareness.spoiler_gate_threshold` each
-# `term` is rewritten to `instead`, in both directions. Above the threshold,
-# nothing is touched.
+# `term` is rewritten to `instead` in prompt blocks wrapped in `mark_spoiler`,
+# never in what the model writes (the narration half is NOT WIRED,
+# docs/GOVERNANCE.md). Above the threshold, nothing is touched.
 #
 # The masked vocabulary is the story's spine: Cathedral, Intake, Floor 87,
 # and what the count actually is. Awareness is earned on the Uptown and

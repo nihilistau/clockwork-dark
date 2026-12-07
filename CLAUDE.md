@@ -10,43 +10,37 @@ release to release.
 
 ## Status
 
-**v0.28.0** (NEON CITY's overhaul: gated roads and roads that bite, heat-tiered encounters and markups, the story's own effect bounds and the V1 validator check, 44 one-card decks carrying the critical path, a secret undercroft and bunker, nine endings locked at twelve doors, the paper and the kit pressing engine intents, a contact strip, closed roads and an ending plate, a doors harness and balance pass, and T9b's encounter triggers, found by T11b's screens; its 88-plate art pack, T15, and live play, T16, were deferred by the owner on 2026-12-05, and T16b, their review, was skipped with them) is the current release, after **v0.27.0** (The Wicked Garden's overhaul: each day ends in a night and a morning of your own, forced cards that keep their chapter, the bargains struck and renegotiated by cards and the contracts overlay, the labyrinth dealt, all 23 endings locked at doors, four court visits, counterfactual echoes, a doors harness and balance pass, the overlays' verbs, and the people strip, ending plate and night line; its 31-plate art pack and live play were deferred by the owner on 2026-12-01), **v0.26.0** (engine correctness and tools, the owner's triage of an outside review: negations and third-party checks scoped to the clause, intent options ranked before the cap, a test suite that runs in 39.5 minutes where v0.25.0's took 93.0, counterfactual echoes in epilogues, the turn journal, checkpoints, branch and what-if with Studio's Runs tab, a per-model compliance record and report, and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs), **v0.25.0** (The Clockwork Dark's overhaul: four people placed, two secret places, every road banded, the eight endings each locked at a door by a card dealt where its person is, fourteen decks and 34 cards carrying the critical path, Sera's levy and Sergeant Venn's bargain, overlays that press engine intents, a 47-plate art pack made on Forge Neo, the doors harness and its balance pass, and live play on LM Studio, T16), **v0.24.1** (a repair: the GOVERNANCE file check left the gitignored `config/local.yaml` out, found by CI on Linux) and **v0.24.0** (sound effects for the engine and every story, READ RECEIPTS' morning after and four more life-event decks, and v0.23.0's deferred tail); v0.29.0, THE LONG CON's overhaul, is next (CHANGELOG.md has every release since 0.4.0;
+**v0.29.0** (THE LONG CON's overhaul: the run opens at 15:00 with the client in the chair (`entry.start_hour`), no hunger and a cot, roads that bite, the book's four threads and its overlay, 22 one-card decks carrying the case, the frame filled from play and the interview in the parked car, six endings locked at eight doors, the stage and people strip, a doors harness and balance pass, and a whole-branch review; its 27-plate art pack, T15, and live play, T16, were deferred by the owner on 2026-12-08, and T16b, their review, was skipped with them) is the current release, after **v0.28.0** (NEON CITY's overhaul: gated roads and roads that bite, heat-tiered encounters and markups, the story's own effect bounds and the V1 validator check, 44 one-card decks carrying the critical path, a secret undercroft and bunker, nine endings locked at twelve doors, the paper and the kit pressing engine intents, a contact strip, closed roads and an ending plate, a doors harness and balance pass, and T9b's encounter triggers, found by T11b's screens; its 88-plate art pack, T15, and live play, T16, were deferred by the owner on 2026-12-05, and T16b, their review, was skipped with them), **v0.27.0** (The Wicked Garden's overhaul: each day ends in a night and a morning of your own, forced cards that keep their chapter, the bargains struck and renegotiated by cards and the contracts overlay, the labyrinth dealt, all 23 endings locked at doors, four court visits, counterfactual echoes, a doors harness and balance pass, the overlays' verbs, and the people strip, ending plate and night line; its 31-plate art pack and live play were deferred by the owner on 2026-12-01), **v0.26.0** (engine correctness and tools, the owner's triage of an outside review: negations and third-party checks scoped to the clause, intent options ranked before the cap, a test suite that runs in 39.5 minutes where v0.25.0's took 93.0, counterfactual echoes in epilogues, the turn journal, checkpoints, branch and what-if with Studio's Runs tab, a per-model compliance record and report, and the barter screen, the no-session map and a respawn's open hand made to agree with the verbs), **v0.25.0** (The Clockwork Dark's overhaul: four people placed, two secret places, every road banded, the eight endings each locked at a door by a card dealt where its person is, fourteen decks and 34 cards carrying the critical path, Sera's levy and Sergeant Venn's bargain, overlays that press engine intents, a 47-plate art pack made on Forge Neo, the doors harness and its balance pass, and live play on LM Studio, T16), **v0.24.1** (a repair: the GOVERNANCE file check left the gitignored `config/local.yaml` out, found by CI on Linux) and **v0.24.0** (sound effects for the engine and every story, READ RECEIPTS' morning after and four more life-event decks, and v0.23.0's deferred tail); v1.0.0 (every story finished, each with its art and live play) is next (CHANGELOG.md has every release since 0.4.0;
 each story's own changes are in `games/<slug>/CHANGELOG.md`).
 
-**Windows, v0.28.0 (`scripts/run_tests.py full --limit-minutes 240`, measured 2026-12-05 at
-the release): 10064 passed, 32 skipped, 0 failed in 52.3 min** (v0.27.0: 9682 passed, 39 skipped in 43.0 min;
-parallel phase 9547 passed, 17 skipped in 37.9 min; serial phase 517 passed, 15 skipped in 14.4 min).
-No test failed in either phase, so the run has no `FLAKY (passed on solo re-run)` line and neither phase log has a
-storage-check failure. The run's launcher discarded its combined stdout, so these figures are the two phase logs'
-own summary lines. The heaviest units: `tests/test_social_save_size.py`'s day-180 attentive and bachelor saves
-2225 s and 2214 s (devoted 734 s), `tests/test_social_turn_cost.py`'s day-60 pin 859 s,
-`tests/test_simulate_crossing.py`'s `three_seeds` fixture 426 s (NEON CITY's doors harness, 27 runs; its first test
-carries the setup), `tests/test_simulate_thief.py::measured_living` 372 s, `tests/test_social_commit_scope.py`'s
-rollback pin 292 s, `tests/test_simulate_social.py`'s latency rows 205-264 s and dead-server row 256 s,
-`measured_collisions` 182 s, `tests/test_simulate_crossing.py::test_a_drifter_run_replays_from_its_seed` 149 s. The
-last was the one unit over 120 s that `tests/tiers.py::HEAVY_UNITS` did not weigh, so it is weighed now (3
-minutes); the `three_seeds` setup was already weighed (7). The slow social files passed on this branch. The run's
-log does not itemise its 32 skips (v0.27.0 had 39); the known set: `tests/test_llm_live.py` (unless
-`CLOCKWORK_LIVE_LLM` names the configured model server); the ten tests of `tests/test_docker_smoke.py` (opt-in,
-`CLOCKWORK_DOCKER_SMOKE=1` and a built image); the stamina soft-lock test's stories with no rest verb; THE LONG
-CON's word-limit check; `tests/test_constraints.py`'s installed-version check for `faster-whisper` and `gunicorn`
-(neither installed on Windows); the POSIX-only tests; one bus test skipped by design; and
-`tests/test_media_xai.py::test_the_suite_never_resolves_the_repositorys_key_file` (it needs the owner's
-gitignored `xai_api_key.txt`). Plus **980 client tests** in 65 files under `ui/tests/` (`npm test --prefix ui`;
-`npm ci --prefix ui` once first). **The layout check passed** for NEON CITY after one fix
-(`scripts/screenshot_runs.py --serve neon-city --exit-with-parent` over a scratch root of four runs built with
-no model, then `ui/tools/layout-check.mjs --story neon-city`): the start, sounds, card, closed, encounter and play
-runs, 23 ok lines at 1366x768, 900x600, 390x844 and 844x390. Its first pass failed the encounter run at 390x844
-(three whole log lines and a cut fourth: T9b made that run a real walk, so its log outgrew what T11b measured);
-the contact strip's narrow rule now sets `--log-min` to 10.5rem (CSS only, no sanction; `dist` rebuilt and committed).
-The committed `dist` check passed with the suite; `scripts/doctor.py` was not re-run. `fast` was not re-measured
-at the release (T14's, 2026-12-05: parallel 9380 passed, 16 skipped in 7.9 min; serial 344 passed, 3 skipped in
-4.6 min; 12.5 min whole). **Not run for this release: live play** (NEON CITY has never been narrated by a
-model; T16, deferred by the owner on 2026-12-05), **the art pack** (T15's 88 plates on Forge Neo, deferred the same
-day; T16b, their review, skipped) and the simulators beyond T9's doors harness (`scripts/simulate_crossing.py`,
-seeds 0-39, rows missed and recorded under Deliberately deferred). Sanctions S30, S31 (the release's version),
-S32 and S33 were issued; S34 never was. Re-measure and restate these at every release rather than trusting this
-line.
+**Windows, v0.29.0 (`scripts/run_tests.py full --limit-minutes 240`, measured 2026-12-08 at
+the release): 10306 passed, 32 skipped, 0 failed in 48.6 min** (v0.28.0: 10064 passed, 32 skipped in 52.3 min;
+parallel phase 9786 passed, 17 skipped in 34.7 min; serial phase 520 passed, 15 skipped in 13.9 min).
+No test failed in either phase, so the run has no `FLAKY (passed on solo re-run)` line, and it printed no
+`add to HEAVY_UNITS` advisory (`tests/tiers.py::HEAVY_UNITS` unchanged). The heaviest units: `tests/test_social_save_size.py`'s
+day-180 attentive and bachelor saves 2030 s and 2021 s (devoted 663 s), `tests/test_social_turn_cost.py`'s day-60 pin
+772 s, `tests/test_simulate_crossing.py`'s `three_seeds` fixture 394 s, `tests/test_simulate_thief.py::measured_living`
+324 s, `tests/test_social_commit_scope.py`'s rollback pin 240 s, `tests/test_simulate_social.py`'s latency rows 167-244 s and
+dead-server row 220 s, `measured_collisions` 157 s, `tests/test_simulate_crossing.py::test_a_drifter_run_replays_from_its_seed`
+136 s. The three slow social files passed on this branch (their first run here). The 32 skips are the known set
+(v0.28.0's list, unchanged): `tests/test_llm_live.py` (unless `CLOCKWORK_LIVE_LLM` names the configured model
+server); the ten tests of `tests/test_docker_smoke.py` (opt-in); the stamina soft-lock test's stories with no rest verb; a story's choice-word-limit check where the story states none;
+`tests/test_constraints.py`'s installed-version check for `faster-whisper` and `gunicorn`; the POSIX-only tests; one bus test
+skipped by design; and `tests/test_media_xai.py::test_the_suite_never_resolves_the_repositorys_key_file` (it needs the owner's
+gitignored `xai_api_key.txt`). Plus **1009 client tests** in 68 files under `ui/tests/` (`npm test --prefix ui`; `npm ci
+--prefix ui` once first). **The layout check passed** for THE LONG CON, with no fix needed
+(`scripts/screenshot_runs.py --root <scratch> --only the-long-con`, then `--serve the-long-con --exit-with-parent` and
+`ui/tools/layout-check.mjs --story the-long-con`): the start, sounds, card, closed, encounter and play runs, 23 ok lines at
+1366x768, 900x600, 390x844 and 844x390, one advisory (the encounter run at 1366x768: `logStarved`, the log shorter than the
+shelf; an advisory, not a failure). `dist` was not rebuilt at the release and its committed check passed with the suite;
+`scripts/doctor.py` was not re-run. The second `fast` run (T14, 2026-12-08): parallel 9601 passed, 17 skipped; serial 344 passed,
+3 skipped; 12.3 min whole, green. **Not run for this release: live play** (THE LONG CON has never been narrated by a
+model; T16, deferred by the owner on 2026-12-08), **the art pack** (T15's 27 plates on Forge Neo, deferred the same day;
+T16b skipped) and the simulators beyond T9's doors harness (`scripts/simulate_case.py`, seeds 0-39, rows missed and recorded
+under Deliberately deferred). **The hunger measurement (T0):** The Wicked Garden and Dev Story measure "hungry" on day 2 and
+"starving" on day 3 by the raw clock (`engine/game/survival.py`); the owner was told, and the fix is a separate v0.29.x patch
+with its own sanction. Sanctions S34 (T3, THE LONG CON's catalogue row) and S35 (this release's version, 0.1.0 to 0.2.0) were
+issued; no S36 was. Re-measure and restate these at every release rather than trusting this line.
 A bare `pytest` is the fast tier since v0.21.1 (`slow` and `process` left
 out); the numbers above are `--full`.
 
@@ -204,7 +198,7 @@ only once the last of them lands:
 | v0.26.0 | Engine correctness and tools (the owner's triage of an outside review, 2026-10-27): negation and third-party checks scoped to the clause, intent options ranked before the cap, the suite's runtime (39.5 min `full`, from 93.0), counterfactual echoes, the turn journal, checkpoints, branch and what-if, a replay inspector in Studio, a per-model compliance record and report, and the barter, no-session map and respawn fixes | **shipped** |
 | v0.27.0 | The Wicked Garden overhaul (docs/superpowers/specs/2026-11-30-v0.27.0-wicked-garden-overhaul-design.md): the calendar's nights and mornings, forced cards that keep their chapter, the bargains wired (cards and overlay), the labyrinth dealt, all 23 endings at doors, four court visits, counterfactual echoes, a doors harness and balance pass, the overlays' verbs, the people strip, ending plate and night line, and the whole-branch review's fixes | **shipped** (2026-12-01; `run_tests.py full` 9682 passed, 39 skipped, 0 failed in 43.0 min; its 31-plate art pack, T15, and live play, T16, were **deferred by the owner on 2026-12-01**) |
 | v0.28.0 | NEON CITY overhaul (docs/superpowers/specs/2026-12-04-v0.28.0-neon-city-overhaul-design.md): gated roads, heat-tiered encounters and markups, the story's own bounds and the V1 validator check, one-card decks carrying the critical path, nine endings at twelve doors, the paper and the kit on intents, a contact strip, closed roads and an ending plate, and T9b's encounter triggers | **shipped** (2026-12-05; `run_tests.py full` 10064 passed, 32 skipped, 0 failed in 52.3 min; sanctions S30-S33; its 88-plate art pack, T15, and live play, T16, were **deferred by the owner on 2026-12-05**, T16b skipped with them) |
-| v0.29.0 | THE LONG CON overhaul | next |
+| v0.29.0 | THE LONG CON overhaul (docs/superpowers/specs/2026-12-07-v0.29.0-the-long-con-overhaul-design.md): the opening at 15:00 (`entry.start_hour`, E1), no hunger and a cot, roads that bite, the book's four threads, 22 one-card decks carrying the case, the frame filled from play and the interview in the parked car, six endings at eight doors, the book overlay, the stage and people strip, a balance pass | **shipped** (2026-12-08; `run_tests.py full` 10306 passed, 32 skipped, 0 failed in 48.6 min; sanctions S34 and S35; its 27-plate art pack, T15, and live play, T16, were **deferred by the owner on 2026-12-08**, T16b skipped with them) |
 | v1.0.0 | Every story finished, each with its art and live play -- `hue-and-cry`'s being a thief mistaken for "the Magpie" in the candle-port of Tallowmere, eight endings, a ~55-plate Grok art pack -- tagged only once this lands. `dev-story` is the engine's test bench, not a story, and is not overhauled | queued |
 
 Re-cut once more by the owner on 2026-09-26: the platform releases (v0.19.0
@@ -276,6 +270,15 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
 
 - neon-city ships **zero** art plates against 76 subjects (v0.28.0 added the undercroft's), its entry location
   included. The v0.28.0 art pack (T15, 88 plates on Forge Neo) was **deferred by the owner on 2026-12-05**; `data/art/MISSING-PLATES.md` lists the 76 subjects missing.
+- the-long-con ships **zero** art plates against 27 subjects (eight places, six people, six ending plates, seven items,
+  `data/art/subjects.yaml`; `data/art/manifest.yaml` maps nothing). The v0.29.0 art pack (T15, 27 plates on Forge Neo) was **deferred by the owner on 2026-12-08**, and T16b, its review, was skipped with it; `data/art/MISSING-PLATES.md`
+  says 27 and lists 21: `scripts/art_missing.py` has no section for the six `gallery` ending plates (a GOVERNANCE row; T3's review).
+- THE LONG CON's car encounter has no screenshot run (v0.29.0 T11): the car fires at heat 30 or the manifest read, which a no-model walk of
+  `scripts/screenshot_runs.py` cannot reach, so the `encounter` run is the night doorman's scene (`tests/test_screenshot_runs.py` pins it).
+- **The engine's hunger default** (v0.29.0 spec §6.3; `engine/game/survival.py:180`, `per_hour` 2.0): a story with no `survival.yaml` still accrues
+  hunger. THE LONG CON opts out by data; The Wicked Garden and Dev Story do not, and measured at v0.29.0 T0 (raw clock, normal play) both are hungry on
+  day 2 and starving on day 3. Changing the default moves their recordings, so it went to the owner as a separate v0.29.x patch with its own sanction, not
+  made in v0.29.0.
 - **The Wicked Garden's balance pass (v0.27.0 T10 and its fix round 1; `scripts/simulate_garden.py`,
   seeds 0-39, cap 400, 24 policies, each preferring its ending's clause writers and answering everything
   else uniformly; the root CHANGELOG has every table and lever) left four rows missed, measured and
@@ -341,6 +344,39 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   by the beat that does not write it (measured the Garden's way, `walk_away` falls to 77.5% with 22.5% other,
   out of band, and Blackout to 85%); the drifter's pool adds the stand-somewhere quest objectives (without
   them it never crosses); its free action is uniform over verbs.
+- **THE LONG CON's balance pass (v0.29.0 T9 and its fix round 1; `scripts/simulate_case.py`, seeds 0-39, cap
+  400, nine policies; the root CHANGELOG has every table and lever) left these rows missed, measured and
+  deferred by data, never widened.** No lever is kept. `D1`'s heat +16 to +14 (lever 1) brought
+  `the_second_envelope`'s other-ending share 17.5% to 15% but took `clean_hands`' carbon losses 40% to 42.5%,
+  out of the judged carbon row, so fix round 1 reverted it with every price and walk it moved. Screened and
+  reverted: `clean_hands`' `quiet` 45 to 50 (25% to 20%, nothing into band), the frame's heat rule 55 to 60
+  (nothing into band), the car's failure writing no frame +1 (lever 3b, seeds 0-19: the fail-forward's own and
+  other shares into band, but its days 15, turns 172.5 and inquest 11 runs, two other policies' inquest runs and
+  both interview rows out), Pell's price $15 to $18 (turns unmoved), `per_danger_dc` 0.03 to 0.02 and to 0.025
+  (each pushed the fail-forward's days and turns and another row out). Every other row is in band, the drifter
+  keeping a counterfactual line in every run (T10's block stays).
+  - `clean_hands` locks another ending in 25% of runs and `the_second_envelope` in 17.5% (band 15%), all
+    `the_frame_holds`: the frame fills before their doors (`clean_hands` declines the retainer, works the
+    weighbridge and walks the car's roads longest).
+  - The fail-forward's policy reaches its own in 67.5% (band 70%) and `the_frame_holds` in 32.5% (band 15%): it
+    must lose the carbon to the car, each car failure writes the frame +1, and a frame full again after `TI_04`
+    forces `AR1`. Its slowest walks reach the inquest (6 runs; its own ending by the backstop door, but the
+    inquest row asks that no ending policy's run reaches day 15).
+  - Turns to the lock: `fourth_page` 22 and `sarns_arithmetic` 19 (band 25-100); their days are 2, in band. The
+    paths are short, and a price lever does not lengthen them (both take the retainer's $50).
+  - `hothead` is interviewed in 77.5% of runs (band 80%: 31 of 40, one short); lever 6 (`TI_02`) decides what
+    follows the interview, not whether it is dealt.
+  - Card coverage 21 of 22: `R1` (standing 50 at the Ninth) is never dealt by a policy; the card-only walks
+    deal it (`tests/test_long_con_doors.py`).
+  Met at the band's edge, so a content change that moves either by one run is not a regression of a
+  comfortable band: the carbon row (judged on the endings that read the carbon, `CARBON_ENDINGS`:
+  `clean_hands` 40%, `fourth_page` 25%, `sarns_arithmetic` 22.5%; every policy reported, the fail-forward 92.5%,
+  `the_frame_holds` 57.5%, the wanderer 82.5%) and `sarns_arithmetic`'s other-ending share (15%).
+  The harness's choices (its header; the first two ruled by the controller): the fail-forward's policy keeps
+  heat under 70 and standing over 25 before walking the harbour roads after `TI_04`; the living routine walks
+  home before the road home would leave it at stamina 25 or under; a card answered `not_yet` is not pursued
+  for 6 hours; the fail-forward answers `D2` `not_yet` and `C2` `ask_her_to_remember`, three policies answer
+  `C2` `not_yet` (its standing price).
 - The Wicked Garden ships no `skills.yaml` (v0.27.0 T10 fix round 1), so `checks.difficulty_dc` plays
   its three `hard` checks (`day_09_finale.yaml` `F2`'s dual standing, `day_05_heart.yaml`,
   `thorn_labyrinth.yaml`) as `standard`, logging "Unknown difficulty band ... using=standard" on every
@@ -361,6 +397,26 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   beat reached knowledge 55-76 over seeds 1-20; never the binding clause in T10's 960 runs),
   and E3b's and E3c's `not_forsworn` (an oath to E1a cannot coexist with E3b's gate; after one
   sworn at autonomy 55 E3c's 25 is out of reach). Every one of the 23 endings is reached card-only.
+- THE LONG CON's one gate clause no card-only walk leaves alone unmet at its door (v0.29.0 T8 fix round 1;
+  `tests/long_con_walks.py` `UNWALKABLE`, held in `tests/test_finales.py`'s `UNFAILABLE`): The Fourth Page's
+  `not_framed`. A full frame stands at a door only when its last segment came with no hour after it (`frame_full`
+  is read when hours pass and forces the interview), and nothing writes the frame at the Ledger: `D2` deals only
+  at Mirado and Hillcrest, `H2` only on the harbour road before the cold room, the car rides only the harbour roads, and
+  Sarn's marker breaks on the first step past its due day, near midnight, when Farrow is gone. The other three `not_framed` clauses are walked.
+- **THE LONG CON's whole-branch review (v0.29.0 T14) left these recorded, not changed** (each a rule T9's harness
+  measures, or a test's design; the rest of the review was fixed, the root CHANGELOG's T14 entry):
+  - The car's crit (`data/encounters/road.yaml`, `crit_success`) hands the weighbridge carbon to a detective at heat
+    30 before the case has shown the manifest, and a detective can hold two carbons (`H1` or `H2`, then a crit). No
+    receipt disagrees (docs/GOVERNANCE.md's carbon row names the crit a source), but it is a shortcut past the
+    harbour stage's story. Gating the crit's carbon on `nf_saw_the_manifest` moves T9's carbon row, judged at its
+    band's edge (`clean_hands` 40%), so it waits for the story's next balance pass.
+  - A frame rule that fires at a full frame is spent (docs/GOVERNANCE.md's once-only row,
+    `tests/test_long_con_doors.py::test_a_frame_rule_that_fires_at_a_full_frame_is_spent`): skipping a `once` rule
+    while its clock is at its maximum is an engine change that would move other stories, and would move T9's
+    fail-forward and `the_frame_holds` rows.
+  - `tests/test_long_con_systems_fire.py`'s car row finds its failing seed by search (`Miss` on drift, by design:
+    a seed whose dice drift is skipped, never a patched roll), and each row has one canary point (one data switch
+    per system), so a second way a system could go dead is not canaried.
 - `mortal_threshold`, the Garden's entry location, has no plate on purpose (it
   hosts the ten-card prologue), so a new player sees no scene art until the
   prologue ends.
@@ -373,13 +429,13 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   browser.
 - A failed overlay read says "Waiting for the turn to finish." (v0.27.0 T14 review, finding 4):
   `ui/src/core/hooks/useOverlayIntents.js` maps a failed `GET /api/intents/overlay` to no actions, which
-  the Garden's `ContractsOverlay.jsx` and `GalleryOverlay.jsx` and NEON CITY's `PaperOverlay.jsx` and `KitOverlay.jsx` (v0.28.0 T11a) read as "not loaded", so a server restart
+  the Garden's `ContractsOverlay.jsx` and `GalleryOverlay.jsx` and NEON CITY's `PaperOverlay.jsx` and `KitOverlay.jsx` (v0.28.0 T11a) and THE LONG CON's `BookOverlay.jsx` (v0.29.0 T11) read as "not loaded", so a server restart
   while the contracts overlay is open leaves every move held with that line, and nothing re-fetches until
   the turn key changes. The fix is core's (the hook returning `loading | ok | failed`, the Garden saying
   the bargains could not be read on `failed`), so not this release.
 - What is left of the deck re-read on each `director.due()`/`rearm()` (v0.27.0 T14 review finding 6; the
   parse is memoised since v0.28.0 T8 fix round 1, `engine/content/deck.py::_parsed_deck`, and the YAML cache
-  holds 256 files, where NEON CITY's 57 decks had overflowed its 32 and every call re-read every file): each
+  held 256 files, where NEON CITY's 57 decks had overflowed its 32 and every call re-read every file, and holds 512 since v0.29.0 C1, `DECK_CACHE_SIZE`, for THE LONG CON's 22 decks): each
   `load_deck` still stats its file and builds its bounds key, and `deck_ids()` still globs the folder each
   call. Not measured on its own; a NEON CITY door walk fell from 24.9 s to 7.7 s with the memo. The lever left:
   pass one `{id: deck}` map through `due`.
@@ -859,13 +915,10 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   still sends `[day N, <location_id>]`, so a model may echo an id into the
   recap. Unchanged because it would move the LM Studio golden (controller
   ruling, v0.21.0; the fallback summary no longer prints ids).
-- THE LONG CON has no stage, so on desktop the roll card's one line covers
-  one log line for its 6 s (v0.21.0; Dev Story's engine skin has a stage, and
-  its card sits on the plate, re-measured in the final fix wave).
 - Every shipped overlay that acts presses intents (`GET /api/intents/overlay`,
   `overlay_action`): the flagship's four since v0.25.0 T11, The Wicked Garden's
   contracts and mirror since v0.27.0 T11, NEON CITY's paper and kit since
-  v0.28.0 T11a (a GOVERNANCE row, closed). The flagship's barter buys one thing
+  v0.28.0 T11a, THE LONG CON's book since v0.29.0 T11 (a GOVERNANCE row, closed). The flagship's barter buys one thing
   a press (no multi-item bargain, a GOVERNANCE row).
 - A fire-once `when:` declared event inside one multi-day step:
   `engine/world/schedules.py::declared_events_due` evaluates a fire-once `when:` event
@@ -1081,7 +1134,7 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   deferred by the owner on 2026-12-01: no model has narrated a Garden turn, so its night and morning
   lines, the card beats' prose, the bargains and the doors are test- and harness-verified only);
   NEON CITY never (v0.28.0 T16, deferred by the owner on 2026-12-05: no model has narrated a NEON CITY turn, so T12's prompts, the gates' refusals in prose and the
-  roads' scenes are test- and harness-verified only); READ RECEIPTS' scripted walk never
+  roads' scenes are test- and harness-verified only); THE LONG CON never (v0.29.0 T16, deferred by the owner on 2026-12-08, T16b skipped with it: no model has narrated a LONG CON turn, so T12's prompt, the cards' prose, the book's refusals and the interview in the car are test- and harness-verified only); READ RECEIPTS' scripted walk never
   done (v0.23.0's T31, v0.24.0's T12; the owner deferred it again on 2026-10-26).** v0.23.0 shipped
   without its last four tasks, moved to the end of v0.24.0: T29b ran there as T11 (above, at the
   owner's 10-seed scale, not the 40-seed confirmation), T32 as T13 (the docs pass) and T33 is T14;
@@ -1238,7 +1291,7 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   still open where the player stands, and an `arrest` effect on a card's beat carries the hand to the gaol by
   design. A docs/GOVERNANCE.md NOT WIRED row; the fix moves recorded turns.
 - Counterfactual echoes (v0.26.0 T6; the flagship, The Wicked Garden since v0.27.0 T8, where every
-  drifter run keeps at least one line, and NEON CITY since v0.28.0 T10, kept in every drifter run by v0.28.0 T9's measurement) often keep nothing at a flagship door: a fork deals no card,
+  drifter run keeps at least one line, NEON CITY since v0.28.0 T10, kept in every drifter run by v0.28.0 T9's measurement, and THE LONG CON since v0.29.0 T10, kept in every drifter run by v0.29.0 T9's measurement) often keep nothing at a flagship door: a fork deals no card,
   and locking an ending against a beat that locks nothing moves no signal over seven days (measured over the
   doors harness's seeds 0-39: `W1_the_list`, `J1_the_pin` and `Q1_tell_her_or_dont` scored 0 every time,
   `H1_the_question` in 50 of 80; 103 of 259 door candidates kept a line, every one of the 46 structural ones
@@ -1246,12 +1299,6 @@ Recorded rather than fixed, so nobody mistakes them for forgotten work:
   or none. The levers: a signal that reads the lock itself (the taken fork locked X, the other did not), or a
   fork that deals the cards due. The weights are the spec's first values, kept (root CHANGELOG). Phone
   stories, stories with legacy event slots and HUE & CRY cannot opt in (docs/GOVERNANCE.md rows).
-- THE LONG CON's one road encounter (`games/the-long-con/data/encounters/road.yaml`, `a_car_that_keeps_pace`)
-  never fires: its tables declare no `trigger:` block and the row no `min_chance`, so `encounter.leg_chance`
-  is 0.0 on the harbour road. Found by v0.28.0 T9b's validator warning ("no leg can open an encounter",
-  `engine/games/validation.py::check_encounters`), which reports it on every validation, so `scripts/doctor.py`'s
-  content row for THE LONG CON reads WARN ("0 errors / 1 advisories"), not OK; left for THE LONG
-  CON's overhaul (v0.29.0), as NEON CITY's was fixed in its own.
 - The NOT WIRED tables: [docs/GOVERNANCE.md](docs/GOVERNANCE.md),
   [docs/STATE.md](docs/STATE.md), [docs/AGENTS.md](docs/AGENTS.md).
 

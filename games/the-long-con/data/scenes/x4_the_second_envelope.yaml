@@ -1,0 +1,43 @@
+# THE LONG CON -- X4, the second envelope (v0.29.0 spec §4.3, door 4): Hillcrest (behind its gate), Delphine
+# there (10-13, 21-01), the case closed, `the_second_envelope` eligible (the report made, the coat held,
+# nobody downtown left to take it) and nothing locked. `give_her_the_coat` reads its own ending's eligibility,
+# as the deck's `when:` does. Repeatable (Revision 1, C2): a "Not yet" re-deals on the next visit in her
+# hours; once any ending locks, `{ending: {locked: none}}` holds it shut.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: x4_the_second_envelope
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: hillcrest }
+    - { npc_here: npc_delphine }
+    - { flag: the_case_closed }
+    - { ending: { eligible: the_second_envelope } }
+    - { ending: { locked: none } }
+cards:
+  - id: X4_the_second_envelope
+    required: true
+    tags: [menu, gm]
+    title: "The Second Envelope"
+    text: >-
+      INTENT: the client is at home on the hill, and the detective carries the dry coat from the drying room;
+      she will pay for it, and nobody downtown would take it from the detective first. CONSTRAINTS: Delphine
+      keeps her gloves on; she never says whose coat it is. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: give_her_the_coat
+        label: "Give her the coat"
+        text: "Hand the dry coat to Delphine at the garden door, and take what she offers for it."
+        when: { ending: { eligible: the_second_envelope } }
+        gate:
+          on_pass:
+            effects:
+              - type: ledger_fact
+                kind: event
+                text: "You gave Delphine the coat, and the client holds the truth now, and nobody else ever will."
+              - { type: ending_lock, ending: the_second_envelope }
+              - { type: ending_module }
+      - id: not_yet
+        label: "Not yet"
+        text: "Keep the coat over your arm and go back down the hill."

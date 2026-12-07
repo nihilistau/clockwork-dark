@@ -13,6 +13,6 @@ complications:
       - { type: stamina, delta: -5 }
 
   - id: torn_and_muddy
-    text: "Whatever else happened, the ground got its share of you."
+    text: "Whatever else happened, the rain got its share of you."
     effects:
-      - { type: check_penalty, delta: -1, days: 1, text: "scraped and muddy" }
+      - { type: check_penalty, delta: -1, days: 1, text: "soaked through" }

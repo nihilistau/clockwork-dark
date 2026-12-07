@@ -1,20 +1,20 @@
 # THE LONG CON -- the manifest.
 #
-# Scaffolded from the `graph` template: flagship-shaped. A travel graph with
-# hours on the edges, quests in arcs, encounters on the roads, and a
-# livelihood economy -- vendors, paid work, forage tables, boons on a natural
-# twenty. This is The Clockwork Dark's skeleton with Edgewood removed; each
-# stub is one working instance of its system, meant to be multiplied.
+# A 1940s port city as a graph you walk: eight places with hours on every
+# road, a case in four stages, scenes on the roads, a livelihood (Georgie
+# Pell's goods, the weighbridge and the Cadenza's door), and a deck in the
+# middle of it -- the frame fills and deals the interview. The v0.29.0
+# overhaul (docs/superpowers/specs/2026-12-07-v0.29.0-the-long-con-overhaul-design.md)
+# puts the endings at doors and the critical path on cards.
 #
 # THE ONE RULE THAT SHAPES THIS FILE: an UNDECLARED `paths.*` key resolves to
-# NOTHING. Declare what you ship; omit what you do not. The full worked
-# example of every subsystem is games/dev-story/.
+# NOTHING. Declare what you ship; omit what you do not.
 #
-# Version: v0.1.0
+# Version: v0.2.0 (moved from 0.1.0 at the v0.29.0 release, sanction S35)
 
 id: the-long-con
 title: "THE LONG CON"
-version: "0.1.0"
+version: "0.2.0"
 engine_requires: ">=0.2.0"
 
 blurb: >-
@@ -22,11 +22,12 @@ blurb: >-
   bad story wants you to find a man who is already dead, the bulls want you
   to stop looking, and the city keeps books on everybody.
 
-# This story borrows an existing skin rather than shipping its own UI
-# directory; every ui/src/stories/<slug>/ becomes its own chunk in the
-# COMMITTED dist/ tree. The flagship's skin fits graph-shaped stories.
+# Its own skin (ui/src/stories/the-long-con/: the Ledger and the theme), and
+# the engine panels it enables by data (v0.29.0 spec §8.2): the people strip on
+# the stage, the encounter's approaches and the roll card, drawn by core.
 ui:
   plugin: the-long-con
+  panels: [{id: people, region: stage}, encounter, rolls]
 
 # The engine default scene, DECLARED rather than inherited, so game.yaml
 # answers the question. `name` keys the `scene.clockwork.*` config block.
@@ -39,48 +40,63 @@ scene:
 # anything else is a hard validation error.
 settings:
   world:
-    # A graph story is the shape the engine's clock was tuned FOR, so this
-    # template leaves the tick running at a gentle rate rather than zeroing
-    # it: travel costs hours, work costs hours, and the world moves while you
-    # decide. Tune with scripts/simulate.py before you trust a number.
-    tick_hours: 1.0
-    tick_max_hours: 4.0
+    # The city moves on the detective's hours (v0.29.0 spec §1.10, §5.6): a
+    # road, a shift, a rest or a card's hours, each spent through
+    # `clock.advance_time`, and never because a turn took a minute to read.
+    # So the wall-clock tick is OFF, both halves of it, and a run replays from
+    # its seed and its choices. Talk is free.
+    tick_hours: 0.0
+    tick_max_hours: 0.0
     # No background doom until you decide the story has one. If yours does,
     # this rate and the per-location `evil_multiplier` dials in
     # locations.yaml are the two halves of it.
     evil_base_rate_per_day: 0.0
 
+  # Its vendors are scheduled people (Georgie Pell under the third lamp, data/world/npc_schedules.yaml), not
+  # procgen rows: list them on the barter screen and in the overlay's buy and sell rows (sanction S34).
+  trade:
+    scheduled_vendors: true
+
   # The story-neutral shaper. The engine's fuller default chain narrates a doom
-  # ledger; add interceptors back deliberately when your story keeps one.
+  # ledger this story does not keep.
   governance:
     directives:
       - StorytellerMind
 
-# Every declared path must EXIST at validation. Deliberately absent here:
-# decks/clocks/threads/endings/epilogues (the deck template's half), recipes
-# (nothing crafted yet), npc_schedules/factions/world_rumors (add these when
-# somebody lives here -- a vendor with a faction needs the faction declared),
-# art paths (the procedural silhouette carries a new story fine).
+# Every declared path must EXIST at validation. WHAT THIS STORY DELIBERATELY
+# SHIPS NONE OF, one line each:
+#
+#   recipes            nothing is crafted; the city sells finished goods.
+#   challenges         set-pieces are cards and road scenes, so no
+#                      model-composed outcome reads the bounds below.
+#   factions           the Ninth, the Ledger and Sarn's money are people here,
+#                      not standing tables.
+#   world_rumors       the city's talk is its people's, narrated.
+#   lore               the case is the lore; the clue board holds what you
+#                      work out.
+#   procgen_templates  there is no ground to forage in this city.
+#   law                the bulls are heat, the roads and the interview, not a
+#                      watch with a wanted poster.
 paths:
   locations: "games/the-long-con/data/world/locations.yaml"
   prompts: "games/the-long-con/prompts"
-  # skills.yaml, archetypes.yaml and spoilers.yaml are found INSIDE this
-  # directory by fixed filename.
+  # skills.yaml, archetypes.yaml, spoilers.yaml and survival.yaml are found
+  # INSIDE this directory by fixed filename.
   rules: "games/the-long-con/data/rules"
   items: "games/the-long-con/data/items"
   # The offer board: arcs.yaml plus one directory per arc.
   quests: "games/the-long-con/data/quests"
-  # Road danger. Every *.yaml in the directory merges into one table.
+  # Road danger: the rows in road.yaml, the trigger block in rules.yaml.
   encounters: "games/the-long-con/data/encounters"
-  # Vendor stock overrides -- what a named vendor actually keeps on the shelf.
-  # Base prices derive from each item's `value`; this file is the exceptions.
+  # What Georgie Pell keeps and pays. Base prices derive from each item's
+  # `value`; this file is the exceptions.
   economy: "games/the-long-con/data/economy.yaml"
   # Who is where, hour by hour. Declared BECAUSE economy is: every vendor id
   # in economy.yaml must be an npc scheduled here, or the shop has no keeper
   # and the validator says so.
   npc_schedules: "games/the-long-con/data/world/npc_schedules.yaml"
-  # The livelihood tables: forage, labour, trade spreads, boons and
-  # complications on natural 20s and 1s.
+  # The livelihood tables: labour, trade spreads, boons and complications on
+  # natural 20s and 1s.
   tables: "games/the-long-con/data/tables"
   # THE HYBRID. A graph story that also declares decks and a clock -- the
   # first shipped story to do both. `the_frame` fills and forces
@@ -88,6 +104,15 @@ paths:
   # set-piece in the middle of them rather than only encounters.
   decks: "games/the-long-con/data/scenes"
   clocks: "games/the-long-con/data/rules/clocks.yaml"
+  # The book (v0.29.0 spec §5.5): who you owe and who owes you. Declared with
+  # its vocabulary and the overlay's verbs; T4 writes the four templates.
+  threads: "games/the-long-con/data/rules/threads.yaml"
+  # The story's own word on how much one AUTHORED beat or thread hook may move
+  # (spec §5.5): the retainer's $50 and the coat's frame -2.
+  challenge_bounds: "games/the-long-con/data/rules/challenge_bounds.yaml"
+  # What the city does whether or not you are looking (spec §5.8): the
+  # inquest, which forces data/scenes/z9_the_inquest.yaml from day 15.
+  world_schedules: "games/the-long-con/data/world/schedules.yaml"
   # HOW THE CASE ENDS. Neither of these was declared, and the story's only
   # quest carried no `on_complete` -- so finishing all four stages awarded
   # nothing, set no flag, and the city carried on with nothing left to do. The
@@ -96,10 +121,22 @@ paths:
   endings: "games/the-long-con/data/rules/endings.yaml"
   epilogues: "games/the-long-con/data/epilogues"
   sounds: "games/the-long-con/data/sounds"   # the palette: cards, chips and coin (spec §9.5)
+  # Art (v0.29.0 spec §9). The pack is empty -- the procedural silhouette
+  # carries every place and the ending screen falls back to the frosted glass
+  # -- but the subjects file is the full brief for the render, and art_root is
+  # declared so the manifest resolves against this story's own tree.
+  art_subjects: "games/the-long-con/data/art/subjects.yaml"
+  art_manifest: "games/the-long-con/data/art/manifest.yaml"
+  art_root: "games/the-long-con/data/art/plates"
 
 entry:
   # Must exist in data/world/locations.yaml.
   location_id: the_office
+
+  # The run opens at 15:00 (E1, v0.29.0 spec §3.4): Delphine is in the client
+  # chair by her own routine (14-16), and Farrow at the Ledger and Sonia at
+  # the Cadenza are where the two travel choices arrive by 16:00.
+  start_hour: 15
 
   # Two, so character creation is a real choice. Ids must exist in
   # data/rules/archetypes.yaml; the key must be PRESENT even if `[]`.
@@ -119,29 +156,20 @@ entry:
       they are about to be believed. Rain finds the gap in the window frame.
       Somewhere below, the laundry starts its afternoon and the whole
       building begins to smell of steam and bleach.
-    # ALL THREE MOVE, SO ALL THREE DECLARE IT. An opening choice that MOVES,
-    # SPENDS or RISKS anything carries a structured `intent`, and the ENGINE
-    # resolves it -- spending the hours, the stamina and the awareness the edge
-    # declares -- before the narrator writes a word of the next beat
-    # (engine/game/intents.py).
+    # TWO MOVE, SO TWO DECLARE IT. An opening choice that MOVES, SPENDS or
+    # RISKS anything carries a structured `intent`, and the ENGINE resolves it
+    # -- spending the hours and the stamina the road declares -- before the
+    # narrator writes a word of the next beat (engine/game/intents.py).
+    # Without one a choice is only a sentence: the model narrates the walk and
+    # the save still reads the office.
     #
-    # WITHOUT ONE A CHOICE IS ONLY A SENTENCE. That is not a style note, it is
-    # the largest defect this project has had: a player picked the road, the
-    # model narrated the walk, and the save still read the location they
-    # started in. The only channel that could have moved them is a `tool_calls`
-    # array the turn grammar forbids. This opening declared nothing until the
-    # mechanism was proven across all four shipped stories, so the template
-    # taught the bug.
+    # (a) and (b) walk an hour each from the office (data/world/locations.yaml:
+    # `the_ledger_offices` and `cadenza_bar`, both danger 0), and Farrow and
+    # Sonia are there by 16:00. Legality is re-checked against the live graph
+    # at execution, so a mistyped destination is a refusal, not a phantom walk.
     #
-    # `target` must be a place `crossroads` actually connects to in
-    # data/world/locations.yaml. Legality is re-checked against the live graph
-    # at execution, so a mistyped destination is a refusal in the log rather
-    # than a phantom walk -- but it is a refusal nobody reads during a
-    # playtest, so check the spelling.
-    #
-    # Note (c) costs double and carries `danger_dc: 8`: the wood is two hours
-    # and the only edge here that can turn up an encounter. A choice is allowed
-    # to be the expensive one. It is not allowed to be free by accident.
+    # (c) declares NOTHING, on purpose: it is talk, and it keeps the detective
+    # in the office with Delphine still in the chair (v0.29.0 spec §3.4).
     choices:
       - id: a
         text: "Take the photograph to The Ledger's morgue"
@@ -150,4 +178,4 @@ entry:
         text: "Ask Sonia at the Cadenza who wears a suit like that"
         intent: { action: travel, target: cadenza_bar }
       - id: c
-        text: "Let her keep talking, and watch the gloves"
+        text: "Stay in the chair and hear her out"

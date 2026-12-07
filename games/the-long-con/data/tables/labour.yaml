@@ -8,7 +8,7 @@
 #   id / name / location_id     where and what; receipts cite the id
 #   skill / difficulty          band from data/rules/skills.yaml, never a DC
 #   hours / stamina_cost        spent pass OR fail
-#   base_wage                   copper at a clean success
+#   base_wage                   dollars at a clean success
 #   pay                         multiplier per degree of success
 #   in_kind                     items handed over on listed degrees -- often
 #                               the real pay

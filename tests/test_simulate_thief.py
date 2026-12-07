@@ -55,7 +55,8 @@ GOLDEN = Path(__file__).resolve().parent / "fixtures" / "simulate"
 #: turns per flagship policy. (The two Garden walks, `garden.json` and
 #: `garden.txt`, left at v0.27.0 T1: the deck walker no longer walks the Garden,
 #: whose chapters follow played flags -- tests/test_simulate_decks.py holds the
-#: refusal. Its doors harness's two drifter runs joined at T10, and NEON CITY's at v0.28.0 T9.)
+#: refusal. Its doors harness's two drifter runs joined at T10, NEON CITY's at v0.28.0 T9 and THE LONG
+#: CON's at v0.29.0 T9.)
 GOLDEN_RUNS: dict[str, list[str]] = {
     "flagship_all.json": ["--turns", "12", "--seed", "7", "--policy", "all", "--json"],
     "flagship_cautious.txt": ["--turns", "12", "--seed", "7"],
@@ -69,6 +70,11 @@ GOLDEN_RUNS: dict[str, list[str]] = {
                             "--seed", "5", "--json"],
     "crossing_doors.txt": ["--game", "neon-city", "--policy", "drifter", "--seeds", "2",
                            "--seed", "5"],
+    # THE LONG CON's doors harness (v0.29.0 T9), recorded from its first green run: two drifter seeds.
+    "case_doors.json": ["--game", "the-long-con", "--policy", "drifter", "--seeds", "2",
+                        "--seed", "5", "--json"],
+    "case_doors.txt": ["--game", "the-long-con", "--policy", "drifter", "--seeds", "2",
+                       "--seed", "5"],
 }
 
 #: The flagship by name must print what no ``--game`` prints.
@@ -326,22 +332,43 @@ def test_neon_city_dispatches_to_its_doors_harness(capsys) -> None:
     assert report["policies"]["walk_away"]["runs"] == 1
 
 
+def test_the_long_con_dispatches_to_its_doors_harness(capsys) -> None:
+    """v0.29.0 T9: ``--game the-long-con`` runs scripts/simulate_case.py (refused with exit 2, naming the
+    overhaul, until the harness existed), ``--policy`` naming one of its policies and ``--seeds`` its seeds
+    from ``--seed``. One run of the fourth page's policy (the shortest path) keeps it inside the test's
+    limit; the drifter's two seeds are the golden pair's."""
+    from engine.games import registry
+    from scripts import simulate
+
+    try:
+        code = simulate.main(["--game", "the-long-con", "--policy", "fourth_page", "--seeds", "1",
+                              "--seed", "5", "--json"])
+    finally:
+        registry.deactivate()
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["config"] == {"game": "the-long-con", "seeds": [5], "cap": 400,
+                                "policies": ["fourth_page"]}
+    assert report["policies"]["fourth_page"]["runs"] == 1
+
+
+@pytest.mark.parametrize("game", ["neon-city", "the-long-con"])
 @pytest.mark.parametrize("extra,flag", [(["--policy", "cautious"], "--policy"),
                                         (["--days", "3"], "--days")])
-def test_the_neon_route_refuses_what_it_would_ignore(capsys, extra: list[str], flag: str) -> None:
-    """A flagship policy or a day budget the crossing's harness does not play is refused, naming
-    the story, as the Garden's route refuses them."""
+def test_the_neon_route_refuses_what_it_would_ignore(capsys, game: str, extra: list[str], flag: str) -> None:
+    """A flagship policy or a day budget the crossing's harness (and, since v0.29.0 T9, the case's) does
+    not play is refused, naming the story, as the Garden's route refuses them."""
     from engine.games import registry
     from scripts import simulate
 
     try:
         with pytest.raises(SystemExit) as excinfo:
-            simulate.main(["--game", "neon-city", "--runs", "1", *extra])
+            simulate.main(["--game", game, "--runs", "1", *extra])
     finally:
         registry.deactivate()
     assert excinfo.value.code == 2
     err = capsys.readouterr().err
-    assert f"argument {flag}" in err and "neon-city" in err
+    assert f"argument {flag}" in err and game in err
 
 
 def test_the_flagship_refuses_days(capsys) -> None:
@@ -833,8 +860,8 @@ def test_living_is_a_hue_and_cry_policy(capsys) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("slug,release", [("the-long-con", "v0.29.0"),
-                                          ("dev-story", "")])          # the test bench: no overhaul
+# THE LONG CON left at v0.29.0 T9: `--game the-long-con` runs its doors harness (above).
+@pytest.mark.parametrize("slug,release", [("dev-story", "")])          # the test bench: no overhaul
 def test_a_graph_story_with_no_harness_is_refused_truthfully(capsys, slug: str,
                                                              release: str) -> None:
     from engine.games import registry

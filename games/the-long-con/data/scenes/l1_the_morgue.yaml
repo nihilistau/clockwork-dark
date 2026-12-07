@@ -1,0 +1,61 @@
+# THE LONG CON -- L1, the morgue (v0.29.0 spec §4.4, Act I): The Ledger, Farrow there (09-18), the case at
+# `check_the_morgue`. Three ways to read four column inches, each priced; no `not_yet` (Plan decision 6). A
+# failed read leaves the stage waiting, so the deck is repeatable: it re-arms when Farrow's hours end or the
+# detective walks out, and deals again on the next visit.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: l1_the_morgue
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: the_ledger_offices }
+    - { npc_here: npc_farrow }
+    - { quest_state: { quest: the_dead_man_photographed, status: active } }
+    - { quest_state: { quest: the_dead_man_photographed, stage_at_least: 0 } }
+    - none: [ { quest_state: { quest: the_dead_man_photographed, stage_at_least: 1 } } ]
+cards:
+  - id: L1_the_morgue
+    required: true
+    tags: [menu, gm]
+    title: "The Morgue"
+    text: >-
+      INTENT: Bette Farrow keeps the dead filed by name in the basement, and the drowning on the fourth is four
+      column inches with no photograph and the name of the man who identified the body. CONSTRAINTS: she
+      trades, she does not give; a newspaper remembers who asked it about a dead man. MENU -- resolve exactly
+      the beat the player chose.
+    beats:
+      - id: trade_for_it
+        label: "Owe her a story"
+        text: "Tell Farrow she gets the story first, whatever it turns out to be, and read the folder."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: farrows_folder }
+              - { type: value, name: heat, delta: 4, why: "The Ledger knows you asked about a dead man" }
+              - { type: flag, flag: nf_read_the_obituary }
+      - id: the_press_pass
+        label: "Show somebody else's press pass"
+        text: "Flash the press pass at the night clerk and read the folder like a man who works here."
+        when: { has_item: press_pass }
+        gate:
+          on_pass:
+            effects:
+              - { type: remove_item, item_id: press_pass, qty: 1 }
+              - { type: value, name: heat, delta: 8, why: "the clerk will remember the face that went with the pass" }
+              - { type: value, name: standing, delta: 2, why: "it looks like somebody still sends you" }
+              - { type: flag, flag: nf_read_the_obituary }
+      - id: read_it_yourself
+        label: "Find the folder yourself"
+        text: "Wait for Farrow to turn her back and go through the drawers for the fourth."
+        gate:
+          check: { skill: lore, difficulty: standard }
+          on_pass:
+            effects:
+              - { type: value, name: heat, delta: 4, why: "The Ledger knows you asked about a dead man" }
+              - { type: flag, flag: nf_read_the_obituary }
+          on_fail:
+            text: "The drawers are filed by a system only Farrow understands, and she comes back before you do."
+            effects:
+              - { type: value, name: heat, delta: 6, why: "caught in The Ledger's drawers" }

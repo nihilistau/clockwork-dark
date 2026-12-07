@@ -1,0 +1,34 @@
+# THE LONG CON -- O1, the retainer (v0.29.0 spec §4.4). Delphine's money, at the office (14-16) or Club
+# Mirado (17-20). Repeatable: a `not_yet` walks out and the deck re-arms when her clause falls
+# (director.rearm); a sealed retainer, live, settled or broken, never re-deals it (`status: ""` is any status).
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: o1_the_retainer
+draw: 1
+repeatable: true
+when:
+  all:
+    - any: [ { at_location: the_office }, { at_location: club_mirado } ]
+    - { npc_here: npc_delphine }
+    - { no_thread: { template: the_retainer, status: "" } }
+cards:
+  - id: O1_the_retainer
+    required: true
+    tags: [menu, gm]
+    title: "The Retainer"
+    text: >-
+      INTENT: Delphine puts fifty dollars on the desk for a man the papers buried. CONSTRAINTS: she does not
+      explain the hyphen; she does not take off her gloves. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: take_her_money
+        label: "Take her money"
+        text: "Fold the bills into your inside pocket and tell her you will look."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: the_retainer }
+              - { type: flag, flag: nf_took_the_case }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave the money on the desk. The case runs anyway; she does not."

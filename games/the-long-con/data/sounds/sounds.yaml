@@ -1,5 +1,7 @@
-# THE LONG CON's sounds (v0.24.0 spec §9.5): cards, chips and coin. No story event (its overhaul adds them).
+# THE LONG CON's sounds (v0.24.0 spec §9.5): cards, chips and coin; v0.29.0 adds its one story event, the frame tightening.
 version: 1
+events:
+  con.frame: {label: "The frame tightens"}
 sounds:
   con.chip:    {category: ui, label: "Chip", file: engine:files/kenney/casino-audio/chips-stack-1.ogg, gain: 0.4, rate: 1.3, fallback: {layers: [{wave: triangle, freq: 2200, attack_ms: 1, decay_ms: 30, gain: 0.12}]}}
   con.card:    {category: game, label: "A card placed", file: engine:files/kenney/casino-audio/card-place-1.ogg, gain: 0.7, fallback: {layers: [{wave: noise, attack_ms: 2, decay_ms: 70, gain: 0.15, filter: {type: bandpass, freq: 2500, q: 1}}]}}
@@ -10,3 +12,4 @@ bind:
   choice.pick: con.card
   turn.arrive: con.shuffle
   roll.cast: con.coins
+  con.frame: con.shuffle

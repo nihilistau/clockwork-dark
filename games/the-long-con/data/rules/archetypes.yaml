@@ -2,8 +2,11 @@
 #
 # Found by fixed filename inside `paths.rules`. Two, so creation is a choice
 # rather than a formality. `stats` are ABSOLUTE values, not deltas --
-# procgen.py::apply_archetype sets them outright, so `grit: 1` makes a
+# procgen.py::apply_archetype sets them outright, so `grit: 1` would make a
 # character with 1 grit, not baseline+1; declare the full spread you mean.
+# Here the gumshoe's grit 12 is nerve +1, +2 with `skill_bonus`; the fixer's
+# presence 12 is persuasion +1, +2 likewise (craft 10 is a flat +0). Each
+# signature skill starts one point above what the stat alone gives.
 # `skill_bonus` feeds checks.py directly -- keep it small, because every
 # point here is a point on every roll for the whole run.
 #
@@ -23,7 +26,7 @@ archetypes:
       what it costs to knock.
     summary: "Eleven years a cop, six years not. The city remembers both."
     stats:
-      grit: 1
+      grit: 12
     skill_bonus:
       nerve: 1
 
@@ -34,6 +37,7 @@ archetypes:
       for long enough that a favour is a currency you can spend.
     summary: "Never a cop. Owed by half the city and owing the other half."
     stats:
-      craft: 1
+      presence: 12
+      craft: 10
     skill_bonus:
       persuasion: 1

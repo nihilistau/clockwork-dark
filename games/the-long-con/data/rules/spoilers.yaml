@@ -2,19 +2,29 @@
 #
 # Found by fixed filename inside `paths.rules`; read by
 # engine/lore/interceptors.py. Below `awareness.spoiler_gate_threshold` each
-# `term` is rewritten to `instead`, in both directions -- out of narration
-# and out of prompt blocks wrapped in `mark_spoiler`. Above the threshold,
-# nothing is touched.
+# `term` is rewritten to `instead` inside prompt blocks wrapped in
+# `mark_spoiler` (the GM line: tone, clocks, agenda) and in the role and
+# activity lines the client shows (`engine/scenes/default_api.py::_gated`,
+# `people_here`), never in the narration. Above the threshold, or once a row's `location:` is known, nothing is touched.
+#
+# WHAT THIS DOES NOT DO (corrected at v0.29.0 T14). It never touches what the
+# model WRITES: the narration half (`AwarenessGateInterceptor.run_post`) is
+# not in the POST chain, a docs/GOVERNANCE.md NOT WIRED row. Nor does it reach
+# the persona, the quest objectives or any other unmarked prompt text. No marked
+# region names the drying room today, so the row below is forward data: the
+# prompt's NEVER line (prompts/storyteller.md) is the whole instruction, and
+# the quest names the room only at stage 3, when `known_when` has made the
+# place known anyway (tests/test_long_con_doors.py pins all of this).
 #
 # Engine identifiers (`evil_progress`, the phase ids) are masked for every
 # story by the engine's own table; add a row for one only to supply YOUR
 # wording, which wins because story rows are applied first.
 #
-# Version: v0.1.0
+# Version: v0.1.1 [2026-12-08]
 
 spoilers:
-  # The example secret: what is actually wrong at the heart of your story.
-  # Awareness on the wood's edges (locations.yaml) is what eventually earns
-  # the player the real word.
-  - term: "what sleeps under the mill pond"
-    instead: "whatever it is the miller will not name"
+  # The one secret place: the drying room, masked in `mark_spoiler` regions until the case puts the detective
+  # at its door.
+  - term: "the drying room"
+    instead: "a room under the bonded warehouse"
+    location: the_drying_room

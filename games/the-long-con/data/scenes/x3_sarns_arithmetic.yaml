@@ -1,0 +1,45 @@
+# THE LONG CON -- X3, Sarn's arithmetic (v0.29.0 spec §4.3, door 3): Club Mirado, Sarn at the back table
+# (20-04), the case closed, `sarns_arithmetic` eligible (his marker live, the carbon held) and nothing locked.
+# `sell_him_his_page` reads its own ending's eligibility, as the deck's `when:` does. Sarn's marker is paid
+# here, at its door, and never settles in the book (data/rules/threads.yaml). Repeatable (Revision 1, C2): a
+# "Not yet" re-deals on the next visit in his hours; once any ending locks, `{ending: {locked: none}}` holds
+# it shut.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: x3_sarns_arithmetic
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: club_mirado }
+    - { npc_here: npc_sarn }
+    - { flag: the_case_closed }
+    - { ending: { eligible: sarns_arithmetic } }
+    - { ending: { locked: none } }
+cards:
+  - id: X3_sarns_arithmetic
+    required: true
+    tags: [menu, gm]
+    title: "Sarn's Arithmetic"
+    text: >-
+      INTENT: the detective holds a page of Sarn's own arithmetic, and Sarn already holds the detective's
+      marker; a sum can be done here that leaves the drowning a drowning. CONSTRAINTS: Sarn names the price
+      and does not haggle; nobody at the back table says the dead man's name. MENU -- resolve exactly the beat
+      the player chose.
+    beats:
+      - id: sell_him_his_page
+        label: "Sell him his page"
+        text: "Sit down under the gold leaf and sell Sarn back the carbon of his own manifest."
+        when: { ending: { eligible: sarns_arithmetic } }
+        gate:
+          on_pass:
+            effects:
+              - type: ledger_fact
+                kind: event
+                text: "You sold Sarn his own page, and Sarn holds the truth now, in a pocket nobody searches."
+              - { type: ending_lock, ending: sarns_arithmetic }
+              - { type: ending_module }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave the table. Sarn writes something down without a pencil."

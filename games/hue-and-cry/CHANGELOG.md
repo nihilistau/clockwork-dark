@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-08
+
+- `data/rules/spoilers.yaml`'s header no longer claims it masks the narration: the table rewrites only prompt regions wrapped in `mark_spoiler`, and the narration half is NOT WIRED (docs/GOVERNANCE.md). Comment only; no behaviour changes (v0.29.0 T14, found by THE LONG CON's whole-branch review).
+
 ## [0.26.0] — 2026-11-30
 
 ### Changed

@@ -12,27 +12,10 @@
  */
 import React from "react";
 
+import BookOverlay from "./parts/BookOverlay.jsx";
+import EndingArt from "./parts/EndingArt.jsx";
 import Ledger from "./parts/Ledger.jsx";
-
-/** VANCE & VANCE on frosted glass, the second one fainter than the first. */
-function DoorMark() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <rect
-        x="4.5"
-        y="2.5"
-        width="15"
-        height="19"
-        rx="1"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.2"
-      />
-      <path d="M7.5 9h9M7.5 12h9" stroke="currentColor" strokeWidth="1" opacity="0.85" />
-      <path d="M7.5 15h9" stroke="currentColor" strokeWidth="1" opacity="0.35" />
-    </svg>
-  );
-}
+import { BookIcon, DoorMark } from "./parts/Marks.jsx";
 
 function Wordmark() {
   return (
@@ -69,10 +52,32 @@ export default {
   StartIntro,
   Ledger,
 
-  // NO OVERLAYS OF ITS OWN. The map and the clue board are core's now, and
-  // both are exactly what this story wants: a city to cross and somewhere to
-  // keep what you worked out. Declaring its own `map` would replace a working
-  // screen with a worse one to prove a point.
+  // The map and the clue board are core's (both are what this story wants: a city to cross and somewhere to
+  // keep what you worked out). The story adds ONE overlay, the book (spec 7): pockets, the counter and what
+  // is owed, every press an intent. The gate is the payload key that feeds it, `state.world.inventory`
+  // (core sets it; `state.inventory` does not exist), and its key `b` is free of core's `k` and `m`.
+  overlays: [
+    {
+      id: "book",
+      key: "b",
+      label: "The book",
+      Icon: BookIcon,
+      Component: BookOverlay,
+      when: (state) => Boolean(state.world?.inventory),
+    },
+  ],
+
+  // The ending's gallery plate (spec 8.5), the door's frosted glass until one is painted; the key never prints.
+  EndingArt,
+
+  // Core's scene plate (the procedural silhouette until art lands): a stage turns the stage track on, so the
+  // roll card lies over the stage and not over a log line (spec 8.2).
+  defaultStage: true,
+
+  // The one story event: the frame's band rising (parts/Ledger.jsx). The palette is
+  // games/the-long-con/data/sounds/sounds.yaml.
+  soundEvents: ["con.frame"],
+
   onboarding: [
     {
       id: "the-city-keeps-books",

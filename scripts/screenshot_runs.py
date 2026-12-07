@@ -162,7 +162,26 @@ RUNS: dict[str, dict[str, tuple[Step, ...]]] = {
             ("intent", "travel", "synthsec_gridpoint"),
         ),
     },
-    "the-long-con": {"play": (("intent", "travel", ""),)},
+    "the-long-con": {
+        "play": (("intent", "travel", ""),),
+        # A dealt card (v0.29.0 T11): the opening's choice (c) keeps the detective in the office with Delphine
+        # in the chair, so `O1`, the retainer, is dealt on the first turn and no move follows.
+        "card": (("opening", "hear her out"),),
+        # An encounter (v0.29.0 T11): the car needs a warm frame, which a no-model walk does not build, so
+        # the run is the doorman's, whose night-shift trigger (20:00 to 03:00, the Cadenza and Club Mirado)
+        # needs nothing but the hour. The detective takes `O1` at the club, then walks between the two until a
+        # leg deals the scene (the first legs run down the afternoon); the last reply offers every approach as an `encounter` intent.
+        "encounter": (
+            ("intent", "travel", "cadenza_bar"),
+            ("intent", "travel", "club_mirado"),
+            ("repeat", "card", "3"),
+            ("alternate", "travel", "cadenza_bar|club_mirado", "40"),
+            ("offer", "encounter"),
+        ),
+        # A closed road (v0.29.0 T11): standing at Club Mirado before `O1`, where the Hillcrest road refuses
+        # a detective nobody hired, so the map draws it dimmed with its sentence.
+        "closed": (("intent", "travel", "cadenza_bar"), ("intent", "travel", "club_mirado")),
+    },
     "hue-and-cry": {
         # Going quietly deals the Lantern House's interrogation deck first;
         # custody's exit (`pay_fine`) is legal only once it is played out.

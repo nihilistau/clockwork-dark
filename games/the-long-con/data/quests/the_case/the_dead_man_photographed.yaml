@@ -1,16 +1,20 @@
 # THE LONG CON -- the case.
 #
 # EVERY `complete_when` IS ENGINE-EVALUABLE TO THE LETTER: a place stood in, a
-# thing held, a flag the narrator was explicitly permitted to raise. A stage
-# the model can argue its way through is not a stage.
+# thing held, a flag a card writes or the narrator was explicitly permitted to
+# raise. A stage the model can argue its way through is not a stage.
 #
-# `narrative_flags` is how a stage hands the narrator the ONE flag it may set
-# while that stage is open. `QuestEngine.allowed_narrative_flags` builds the
-# model's entire permitted vocabulary from these lists, so a flag missing here
-# can never be raised by the only thing that raises flags -- the stage would
-# wait forever, and nothing would say so.
+# THE CARDS CARRY THE CASE (v0.29.0 spec §4.1, §4.5). Every stage's flag is
+# written by a card beat in data/scenes/ -- `L1_the_morgue`
+# (`nf_read_the_obituary`), `C1_who_dresses_a_man` (`nf_sonia_named_the_tailor`),
+# `H1_pells_price` and `H2_over_sarns_shoulder` (`nf_saw_the_manifest`) and
+# `D1_the_cold_room` (`nf_opened_the_cold_room`) -- and each beat carries its
+# own price in heat and standing, so no stage lists `narrative_flags` (the
+# narrator cannot raise them) and none keeps meter effects, but one:
+# `the_harbour`'s standing -4, which the stage pays whichever harbour card
+# answered it (an outcome keeps four effects, and `pay_him` writes four).
 #
-# Version: v0.1.0
+# Version: v0.4.0 [2026-12-08]
 
 id: the_dead_man_photographed
 arc: the_case
@@ -30,8 +34,6 @@ stages:
 
   - id: check_the_morgue
     objective: "Take the photograph to The Ledger and find out what they printed."
-    narrative_flags:
-      - nf_read_the_obituary
     complete_when:
       all:
         - at_location: the_ledger_offices
@@ -41,14 +43,8 @@ stages:
       the body: A. Ruse, Lieutenant, Ninth Precinct. Bette Farrow reads it over
       your shoulder and says nothing, which from her is a headline.
 
-    on_complete:
-      effects:
-        # Asking a newspaper about a body is a thing a newspaper remembers.
-        - { type: value, name: heat, delta: 8, why: "you asked The Ledger about a dead man" }
   - id: ask_the_bar
     objective: "Ask Sonia at the Cadenza who dresses a man like that."
-    narrative_flags:
-      - nf_sonia_named_the_tailor
     complete_when:
       all:
         - at_location: cadenza_bar
@@ -59,14 +55,8 @@ stages:
       until you stop asking, which is the only way anyone learns anything in
       this city.
 
-    on_complete:
-      effects:
-        - { type: value, name: heat, delta: 10, why: "Sonia's bar is not a private room" }
-        - { type: value, name: standing, delta: -8, why: "you spent a favour to get a name" }
   - id: the_harbour
     objective: "Find out what comes off the boats that does not reach the weighbridge."
-    narrative_flags:
-      - nf_saw_the_manifest
     complete_when:
       all:
         - at_location: harbour_road
@@ -76,10 +66,12 @@ stages:
       photograph. The correction is nine days after the drowning and it is
       signed for by a man the city buried.
 
+    # The harbour's standing price, paid whichever card answered it (`H1` or `H2`; the H1 ruling): the
+    # heat and the carbon are each beat's own.
     on_complete:
       effects:
-        - { type: value, name: heat, delta: 14, why: "somebody counted you counting crates" }
-        - { type: value, name: standing, delta: -10, why: "the harbour talks, and it talks about you" }
+        - { type: value, name: standing, delta: -4, why: "the harbour talks, and it talks about you" }
+
   - id: the_cold_room
     objective: "Go down to the drying room, and take a light."
     # The drying room is `secret: true`: nothing offers or draws it until the
@@ -87,9 +79,8 @@ stages:
     # the room's own `known_when:` (data/world/locations.yaml), derived rather
     # than a flag this stage sets -- a flag set on entering never reaches a
     # save that was already on this stage before the reveal existed
-    # (docs/AUTHORING.md §3.7).
-    narrative_flags:
-      - nf_opened_the_cold_room
+    # (docs/AUTHORING.md §3.7). Its road from the harbour asks for a light
+    # (`hand_lamp`), and `D1_the_cold_room` writes its flag in the room.
     complete_when:
       all:
         - at_location: the_drying_room
@@ -98,22 +89,13 @@ stages:
       Swept very recently, and swept by somebody who knew what they were
       sweeping up. The hook nearest the door has a coat on it, and the coat is
       dry, and nothing in this city has been dry since the fourth.
-
-    on_complete:
-      effects:
-        - { type: value, name: heat, delta: 25, why: "you went down there with a light" }
-        - { type: value, name: standing, delta: -12, why: "nobody vouches for a man who opens a locked room" }
-# THE END OF THE CASE, which this story declared nowhere.
+# THE END OF THE CASE: it opens the doors, and ends nothing (v0.29.0 spec §4.5).
 #
-# THE LONG CON shipped with no `endings:` and no `epilogues:` at all, and its
-# only quest had no `on_complete` -- so finishing all four stages awarded
-# nothing, set no flag, and the story simply carried on with nothing left to
-# do. A game that cannot conclude is not a shipped game.
-#
-# The lock carries NO id: `endings.resolve` picks the highest-scoring ELIGIBLE
-# class from what the run actually earned, and falls forward otherwise. Which
-# ending you get is what your heat and your standing made of you, and that is
-# the whole point of a story about being framed.
+# THE LONG CON shipped with no `endings:` and no `on_complete`; then with an id-less lock here, so the
+# highest-scoring eligible class ended the story the moment the case closed. Since v0.29.0 T7 every ending
+# is locked by name at its own door (data/rules/endings.yaml, data/scenes/): `the_case_closed` is what the
+# four menu doors (the precinct's corridor, the Ledger, Sarn's table, Delphine's garden door) and the drawer
+# that locks read. Who gets the truth is the detective's choice, at a door.
 on_complete:
   effects:
     - { type: flag, flag: the_case_closed }
@@ -122,5 +104,3 @@ on_complete:
         You know who the dead man was, who signed for him nine days after he
         drowned, and what is hanging in the drying room.
       kind: event
-    - { type: ending_lock }
-    - { type: ending_module }

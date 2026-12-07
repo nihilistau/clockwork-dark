@@ -1,0 +1,139 @@
+{
+ "active_arc": "the_case",
+ "active_effects": [],
+ "agendas": {},
+ "archetype": "gumshoe",
+ "arcs_unlocked": [
+  "the_case"
+ ],
+ "assistant_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "awareness": 0.0,
+ "challenge": {},
+ "clocks": {},
+ "doom_resistance": 0.0,
+ "encounter": {},
+ "ended": false,
+ "evil_phase": "dormant",
+ "evil_progress": 0.0,
+ "flags": {
+  "nf_read_the_obituary": true,
+  "nf_saw_the_manifest": true,
+  "nf_sonia_named_the_tailor": true
+ },
+ "hunger": 0.0,
+ "inventory": [],
+ "jobs": {},
+ "last_cutscene_phase": "",
+ "last_sim_tick_at": 0.0,
+ "law": {},
+ "location_id": "the_drying_room",
+ "media_cache": {},
+ "media_cutscenes_shown": [],
+ "meters": {
+  "heat": 42.0,
+  "standing": 27.0
+ },
+ "moved": [
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "heat: none -> faint"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "standing: some -> faint"
+  },
+  {
+   "kind": "band",
+   "location_id": "",
+   "text": "heat: faint -> some"
+  }
+ ],
+ "player_name": "Ash",
+ "plot_involvement": 0.0,
+ "premise_intel": {},
+ "procgen": {
+  "bakery_job_day": 3,
+  "buildings": [],
+  "festival": {},
+  "forest": {
+   "barrow_dungeon": {},
+   "forage_nodes": [],
+   "hidden_paths": []
+  },
+  "npcs": [],
+  "premises": [],
+  "seed": 7,
+  "shrine_mural": ""
+ },
+ "provenance": {},
+ "quests": {
+  "_meta": {
+   "events_seen": {},
+   "visited": [
+    "the_office",
+    "the_ledger_offices",
+    "cadenza_bar",
+    "harbour_road",
+    "the_drying_room"
+   ]
+  },
+  "the_dead_man_photographed": {
+   "flags_seen": [
+    "nf_read_the_obituary",
+    "nf_sonia_named_the_tailor",
+    "nf_saw_the_manifest"
+   ],
+   "quest_id": "the_dead_man_photographed",
+   "stage_index": 3,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  }
+ },
+ "reputations": {},
+ "rng_counters": {},
+ "rng_seed": 7,
+ "rumors": [],
+ "save_version": 2,
+ "scene": {},
+ "session_id": "cold_room_no_lamp",
+ "stats": {
+  "agility": 10,
+  "craft": 10,
+  "focus": 10,
+  "gold": 5,
+  "grit": 1,
+  "hp": 20,
+  "max_focus": 10,
+  "max_hp": 20,
+  "max_stamina": 100,
+  "presence": 10,
+  "stamina": 100,
+  "wits": 10
+ },
+ "story_pressure": 0.0,
+ "story_pressure_prev": 0.0,
+ "storyteller_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "threads": [],
+ "tracks": {},
+ "turn_number": 0,
+ "world_clock_hours": 8.0,
+ "world_events": [],
+ "wounds": []
+}

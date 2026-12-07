@@ -1,0 +1,35 @@
+# THE LONG CON -- S1, Sarn's table (v0.29.0 spec §4.4, Act II): Club Mirado, Sarn at the back table (20-04),
+# the manifest seen; his marker never sealed (`status: ""`: live, settled or broken, it never re-deals).
+# Repeatable: a `not_yet` re-deals on the next visit in his hours.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: s1_sarns_table
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: club_mirado }
+    - { npc_here: npc_sarn }
+    - { flag: nf_saw_the_manifest }
+    - { no_thread: { template: sarns_marker, status: "" } }
+cards:
+  - id: S1_sarns_table
+    required: true
+    tags: [menu, gm]
+    title: "Sarn's Table"
+    text: >-
+      INTENT: Sarn knows the detective read his manifest, and offers forty dollars for the detective to
+      remember it as somebody else's. CONSTRAINTS: he does arithmetic, never threats; the money is a marker,
+      and a marker is paid. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: take_his_money
+        label: "Take his money"
+        text: "Pick up the envelope under the gold leaf and let Sarn write your name in a book he keeps in his head."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: seal, template: sarns_marker }
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave the envelope where it lies. Sarn does not take offence; he takes notes."

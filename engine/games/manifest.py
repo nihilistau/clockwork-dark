@@ -10,7 +10,7 @@ A manifest is a small, bounded set of things:
     a gate      engine_requires -- refuse to load content this build cannot run
     a repoint   paths: deep-merged over the config's ``paths:`` block
     settings:   a SHORT allowlist of engine settings a story may declare
-    an entry    where a new run starts and what it may start as
+    an entry    where a new run starts, at what hour, and what it may start as
     a state     state: -- the story's own meters, clocks and tracks
     save rows   save_summary: -- which declared values the load menu shows
 
@@ -36,6 +36,7 @@ validate that the paths point at files that exist.
       location_id: bellfounders_quay
       archetypes: [net_mender, lamp_keeper, bell_founder]
       fallback_narration: "The tide keeps its own count; the bells wait."
+      start_hour: 6        # optional, an int 0-23 (v0.29.0); 08:00 when omitted
     save_summary: [tide, chapter]
 
 WHY ``settings:`` IS AN ALLOWLIST AND NOT A CONFIG MERGE. ``config_overlay()``
@@ -479,6 +480,15 @@ class GameManifest:
     def entry_location(self) -> str:
         """Location id a new run starts in. Empty when the manifest omits it."""
         return str(self.entry.get("location_id") or "")
+
+    @property
+    def start_hour(self) -> Optional[int]:
+        """`entry.start_hour` (v0.29.0 E1): the hour a new run is born at. None when undeclared or not an int
+        0-23 (the validator reports that as an ERROR); a bool is not an int here."""
+        raw = self.entry.get("start_hour")
+        if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 23:
+            return None
+        return raw
 
     @property
     def fallback_narration(self) -> str:

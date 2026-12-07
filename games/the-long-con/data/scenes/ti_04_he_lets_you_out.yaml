@@ -1,0 +1,42 @@
+# THE LONG CON -- the interview, part four: he lets you out (v0.29.0 spec §4.4, Act III).
+#
+# Dealt once `TI_02` is answered and the frame does NOT hold (`the_frame_holds` ineligible), until Ruse has
+# let you walk. One-shot; a sequence with no `not_yet`.
+#
+# `the_door_opens` writes `{type: value, name: the_frame, delta: -1}` (Revision 1, I2): a beat's `set:` on a
+# bounded name is dropped by the bounder (engine/challenges/spec.py), so the step down is a delta. It is
+# unconditional -- a sequence card refuses a beat-level `when:` (`deck.beat_when_problems`) -- and the clock's
+# floor of 0 holds a frame `TI_02` already emptied. It matters for a frame still full here (spec §4.2's
+# pre-cold-room case): it drops to 3, so `frame_full_again` waits for the frame to refill, and then the car
+# is parked outside the laundry again (`ar1_the_car_is_parked`).
+#
+# Version: v0.1.0 [2026-12-08]
+
+id: ti_04_he_lets_you_out
+draw: 1
+when:
+  all:
+    - { flag: ti_answered }
+    - none: [ { ending: { eligible: the_frame_holds } } ]
+    - none: [ { flag: ruse_let_you_walk } ]
+
+cards:
+
+  - id: TI_04_he_lets_you_out
+    required: true
+    tags: [sequence, gm]
+    title: "He Lets You Out"
+    text: >-
+      INTENT: Ruse closes the folder without writing in it and reaches across you for the door handle.
+      CONSTRAINTS: he says nothing about tomorrow; the car is still there when you reach the laundry door.
+      SEQUENCE -- every beat resolves, in order.
+    beats:
+      - id: the_door_opens
+        text: >-
+          The back door swings open onto the wet pavement. "Go home," he says,
+          to the windscreen. It is not a kindness. It is a postponement.
+        gate:
+          on_pass:
+            effects:
+              - { type: value, name: the_frame, delta: -1 }
+              - { type: flag, flag: ruse_let_you_walk }

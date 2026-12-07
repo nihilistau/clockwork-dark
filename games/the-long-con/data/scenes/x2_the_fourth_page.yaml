@@ -1,0 +1,43 @@
+# THE LONG CON -- X2, the fourth page (v0.29.0 spec §4.3, door 2): The Ledger, Farrow in the morgue (09-18),
+# the case closed, `fourth_page` eligible and nothing locked. `give_her_the_story` reads its own ending's
+# eligibility, as the deck's `when:` does. Farrow's folder is paid here, at its door, and never settles in
+# the book (data/rules/threads.yaml). Repeatable (Revision 1, C2): a "Not yet" re-deals on the next visit in
+# her hours; once any ending locks, `{ending: {locked: none}}` holds it shut.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: x2_the_fourth_page
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: the_ledger_offices }
+    - { npc_here: npc_farrow }
+    - { flag: the_case_closed }
+    - { ending: { eligible: fourth_page } }
+    - { ending: { locked: none } }
+cards:
+  - id: X2_the_fourth_page
+    required: true
+    tags: [menu, gm]
+    title: "The Fourth Page"
+    text: >-
+      INTENT: Bette Farrow is owed a story, and the detective has the only one in the city worth the fourth
+      page. CONSTRAINTS: Farrow prints what can be stood behind; she asks where every fact came from and
+      writes the answer down. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: give_her_the_story
+        label: "Give her the story"
+        text: "Sit on the corner of Farrow's desk in the morgue and give her the story, in order, with what you carry to prove it."
+        when: { ending: { eligible: fourth_page } }
+        gate:
+          on_pass:
+            effects:
+              - type: ledger_fact
+                kind: event
+                text: "You gave Bette Farrow the story, and The Ledger holds it now, set in type."
+              - { type: ending_lock, ending: fourth_page }
+              - { type: ending_module }
+      - id: not_yet
+        label: "Not yet"
+        text: "Tell her it is not ready. She files the look you give her with the dead."

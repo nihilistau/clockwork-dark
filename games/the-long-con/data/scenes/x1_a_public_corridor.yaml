@@ -1,0 +1,44 @@
+# THE LONG CON -- X1, a public corridor (v0.29.0 spec §4.3, door 1): the precinct steps, Ruse at his desk
+# (08-17), the case closed, `clean_hands` eligible and nothing locked. `put_it_in_his_hands` reads its own
+# ending's eligibility, as the deck's `when:` does, so the card is never dealt with only "Not yet" on it.
+# Repeatable (Revision 1, C2): a "Not yet" re-deals on the next visit in his hours; once any ending locks,
+# `{ending: {locked: none}}` holds it shut.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: x1_a_public_corridor
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: precinct_steps }
+    - { npc_here: npc_ruse }
+    - { flag: the_case_closed }
+    - { ending: { eligible: clean_hands } }
+    - { ending: { locked: none } }
+cards:
+  - id: X1_a_public_corridor
+    required: true
+    tags: [menu, gm]
+    title: "A Public Corridor"
+    text: >-
+      INTENT: the detective can give the whole of it to Ruse here, on the precinct steps, with the desk
+      sergeant and the uniforms in earshot, where nothing said can be taken back into a car. CONSTRAINTS:
+      Ruse does not interrupt; he signed for the body, and the corridor knows it. MENU -- resolve exactly the
+      beat the player chose.
+    beats:
+      - id: put_it_in_his_hands
+        label: "Put it in his hands, here"
+        text: "Give Ruse the whole of it on the precinct steps, out loud, in front of the uniforms."
+        when: { ending: { eligible: clean_hands } }
+        gate:
+          on_pass:
+            effects:
+              - type: ledger_fact
+                kind: event
+                text: "You gave it all to Ruse in a public corridor, and the Ninth holds it now, in front of witnesses."
+              - { type: ending_lock, ending: clean_hands }
+              - { type: ending_module }
+      - id: not_yet
+        label: "Not yet"
+        text: "Nod to Ruse and keep walking. The corridor will be here tomorrow."

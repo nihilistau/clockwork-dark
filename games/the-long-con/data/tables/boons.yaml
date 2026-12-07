@@ -20,7 +20,7 @@ boons:
       - { type: stamina, delta: 5 }
 
   # Was `forager_luck`, granting field mushrooms on a natural 20 in survival --
-  # the graph template's wood, in a city with nowhere to forage and nothing
+  # the graph template's forest, in a city with nowhere to forage and nothing
   # that eats. Same shape, same skill, something this story has.
   - id: pressed_on_you
     applies_to: [persuasion]

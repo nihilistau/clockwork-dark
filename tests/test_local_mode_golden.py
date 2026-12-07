@@ -41,7 +41,12 @@ save, v0.26.0 T10) and S28 (The Wicked Garden's catalogue row declares its engin
 (The Wicked Garden's manifest `version` 0.1.0 -> 0.2.0 in its catalogue row, v0.27.0 T17) and S30 (NEON CITY's
 catalogue row declares `paths.decks`, `paths.challenge_bounds`, `settings."world.tick_hours"` 0.0 and its engine
 panels, v0.28.0 T3) and S32 (NEON CITY's catalogue row declares `paths.procgen_templates`, the forage nodes
-alone, v0.28.0 T5) and S31 (NEON CITY's manifest `version` 0.1.0 -> 0.2.0 in its catalogue row, v0.28.0 T17). There are no others.
+alone, v0.28.0 T5) and S31 (NEON CITY's manifest `version` 0.1.0 -> 0.2.0 in its catalogue row, v0.28.0 T17)
+and S33 (NEON CITY's catalogue row gains `trade.scheduled_vendors`, v0.28.0 T11a) and S34 (THE LONG CON's catalogue
+row declares `paths.threads`, `paths.challenge_bounds`, `paths.world_schedules` and its three art paths,
+`settings."world.tick_hours"` and `"world.tick_max_hours"` 0.0, `settings."trade.scheduled_vendors"` true and its
+engine panels; S34 since v0.29.0 T3) and S35 (THE LONG CON's manifest `version` 0.1.0 -> 0.2.0 in its catalogue
+row, v0.29.0 T17). There are no others.
 
 The capture opens no socket (Flask's and Socket.IO's test clients), writes
 nothing outside the test's temp directory (asserted, by an audit hook), and
@@ -1475,13 +1480,74 @@ def with_neon_vendors(value: Any) -> None:
 NEON_VENDORS_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_neon_vendors))
 
 
+#: S34 (v0.29.0 T3, spec §11.2): THE LONG CON's catalogue row declares its threads, its effect bounds, its
+#: declared events and its art paths, the wall-clock tick off (both settings), its scheduled vendor and its
+#: engine panels -- in one commit with the files they name, so `playable` stays true and `problems` empty.
+#: Not `entry.start_hour`: the catalogue row carries only `entry_location` and `archetypes`.
+LONG_CON_PATHS = {
+    "threads": "games/the-long-con/data/rules/threads.yaml",
+    "challenge_bounds": "games/the-long-con/data/rules/challenge_bounds.yaml",
+    "world_schedules": "games/the-long-con/data/world/schedules.yaml",
+    "art_subjects": "games/the-long-con/data/art/subjects.yaml",
+    "art_manifest": "games/the-long-con/data/art/manifest.yaml",
+    "art_root": "games/the-long-con/data/art/plates",
+}
+LONG_CON_PANELS = [{"id": "people", "region": "stage"}, "encounter", "rolls"]
+
+
+def with_long_con_catalogue(value: Any) -> None:
+    """THE LONG CON's row gains six `paths`, three `settings` and its panels."""
+    body = value["json"]
+    rows = body["games"] if "games" in body else [body]
+    touched = 0
+    for row in rows:
+        if row.get("slug") != "the-long-con":
+            continue
+        assert "threads" not in row["paths"], ("S34 applied twice", row["paths"].get("threads"))
+        row["paths"] = dict(sorted({**row["paths"], **LONG_CON_PATHS}.items()))
+        assert row["settings"]["world.tick_hours"] == 1.0, ("S34", row["settings"])
+        assert row["settings"]["world.tick_max_hours"] == 4.0, ("S34", row["settings"])
+        row["settings"]["world.tick_hours"] = 0.0
+        row["settings"]["world.tick_max_hours"] = 0.0
+        row["settings"]["trade.scheduled_vendors"] = True
+        row["settings"] = dict(sorted(row["settings"].items()))
+        assert row["ui"] == {"plugin": "the-long-con"}, ("S34", row["ui"])
+        row["ui"] = {"plugin": "the-long-con", "panels": list(LONG_CON_PANELS)}
+        touched += 1
+    assert touched == 1, f"S34 touched {touched} rows"
+
+
+LONG_CON_CATALOGUE_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_long_con_catalogue))
+
+
+def with_long_con_version(value: Any) -> None:
+    """
+    S35 (v0.29.0 T17, the release): THE LONG CON's manifest `version` moves from 0.1.0 to 0.2.0, because its
+    content moved (games/the-long-con/game.yaml), as S24, S29 and S31 moved the flagship's, the Garden's and
+    NEON CITY's. Its catalogue row (`games.json`, the only fixture that lists it), and only that key.
+    """
+    body = value["json"]
+    rows = body["games"] if "games" in body else [body]
+    touched = 0
+    for row in rows:
+        if row.get("slug") != "the-long-con":
+            continue
+        assert row["version"] == "0.1.0", ("S35 applied twice", row["version"])
+        row["version"] = "0.2.0"
+        touched += 1
+    assert touched == 1, f"S35 touched {touched} rows"
+
+
+LONG_CON_VERSION_SANCTION: tuple[str, Callable[[str], str]] = ("games.json", json_sanction(with_long_con_version))
+
+
 #: ``(fixture name, transform)``: the recording, as the sanctioned change
 #: makes it. S1 since v0.20.0 T2, S2 since T3, S3-S10 since v0.21.0
 #: (spec §1.2; S7 added in T3 fix round 1, S8 in fix round 2, S9 in the
 #: encounter-resume fix, S10 in T13 fix round 1, S5 in T14), S11 since
 #: v0.22.0 T2, S13 since v0.24.0 T4, S12 since T10, S14 since v0.25.0 T2, S15 since
 #: v0.25.0 T3, S16 and S17 since v0.25.0 T4, S18 since v0.25.0 T5, S19 since v0.25.0 T6,
-#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9, S27 since v0.26.0 T10, S28 since v0.27.0 T12, S29 since v0.27.0 T17, S30 since v0.28.0 T3, S31 since v0.28.0 T17, S32 since v0.28.0 T5, S33 since v0.28.0 T11a; there are no others.
+#: S20 since v0.25.0 T8, S21 since v0.25.0 T15, S22 since v0.25.0 T16, S23 since T16 fix round 1, S24 since v0.25.0 T17, S25 since v0.26.0 T8, S26 since v0.26.0 T9, S27 since v0.26.0 T10, S28 since v0.27.0 T12, S29 since v0.27.0 T17, S30 since v0.28.0 T3, S31 since v0.28.0 T17, S32 since v0.28.0 T5, S33 since v0.28.0 T11a, S34 since v0.29.0 T3, S35 since v0.29.0 T17; there are no others.
 SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     BIND_SANCTION,
     *SAVES_SANCTION,
@@ -1516,6 +1582,8 @@ SANCTIONED: list[tuple[str, Callable[[str], str]]] = [
     NEON_VERSION_SANCTION,
     NEON_FORAGE_SANCTION,
     NEON_VENDORS_SANCTION,
+    LONG_CON_CATALOGUE_SANCTION,
+    LONG_CON_VERSION_SANCTION,
 ]
 
 
@@ -2232,6 +2300,26 @@ def test_the_neon_version_sanction_is_exact() -> None:
     assert live["version"] == "0.2.0"
 
 
+def test_the_long_con_version_sanction_is_exact() -> None:
+    """S35 moves THE LONG CON's catalogue row's `version` and no other row or key; never twice; the live row agrees."""
+    from engine.games import registry
+
+    name, transform = LONG_CON_VERSION_SANCTION
+    before = json.loads(_recorded()[name])
+    after = json.loads(transform(_recorded()[name]))
+    for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
+        changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        assert changed == ({"version"} if old.get("slug") == "the-long-con" else set()), (old.get("slug"), changed)
+    assert len(before["json"]["games"]) == len(after["json"]["games"])
+    with pytest.raises(AssertionError, match="S35 applied twice"):
+        transform(transform(_recorded()[name]))
+    for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):
+        with pytest.raises(AssertionError, match="S35 touched 0 rows"):
+            json_sanction(with_long_con_version)(_recorded()[untouched])
+    live = next(row for row in registry.catalog() if row["slug"] == "the-long-con")
+    assert live["version"] == "0.2.0"
+
+
 def test_the_neon_catalogue_sanction_is_exact() -> None:
     """S30 moves NEON CITY's row's `paths` (two keys), `settings` (one key) and `ui`, and nothing else; never twice."""
     from engine.games import registry
@@ -2308,3 +2396,41 @@ def test_the_neon_forage_sanction_is_exact() -> None:
     live = next(row for row in registry.catalog() if row["slug"] == "neon-city")
     assert live["paths"]["procgen_templates"] == NEON_PROCGEN
     assert live["playable"] is True and live["problems"] == []
+
+
+def test_the_long_con_catalogue_sanction_is_exact() -> None:
+    """S34 moves THE LONG CON's row's `paths` (six keys), `settings` (three keys) and `ui`, and nothing else; never
+    twice; the live row carries them, playable with no problem."""
+    from engine.games import registry
+
+    name, transform = LONG_CON_CATALOGUE_SANCTION
+    before = json.loads(_recorded()[name])
+    after = json.loads(transform(_recorded()[name]))
+    assert len(before["json"]["games"]) == len(after["json"]["games"])
+    for old, new in zip(before["json"]["games"], after["json"]["games"], strict=True):
+        changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+        assert changed == ({"paths", "settings", "ui"} if old.get("slug") == "the-long-con" else set()), changed
+        if old.get("slug") == "the-long-con":
+            assert {k for k in set(old["paths"]) | set(new["paths"])
+                    if old["paths"].get(k) != new["paths"].get(k)} == set(LONG_CON_PATHS)
+            assert {k for k in set(old["settings"]) | set(new["settings"])
+                    if old["settings"].get(k) != new["settings"].get(k)} == {
+                "world.tick_hours", "world.tick_max_hours", "trade.scheduled_vendors"}
+    with pytest.raises(AssertionError, match="S34 applied twice"):
+        transform(transform(_recorded()[name]))
+    for untouched in ("games_active.json", "games_clockwork-dark.json", "games_hue-and-cry.json"):
+        with pytest.raises(AssertionError, match="S34 touched 0 rows"):
+            json_sanction(with_long_con_catalogue)(_recorded()[untouched])
+    live = next(row for row in registry.catalog() if row["slug"] == "the-long-con")
+    assert {key: live["paths"][key] for key in LONG_CON_PATHS} == LONG_CON_PATHS
+    assert live["settings"]["world.tick_hours"] == 0.0 and live["settings"]["world.tick_max_hours"] == 0.0
+    assert live["settings"]["trade.scheduled_vendors"] is True
+    assert live["ui"] == {"plugin": "the-long-con", "panels": LONG_CON_PANELS}
+    assert live["playable"] is True and live["problems"] == []
+    # The transform writes what the live row carries: `settings` and `ui` whole, and `paths` whole but S12's
+    # `sounds` (the live row carries it, the recording does not) and `saves` (the recording's storage root, which
+    # a test's live row does not carry). v0.29.0 T14: was compared by S34's six keys alone.
+    expected = next(row for row in after["json"]["games"] if row["slug"] == "the-long-con")
+    assert {k: live[k] for k in ("settings", "ui")} == {k: expected[k] for k in ("settings", "ui")}
+    assert {k: v for k, v in live["paths"].items() if k not in ("sounds", "saves")} == {
+        k: v for k, v in expected["paths"].items() if k not in ("sounds", "saves")}

@@ -73,6 +73,8 @@ HEAVY_UNITS: dict[str, int] = {
     "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[15.0]": 4,
     "tests/test_simulate_social.py::test_phone_rows_hold_at_every_latency[30.0]": 4,
     "tests/test_simulate_thief.py::measured_collisions": 3,
+    # v0.29.0 T9: the module's CLI runs, started together (THE LONG CON's goldens joined them; 202 s measured).
+    "tests/test_simulate_thief.py::cli_runs": 4,
     "tests/test_hue_and_cry.py::measured_living": 3,
     "tests/test_hue_and_cry.py::measured_law": 2,
     "tests/test_hue_and_cry.py::measured_agendas": 2,

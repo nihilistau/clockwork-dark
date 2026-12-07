@@ -4,7 +4,11 @@
 # below must be a class id in data/rules/endings.yaml, and every `id:` must
 # have a card in the file named by `prose_source`.
 #
-# Version: v0.1.0 [2026-08-15]
+# Six endings (v0.29.0 T7, spec §4.2), each locked by name at its own door. `echo_speaker` names a real
+# person's id from data/world/npc_schedules.yaml, but NO ENGINE CODE READS IT (`grep echo_speaker engine/` is
+# empty): dead data in every story, recorded (spec §14), the ids made real and the key left.
+#
+# Version: v0.3.0 [2026-12-08]
 
 version: 1
 prose_source: epilogue_cards.yaml
@@ -13,7 +17,23 @@ time_line_template: >-
   Eleven minutes in the client chair, and {garden_days} {garden_days_word}
   to get to the bottom of it.
 
-render_order: [title, card_m, card_g, echoes, time_line, gallery_unlock]
+render_order: [title, card_m, card_g, echoes, counterfactuals, time_line, gallery_unlock]
+
+# Counterfactual echoes (v0.29.0 T10, spec §5.9; engine/game/counterfactuals.py, the Garden's and NEON CITY's
+# shape). At a door the engine projects the road taken and up to two roads not taken ONE day ahead with no model,
+# and keeps the two that differed most. `{not_taken}` is the engine's chip wording for the road not taken,
+# `{ending}` the ending's title, `{day_end}` the day the projection stops at. Open endings only; a locked one or
+# the fail-forward is never named. Kept: T9 measured a line in every drifter run. `ending_closer` says only
+# that another door was open (corrected at v0.29.0 T14: it said "a day away", which the one-day horizon
+# does not measure).
+counterfactuals:
+  horizon_days: 1
+  max_alternatives: 2
+  max_shown: 2
+  text:
+    ending_closer: "Another door was still open. Had you gone with “{not_taken}”, “{ending}” would have stood nearer by day {day_end}."
+    ending_further: "You took the near door. Had you gone with “{not_taken}”, “{ending}” would have stood further off by day {day_end}."
+    thread: "Had you gone with “{not_taken}”, the money on the table would have gone to another pair of hands by day {day_end}."
 
 endings:
 
@@ -21,8 +41,29 @@ endings:
     class: clean_hands
     title: "Clean Hands"
     gallery_key: office_window_rain
-    echo_speaker: [npc_bette]
+    echo_speaker: [npc_ruse]
     ng_plus_seed: owed_a_favour
+
+  - id: fourth_page
+    class: fourth_page
+    title: "The Fourth Page"
+    gallery_key: the_fourth_page
+    echo_speaker: [npc_farrow]
+    ng_plus_seed: null
+
+  - id: sarns_arithmetic
+    class: sarns_arithmetic
+    title: "Sarn's Arithmetic"
+    gallery_key: gold_leaf_arithmetic
+    echo_speaker: [npc_sarn]
+    ng_plus_seed: null
+
+  - id: the_second_envelope
+    class: the_second_envelope
+    title: "The Second Envelope"
+    gallery_key: hillcrest_gloves
+    echo_speaker: [npc_delphine]
+    ng_plus_seed: null
 
   - id: the_frame_holds
     class: the_frame_holds

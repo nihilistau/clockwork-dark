@@ -1,0 +1,40 @@
+# THE LONG CON -- R1, the third drawer (v0.29.0 spec §4.4, Act II, optional, §15): the Ninth, Ruse at his
+# desk (08-17), standing 50 or more, the obituary read, the brother's file not yet asked for. Repeatable: a
+# `not_yet` re-deals on the next visit in his hours.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: r1_the_third_drawer
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: precinct_steps }
+    - { npc_here: npc_ruse }
+    - { value: { name: standing, min: 50 } }
+    - { flag: nf_read_the_obituary }
+    - none: [ { flag: nf_brothers_file } ]
+cards:
+  - id: R1_the_third_drawer
+    required: true
+    tags: [menu, gm]
+    title: "The Third Drawer"
+    text: >-
+      INTENT: the detective's brother's file has been in Ruse's third drawer for six years, and Ruse signed for
+      the drowned man on the fourth. CONSTRAINTS: Ruse opens the drawer only for somebody the city still
+      vouches for; he says nothing about the fourth. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: ask_for_the_file
+        label: "Ask for your brother's file"
+        text: "Ask Ruse, as his old partner, for what is in the third drawer."
+        gate:
+          on_pass:
+            effects:
+              - { type: value, name: standing, delta: -4, why: "the squad room saw Ruse open the drawer for you" }
+              - { type: flag, flag: nf_brothers_file }
+              - type: ledger_fact
+                kind: secret
+                text: "Your brother was the first body Ruse ever identified for Sarn's books."
+      - id: not_yet
+        label: "Not yet"
+        text: "Leave the drawer shut, and let him think you never wondered."

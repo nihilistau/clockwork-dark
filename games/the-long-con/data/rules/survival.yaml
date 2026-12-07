@@ -1,0 +1,36 @@
+# THE LONG CON -- the body in this city (v0.29.0 spec §5.6).
+#
+# NO HUNGER. Nothing in this story is food (data/items/goods.yaml: "nothing eats"), and until this file the
+# engine's default accrued hunger anyway and told the narrator the detective was starving by day 3
+# (engine/game/survival.py::tick, a story with no survival.yaml). `per_hour: 0` accrues none, and the
+# `max: 0` ceiling brings an older save's hunger to 0 on its first action that spends hours.
+#
+# REST IS NEVER GATED (AGENTS.md rule 6). The bed is the office's; anywhere else it falls back to the short
+# rest. The bed is named `sleep_bed` because `survival.sleep_until` looks only for that name and
+# `sleep_rough` (engine/skills/builtin/mechanics.py). No validator reads this file: the 72-hour hunger test
+# in tests/test_long_con_doors.py is its guard.
+#
+# Version: v0.2.0 [2026-12-07]
+
+version: 1
+
+hunger:
+  per_hour: 0
+  max: 0
+
+rest:
+  sleep_bed:
+    label: "the cot in the back room"
+    text: "The cot in the back room, the radiator knocking, the laundry's steam coming up through the boards. You sleep like a man with nothing on his conscience, which is a skill."
+    hours: 8
+    stamina: full
+    hp: 20
+    locations: [the_office]
+    fallback: rest_short
+
+  rest_short:
+    label: "an hour off your feet"
+    text: "A booth, a bench, a parked car you have no business in. Twenty minutes with your eyes shut and your hat over them."
+    hours: 2
+    stamina: 20
+    hp: 0

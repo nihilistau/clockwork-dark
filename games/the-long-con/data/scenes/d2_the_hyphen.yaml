@@ -1,0 +1,42 @@
+# THE LONG CON -- D2, the hyphen (v0.29.0 spec §4.4, Act II): Hillcrest (behind its gate) or Club Mirado
+# (Revision 1, I1: Delphine there 17-20, so the hyphen does not wait on the retainer), Delphine there, the
+# obituary read, the hyphen not yet named. A persuasion check; a failure winds the frame +1 (a direct writer).
+# Repeatable: a `not_yet` or a failure re-deals on the next visit in her hours.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.1 [2026-12-08]
+id: d2_the_hyphen
+draw: 1
+repeatable: true
+when:
+  all:
+    - any: [ { at_location: hillcrest }, { at_location: club_mirado } ]
+    - { npc_here: npc_delphine }
+    - { flag: nf_read_the_obituary }
+    - none: [ { flag: nf_hyphen_named } ]
+cards:
+  - id: D2_the_hyphen
+    required: true
+    tags: [menu, gm]
+    title: "The Hyphen"
+    text: >-
+      INTENT: the man who identified the body was A. Ruse, Lieutenant, and the client's name is Ruse-Bellamy.
+      CONSTRAINTS: she answers a question asked well and only that one; she does not take off her gloves.
+      MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: ask_about_the_hyphen
+        label: "Ask about the hyphen"
+        text: "Ask Delphine, quietly, whose name comes before the hyphen."
+        gate:
+          check: { skill: persuasion, difficulty: standard }
+          on_pass:
+            effects:
+              - { type: flag, flag: nf_hyphen_named }
+          on_fail:
+            text: "She finishes her drink, and somebody at the next table remembers you asked."
+            effects:
+              - { type: value, name: heat, delta: 4, why: "you asked a Hillcrest widow about her family in public" }
+              - { type: value, name: the_frame, delta: 1 }
+      - id: not_yet
+        label: "Not yet"
+        text: "Let the hyphen sit. She notices you not asking."

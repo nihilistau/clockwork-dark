@@ -657,8 +657,9 @@ let go (it runs a waiting `end_after_turn`).
 Inside a session the phone's clock moves only by the player's actions (the
 wall-clock tick is off; `wait` passes time on request). A new run is born at
 19:00 on day 1 (`creation.yaml`'s `start_hour`, given to the new `GameState`
-by `procgen.new_game_state`: a birth, no hour advanced; every other story
-keeps 08:00). Since v0.23.0 the default is `social.away.mode: none`
+by `procgen.new_game_state`: a birth, no hour advanced; a story with no phone
+may declare its own, as THE LONG CON's `entry.start_hour: 15` since v0.29.0,
+and every other story keeps 08:00). Since v0.23.0 the default is `social.away.mode: none`
 (spec §3.6): a returning player picks up at the same in-game minute, and
 the lock screen shows what was waiting. Under `mode: real` (kept as an
 option), when the player comes back -- `SessionStore.resume`, after
@@ -750,6 +751,11 @@ sleep is the most expensive safe thing you can do, and it has to stay that way.
 Rest never refuses. A bed you cannot reach downgrades to sleeping rough (a
 survival check, worse outcome on a failure). **Any location gate on rest
 rebuilds the soft-lock**; see DESIGN_REVIEW.md issue R-04.
+
+Hunger is a story's to turn off. A story with its own `survival.yaml` sets
+`hunger.per_hour` and `max` (THE LONG CON declares 0 and 0 since v0.29.0: nothing
+there is food); a story with no such file still accrues the engine default of
+2/hour (The Wicked Garden and Dev Story; docs/GOVERNANCE.md).
 
 ### Dice & Skill Checks (`engine/game/checks.py`)
 

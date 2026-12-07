@@ -1,0 +1,59 @@
+# THE LONG CON -- C1, who dresses a man (v0.29.0 spec §4.4, Act I): the Cadenza, Sonia there (13-04),
+# the case at `ask_the_bar`. A favour, a good bottle or a laugh; no `not_yet` (Plan decision 6). A laugh that
+# does not land leaves the stage waiting, so the deck is repeatable and deals again on the next visit.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: c1_who_dresses_a_man
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: cadenza_bar }
+    - { npc_here: npc_sonia }
+    - { quest_state: { quest: the_dead_man_photographed, status: active } }
+    - { quest_state: { quest: the_dead_man_photographed, stage_at_least: 1 } }
+    - none: [ { quest_state: { quest: the_dead_man_photographed, stage_at_least: 2 } } ]
+cards:
+  - id: C1_who_dresses_a_man
+    required: true
+    tags: [menu, gm]
+    title: "Who Dresses a Man"
+    text: >-
+      INTENT: Sonia looks at the suit in the photograph and knows it was given, not bought, and by whom.
+      CONSTRAINTS: she does not say the name until the detective has paid for it in something; the bar is not
+      a private room. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: spend_a_favour
+        label: "Call in a favour"
+        text: "Remind Sonia of the thing you did for her once, and put it on her tab."
+        gate:
+          on_pass:
+            effects:
+              - { type: value, name: standing, delta: -8, why: "you spent a favour to get a name" }
+              - { type: value, name: heat, delta: 6, why: "Sonia's bar is not a private room" }
+              - { type: flag, flag: nf_sonia_named_the_tailor }
+              - { type: thread, op: seal, template: sonias_tab }
+      - id: the_good_bottle
+        label: "Put the bonded rye on the bar"
+        text: "Set the bottle of bonded rye on the bar and let her pour the first one for herself."
+        when: { has_item: bonded_rye }
+        gate:
+          on_pass:
+            effects:
+              - { type: remove_item, item_id: bonded_rye, qty: 1 }
+              - { type: value, name: heat, delta: 6, why: "Sonia's bar is not a private room" }
+              - { type: flag, flag: nf_sonia_named_the_tailor }
+      - id: make_her_laugh
+        label: "Make her laugh"
+        text: "Tell Sonia the one about the lieutenant and the laundry, and ask her about the suit."
+        gate:
+          check: { skill: persuasion, difficulty: standard }
+          on_pass:
+            effects:
+              - { type: value, name: heat, delta: 6, why: "Sonia's bar is not a private room" }
+              - { type: flag, flag: nf_sonia_named_the_tailor }
+          on_fail:
+            text: "She polishes a glass that is already dry and tells you nothing at all."
+            effects:
+              - { type: value, name: standing, delta: -4, why: "a joke that did not land at the Cadenza" }

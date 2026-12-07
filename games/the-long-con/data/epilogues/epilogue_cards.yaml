@@ -6,7 +6,7 @@
 #   card_m  the mortal card: what happens to you
 #   card_g  the city's card: what the place does with it
 #
-# Version: v0.1.0 [2026-08-15]
+# Version: v0.2.0 [2026-12-08]
 
 version: 1
 
@@ -15,9 +15,10 @@ cards:
   clean_hands:
     title: "Clean Hands"
     card_m: |-
-      The Ledger runs it on the fourth page, under a headline that manages to be
-      accurate and dull at the same time, which is Bette's whole craft. Your
-      name is in the eleventh paragraph, spelled right.
+      It is in the record now, with a number and a date and the desk
+      sergeant's initials, and two uniforms who will say under oath what they
+      heard on the precinct steps. Ruse does not thank you. He does not need
+      to; he is still a lieutenant, and he knows whose voice kept him one.
 
       Work comes in for a while after that. Not good work -- nobody with good
       work wants a man who reads manifests -- but enough of it, and it pays on
@@ -27,6 +28,54 @@ cards:
       windows, which in this city is the loudest thing anybody can say. The
       drying room gets a new lock, and the hook nearest the door stays empty,
       and the men who work down there stop putting their coats on it.
+
+  fourth_page:
+    title: "The Fourth Page"
+    card_m: |-
+      The Ledger runs it on the fourth page, under a headline that manages to be
+      accurate and dull at the same time, which is Bette's whole craft. Your
+      name is in the eleventh paragraph, spelled right.
+
+      She sends a bottle up the stairs the morning it runs, with no card. You
+      do not drink it. You put it on the shelf beside the photograph, where it
+      can remind you that you are square with one person in this city.
+    card_g: |-
+      Nobody at the Ninth comments. Nobody has to: the paper is on every desk
+      by eight, folded to the fourth page. The weighbridge gets a new clerk who
+      writes in ink. Somewhere on the hill a woman in good gloves cancels her
+      subscription, and The Ledger prints the letter.
+
+  sarns_arithmetic:
+    title: "Sarn's Arithmetic"
+    card_m: |-
+      The envelopes come on the first of the month, no name, the right amount.
+      You buy a better coat. You stop taking the harbour road after dark,
+      not because anybody told you to, but because nobody needs to now.
+
+      Sometimes, at the back table, Sarn lifts a glass an inch when you come
+      in. It is the most anyone in this city has ever paid you for keeping
+      quiet, and the only kind of respect he has.
+    card_g: |-
+      The drowning stays a drowning. The manifest stays corrected, and the
+      correction stays in pencil, and the boats come in on the tide the way
+      they always did. The city goes on running on arithmetic that never
+      touches paper, and now some of it is yours.
+
+  the_second_envelope:
+    title: "The Second Envelope"
+    card_m: |-
+      The second envelope is thicker than the first, and there is no note in
+      it, because a note would be a thing a person could keep. You pay three
+      months on the office and have the glass redone, and the extra Vance
+      stays, because you cannot afford to be somebody else.
+
+      You see her once more, across the Mirado, at a table she does not pay
+      for. She does not look at you. That was what the money was for.
+    card_g: |-
+      Nobody downtown ever learns there was a coat. The case of the man in the
+      harbour is closed by the coroner in eleven minutes, and the house on the
+      hill keeps its deeds in a dead man's name, and the laundry under your
+      office goes on washing other people's coats, and nobody asks whose.
 
   the_frame_holds:
     title: "The Frame Holds"

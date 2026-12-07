@@ -1,4 +1,4 @@
-# THE LONG CON -- vendor stock. Prices in copper.
+# THE LONG CON -- vendor stock. Prices in dollars (`trade.yaml` `currency_format`).
 #
 # Read through `paths.economy`. Every TOP-LEVEL key is an NPC id -- the
 # loader treats this file as a flat vendor table, so nothing else may live
@@ -39,6 +39,8 @@ npc_pell:
     bonded_rye: { price: 21 }
     # He has one, and when it is gone he has another one.
     press_pass: { price: 18 }
+    # A light for the drying room's stairs (v0.29.0 spec §3.4, §4.6). He names no buying price for it.
+    hand_lamp: { price: 8 }
   buys:
     # He pays properly for this because it is his actual trade, and because
     # it is the one thing in the registry with no use but its price -- the

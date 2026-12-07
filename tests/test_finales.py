@@ -36,6 +36,7 @@ from engine.persistence import reset_save_store
 from endings_driver import Door, EndingDoor, drive
 from tests import clockwork_doors as cd
 from tests import garden_doors as gd
+from tests import long_con_walks as lw
 from tests import neon_walks as nw
 # The measured standing A Lantern gates on, pinned to endings.yaml by
 # test_hue_and_cry.py::test_a_lanterns_standing_is_the_measured_one.
@@ -849,11 +850,15 @@ ENDING_DOORS = [
       for path, ending in nw.ENDING_OF.items() if path != "third_knockout"],
     EndingDoor("neon-city", "a_name_they_stopped_saying", Door.death(), nw.walk_to("third_knockout"),
                seed=nw.SEEDS["third_knockout"]),
+    # THE LONG CON (v0.29.0 §4.3): eight doors for six endings, every one walked card-only
+    # (tests/long_con_walks.py), every ending locked by name.
+    *[EndingDoor("the-long-con", ending, Door.card(*lw.DOORS[path]), lw.walk_to(path), seed=lw.SEEDS[path])
+      for path, ending in lw.ENDING_OF.items()],
 ]
 
 #: Stories whose every declared ending must have a row above (and, for each
 #: gate clause of each earned ending, an UNEARNED_DOORS row below).
-COMPLETE_DOORS = {"hue-and-cry", "clockwork-dark", "wicked-garden", "neon-city"}
+COMPLETE_DOORS = {"hue-and-cry", "clockwork-dark", "wicked-garden", "neon-city", "the-long-con"}
 
 
 @pytest.mark.parametrize("case", ENDING_DOORS, ids=[c.label() for c in ENDING_DOORS])
@@ -1066,6 +1071,16 @@ UNEARNED_DOORS = [
                    clause,
                    nw.UNEARNED_SEEDS.get((ending, clause), nw.SEEDS[ending]), "neon-city", "the_grid")
       for (ending, clause) in nw.UNEARNED],
+    # THE LONG CON (v0.29.0 §12.1): every clause of every earned ending but those UNFAILABLE names, each at its
+    # ending's first door (tests/long_con_walks.py FIRST_DOOR; `door_of` names the one row that stands at AR1)
+    # with that clause's writer avoided or undone. Every door deck reads its ending's eligibility in its own
+    # `when:` (the menus' and the interview's), so the driver refuses on the deck's `when:`; the walk itself
+    # asserts every other part of that `when:` holds where it ends (`door_holds`, T8 fix round 1).
+    *[UnearnedDoor(ending, Door.card(*lw.DOORS[lw.door_of(ending, clause)]), lw.unearned(ending, clause),
+                   r"own `when:` does not hold", clause,
+                   lw.UNEARNED_SEEDS.get((ending, clause), lw.SEEDS[lw.FIRST_DOOR[ending]]),
+                   "the-long-con", "the_office")
+      for (ending, clause) in lw.UNEARNED],
 ]
 
 
@@ -1127,6 +1142,9 @@ UNFAILABLE = {
         ("blackout", "crossed"),
         *nw.UNWALKABLE,
     },
+    # THE LONG CON: every clause has a walk (tests/long_con_walks.py UNEARNED) but those no card-only walk
+    # leaves alone unmet at seeds 1-20 (long_con_walks.UNWALKABLE, each with its reason).
+    "the-long-con": {*lw.UNWALKABLE},
 }
 
 
@@ -1381,36 +1399,67 @@ def test_the_doors_carry_the_locks_and_the_finale_carries_none() -> None:
 
 def test_the_long_cons_clock_can_fill_from_the_graph() -> None:
     """
-    ``the_frame`` was deadlocked at 1 of 4 segments.
+    ``the_frame`` fills to 4 from play, and the interview is forced on that turn.
 
-    Its three advance rules key on ``heat >= 55``, ``standing <= 20`` and one
-    flag -- and the ONLY content that wrote heat or standing was the deck the
-    clock is supposed to force. The clock could not fill without the scene, and
-    the scene could not arrive without the clock. The case quest moves both
-    meters now, so playing the case is what brings the car to the kerb.
+    What this held before (v0.29.0 spec §1.5): ``>= 3``. The three advance rules
+    (``heat >= 55``, ``standing <= 20``, the cold-room flag) each fire once, so
+    the clock's ceiling was 3 of its 4 and ``frame_full`` never fired: the deck
+    the hybrid exists to deal was dealt by no play, and the assertion sat
+    exactly on the ceiling. Since v0.29.0 T6 the frame has two more rules (the
+    burning heat, the report to her) and direct writers on beats (a failed
+    ``H2`` or ``D2``, the car, Sarn's marker broken), and ``frame_full`` no
+    longer resets it. From a new game, through the writers' own effects and
+    ``advance_time``: a failed ``H2`` (+1), the report (+1 at the next hour),
+    the case's heat (46, then the cold room's +16) and the cold room (+1 each).
     """
     _activate("the-long-con")
     try:
-        from engine.game import clocks
-        from engine.game.state import GameState
+        from engine.content import director
+        from engine.game import clocks, procgen
+        from engine.game.clock import advance_time
+        from engine.game.effects import apply_effect
 
-        state = GameState(location_id="the_office")
-        state.meters["heat"] = 60.0
-        state.meters["standing"] = 15.0
-        state.flags["nf_opened_the_cold_room"] = True
+        state = procgen.new_game_state(player_name="Ash", seed=7)
+        state.location_id = "precinct_steps"
+        for delta in (6, 4, 6):                                   # L1 failed, L1, C1
+            apply_effect(state, {"type": "value", "name": "heat", "delta": delta})
+        apply_effect(state, {"type": "value", "name": "heat", "delta": 12})          # H2 failed
+        apply_effect(state, {"type": "value", "name": "the_frame", "delta": 1})      # its frame +1
+        apply_effect(state, {"type": "value", "name": "heat", "delta": 8})           # H2 passed
+        apply_effect(state, {"type": "flag", "flag": "reported_to_her"})             # D3
+        advance_time(state, 2.0)
+        assert clocks.value_of(state, "the_frame") == 2
+        assert state.flags.get("being_looked_at") and not state.flags.get("clock_beat_frame_full")
+        assert "the_interview" not in clocks.forced_scenes(state)
+        apply_effect(state, {"type": "value", "name": "heat", "delta": 16})          # D1
+        apply_effect(state, {"type": "flag", "flag": "nf_opened_the_cold_room"})
+        assert clocks.value_of(state, "the_frame") == 2
+        advance_time(state, 2.0)
 
-        clocks.resolve(state)
-
-        assert clocks.value_of(state, "the_frame") >= 3, (
+        assert clocks.value_of(state, "the_frame") == 4, (
             "the frame cannot fill from graph play; it is still waiting on the "
             "deck it is supposed to force"
         )
+        assert "the_interview" in clocks.forced_scenes(state)
+        assert director.due(state) == ("the_interview", "", "forced")
     finally:
         registry.deactivate()
 
 
-def test_the_long_cons_case_quest_ends_the_story() -> None:
-    """The quest had no ``on_complete`` at all: four stages, then nothing."""
+def test_the_long_cons_case_closing_opens_the_doors_and_ends_nothing() -> None:
+    """
+    The case's ``on_complete`` writes ``the_case_closed`` and its ledger fact,
+    and locks nothing.
+
+    What this held before: the quest had no ``on_complete`` at all (four
+    stages, then nothing), and then an id-less ``ending_lock`` and the module,
+    so the highest-scoring eligible class ended the story the moment the case
+    closed. Since v0.29.0 T7 every ending is locked by name at its own door
+    (spec §4.1, §4.3): the precinct's corridor, the Ledger's fourth page,
+    Sarn's table, Delphine's garden door, the statement and the second car,
+    the drawer that locks and the inquest. Closing the case opens the first
+    four and the drawer; it ends nothing.
+    """
     _activate("the-long-con")
     try:
         import yaml
@@ -1422,13 +1471,12 @@ def test_the_long_cons_case_quest_ends_the_story() -> None:
                 encoding="utf-8",
             )
         )
-        effects = [
-            str(e.get("type"))
-            for e in ((raw.get("on_complete") or {}).get("effects") or [])
-            if isinstance(e, dict)
-        ]
-        assert "ending_lock" in effects and "ending_module" in effects, (
-            "closing the case does not end the story"
+        effects = [e for e in ((raw.get("on_complete") or {}).get("effects") or []) if isinstance(e, dict)]
+        kinds = [str(e.get("type")) for e in effects]
+        assert {"type": "flag", "flag": "the_case_closed"} in effects
+        assert "ledger_fact" in kinds
+        assert "ending_lock" not in kinds and "ending_module" not in kinds, (
+            "closing the case still ends the story; the doors should"
         )
     finally:
         registry.deactivate()

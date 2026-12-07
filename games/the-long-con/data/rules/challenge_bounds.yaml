@@ -1,0 +1,12 @@
+# THE LONG CON -- effect bounds for AUTHORED content (v0.29.0 spec §5.5).
+#
+# The engine's base table caps gold at 25 and a declared value at max(1, round(span / 6))
+# (engine/challenges/spec.py: SCHEMA_CEILING_FRACTION): heat 17, the frame 1. This story's retainer pays
+# $50 twice and Sarn $40, and the interview's coat beat takes the frame down by 2, so its own word, read at
+# precedence 3, lets those arrive. Heat needs no row: its largest write is the cold room's +16. The story
+# declares no `paths.challenges`, so no model-composed outcome reads these. V1
+# (validation.check_truncated_content) reports any authored effect still dropped or clamped as an ERROR.
+version: 1
+ceilings:
+  gold: 50
+  the_frame: 2

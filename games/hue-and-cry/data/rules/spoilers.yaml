@@ -2,8 +2,9 @@
 #
 # Found by fixed filename inside `paths.rules`; read by
 # engine/lore/interceptors.py. Below `awareness.spoiler_gate_threshold` each
-# `term` is rewritten to `instead`, out of narration and out of prompt blocks
-# wrapped in `mark_spoiler`. Above it, nothing is touched.
+# `term` is rewritten to `instead` in prompt blocks wrapped in `mark_spoiler`,
+# never in what the model writes (the narration half is NOT WIRED,
+# docs/GOVERNANCE.md). Above it, nothing is touched.
 #
 # The real Magpie's name is NOT here, and must never be. It is chosen by the
 # seed from three people, which makes it a runtime value rather than a table

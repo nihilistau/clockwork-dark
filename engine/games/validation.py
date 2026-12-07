@@ -710,6 +710,7 @@ class StoryValidator:
         self.check_endless()
         self.check_social()
         self.check_opening()
+        self.check_start_hour()
         self.check_law_effects()
         self.check_death_rules()
         self.check_set_pieces()
@@ -3093,6 +3094,27 @@ class StoryValidator:
             for problem in problems(row, deeds=deeds, encounters=encounters,
                                     values=self.declared_values):
                 self._add(source, f"entry.opening.{row.get('id') or '?'}", problem)
+
+    # -- the start hour (v0.29.0 E1) -----------------------------------------
+
+    def check_start_hour(self) -> None:
+        """
+        ``entry.start_hour``, the hour a new run is born at
+        (``engine/game/procgen.py::_story_start``): an int 0-23, a bool not
+        counting. Anything else is read as undeclared, so the run would start
+        at 08:00 with nothing said. A phone story (``paths.social``) takes its
+        hour from ``creation.yaml`` and never reads this key, so the two
+        together are refused rather than one silently ignored.
+        """
+        entry = self.manifest.entry or {}
+        if "start_hour" not in entry:
+            return
+        raw = entry.get("start_hour")
+        if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 23:
+            self._add("game.yaml", "entry.start_hour", f"entry.start_hour must be an integer 0-23, got {raw!r}")
+        if (self.manifest.paths or {}).get("social"):
+            self._add("game.yaml", "entry.start_hour",
+                      "entry.start_hour and paths.social both set a new run's hour: declare one")
 
     # -- law effects in content (v0.17 T4 fix round 1) ----------------------
 

@@ -229,6 +229,8 @@ export const OVERLAY_PROBES = {
   "wicked-garden": ["c", "b", "m"],
   // NEON CITY's three (v0.28.0 T11b): the paper, the kit and the roads.
   "neon-city": ["p", "k", "r"],
+  // THE LONG CON's one (v0.29.0 T11): the book. `k` and `m` stay core's clue board and map.
+  "the-long-con": ["b"],
 };
 
 /**

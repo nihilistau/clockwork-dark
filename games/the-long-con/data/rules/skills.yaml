@@ -36,10 +36,10 @@ skills:
     description: "Books, old marks, knowing what a thing means before touching it."
   craft:
     stat: craft
-    description: "Honest work done well, from bread to mended wheels."
+    description: "Paperwork, a column that adds, a lock that gives."
   survival:
     stat: wits
-    description: "Forage, weather, tracks, sleeping rough and waking up."
+    description: "The street: rain, a tail, a night with nowhere to be."
   nerve:
     stat: grit
     description: "Standing still when standing still is the hard part."
@@ -63,13 +63,14 @@ default_difficulty: standard
 degrees:
   # WAS 10, THE GRAPH TEMPLATE'S NUMBER, AND UNREACHABLE HERE. A `standard`
   # check is DC 13, so margin 10 needs a total of 23. The best build in this
-  # story is +1 -- the fixer's persuasion, on an untouched presence 10 plus
-  # `skill_bonus: 1` -- so a natural 20 makes 21: margin 8. The flagship
-  # shipped the same dead band and fixed it the same way
-  # (games/clockwork-dark/data/rules/skills.yaml).
+  # story is +2 -- the gumshoe's nerve (grit 12, +1, and `skill_bonus: 1`)
+  # and the fixer's persuasion (presence 12 likewise) -- so a natural 20
+  # makes 22: margin 9. The flagship shipped the same dead band and fixed
+  # it the same way (games/clockwork-dark/data/rules/skills.yaml).
   #
-  # 6 needs a total of 19: a natural 18+ for the fixer talking (15% of
-  # rolls), 19+ for anyone at +0 (10%) -- the flagship's number.
+  # 6 needs a total of 19: a natural 17+ for the gumshoe holding his nerve
+  # or the fixer talking (20% of rolls), 19+ for anyone at +0 (10%) -- the
+  # flagship's number.
   #
   # The NUMBER is not the guard: tests/test_checks.py::
   # test_every_declared_degree_is_reachable_by_some_shipped_build runs for

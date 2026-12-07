@@ -1,36 +1,49 @@
-# THE LONG CON -- the interview.
+# THE LONG CON -- the interview, part one: the parked car (v0.29.0 spec §4.4, Act III).
 #
-# NOT A DAY. This story has no day-decks; it is a graph, and the player walks
-# it. This deck exists to be DEALT, once, when `the_frame` fills --
-# data/rules/clocks.yaml names it in `forces_scene`.
+# NOT A DAY. This story has no day-decks; it is a graph, and the player walks it. This deck is DEALT, once,
+# when `the_frame` fills: data/rules/clocks.yaml's `frame_full` names it in `forces_scene`. That pairing is
+# what makes this story a hybrid -- roads with hours on them and an authored set-piece in the middle of them
+# -- so the deck id here and the `forces_scene:` value there are one coupling, and the id stays
+# `the_interview` (the clock and every recording name it), not its card's id in lower case.
 #
-# That pairing is what makes this story a hybrid: roads with hours on them and
-# an authored set-piece in the middle of them. A clock whose forced scene does
-# not exist is a promise with nothing behind it, so the deck id here and the
-# `forces_scene:` value there are one coupling.
+# THE DECK'S `when:` (Revision 1, C1) reads `clock_beat_frame_full`, the flag `apply_mutations` writes when
+# `frame_full` fires -- not `being_looked_at`, which `frame_half` writes at 2: any unplayed deck whose `when:`
+# holds is dealt as scheduled, forced or not (`director.due`), so a deck keyed on the half-frame would deal
+# the interview at 2. Once `TI_01` has played, `ti_small_room_done` closes it.
 #
-# The scene: Ruse finally stops being your old partner about it.
+# HELD WHERE THE CAR FINDS YOU (spec §14, a ruling). No effect moves the player outside the Law's arrest,
+# which this story does not declare, so the small room is the back of the parked car outside the laundry,
+# and the prose and the receipt agree on where you are.
 #
-# Version: v0.1.0
+# The interview is five one-shot decks, dealt in order by their flags: this one (`ti_small_room_done`),
+# `ti_02_what_you_give_him` (`ti_answered`), then `ti_03_the_statement` (the frame holds) or
+# `ti_04_he_lets_you_out` (it does not; `ruse_let_you_walk`), and `ar1_the_car_is_parked` if the frame
+# fills again after he let you walk.
+#
+# Version: v0.2.0 [2026-12-08]
 
 id: the_interview
 draw: 1
+when:
+  all:
+    - { flag: clock_beat_frame_full }
+    - none: [ { flag: ti_small_room_done } ]
 
 cards:
 
-  # Always dealt. The confrontation IS the scene, so it does not compete on
-  # weight with anything.
   - id: TI_01_the_small_room
     required: true
     tags: [sequence, gm]
     title: "The Small Room"
     text: >-
-      INTENT: Ruse stops being your old partner and starts being a lieutenant.
-      SEQUENCE -- both beats resolve, in order.
+      INTENT: the Ninth's car is parked outside the laundry, its back door open, and Ruse is in the back
+      seat with a folder on his knee. He stops being your old partner and starts being a lieutenant.
+      CONSTRAINTS: the car does not move; the driver never turns round. SEQUENCE -- every beat resolves,
+      in order.
     beats:
       - id: TI_01_the_folder
         text: >-
-          He puts a folder on the table and does not open it. It is not thick.
+          He puts a folder on his knee and does not open it. It is not thick.
           The thin ones are worse, because a thin folder means somebody has
           already decided which pages matter.
         gate:
@@ -56,73 +69,18 @@ cards:
       - id: TI_01_your_brother
         text: >-
           The third drawer of his desk has your brother's file in it and has
-          had for six years. Whether he mentions it is not up to you. Judged,
-          not rolled.
+          had for six years. Whether he mentions it here, with the rain on the
+          roof of the car, is not up to you. Judged, not rolled.
         band:
           value: standing
           min: 1
           max: 5
-          text: "How much of the old partnership is left in the room."
-
-  # The player's move.
-  - id: TI_02_what_you_give_him
-    tags: [menu]
-    title: "What You Give Him"
-    weight: 2.0
-    text: >-
-      INTENT: the choice the case has been walking toward. MENU -- resolve
-      exactly the beat the player chose.
-    beats:
-      - id: TI_02_the_photograph
+          text: "How much of the old partnership is left in the car."
+      - id: TI_01_he_waits
         text: >-
-          You put the photograph on the table, face up, and let him read the
-          pencil on the back himself.
-        gate:
-          check:
-            stream: beat
-            chance: 0.5
-          on_pass:
-            text: >-
-              He looks at the date for a long moment and says nothing at all,
-              which from Ruse is a confession about somebody.
-            effects:
-              - { type: value, name: heat, delta: -8, why: "you gave him something first" }
-              - { type: flag, flag: nf_showed_ruse_the_photograph }
-          on_fail:
-            text: >-
-              He turns it over, reads the pencil, and puts it in the folder.
-              You do not get it back.
-            effects:
-              - { type: value, name: standing, delta: -5 }
-              - { type: flag, flag: nf_showed_ruse_the_photograph }
-      - id: TI_02_her_name
-        text: >-
-          You say the hyphen out loud. Ruse-Bellamy. You watch his face do the
-          arithmetic he has been avoiding.
-        gate:
-          when: { value: { name: heat, max: 60 } }
-          on_pass:
-            text: >-
-              "That is my sister," he says, in the flat voice of a man who has
-              been waiting eleven days for somebody to make him say it.
-            effects:
-              - { type: value, name: standing, delta: 6 }
-              - { type: flag, flag: nf_named_the_sister }
-          on_fail:
-            text: >-
-              He is already too far gone to hear it as anything but a threat,
-              and a threat in this room is a charge in the morning.
-            effects:
-              - { type: value, name: heat, delta: 15 }
-      - id: TI_02_nothing
-        text: >-
-          You give him the eleven years and nothing else. You wait him out.
+          He closes the folder and waits, the engine ticking as it cools, for
+          you to decide what you are going to give him.
         gate:
           on_pass:
-            text: >-
-              The radiator knocks. He lets it. Somewhere past the frosted glass
-              a typewriter starts and stops, and neither of you says a word
-              worth writing down.
             effects:
-              - { type: value, name: heat, delta: 6, why: "silence reads as something to hide" }
-              - { type: value, name: standing, delta: 2, why: "and as not being a rat" }
+              - { type: flag, flag: ti_small_room_done }

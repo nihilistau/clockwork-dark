@@ -1,0 +1,61 @@
+# THE LONG CON -- how often a road bites, and how a scene runs.
+#
+# Read by engine/game/encounter.py alongside road.yaml (every *.yaml under `paths.encounters` merges into one
+# table; this file carries config blocks only, no rows), on NEON CITY's shape
+# (games/neon-city/data/encounters/rules.yaml).
+#
+# WHY IT EXISTS (v0.29.0 T2). Until this file the story declared no `trigger:` block and no row a
+# `min_chance`, so `encounter.leg_chance` was 0.0 on every road and `a_car_that_keeps_pace` never fired, from
+# the story's v0.1.0 to v0.28.0 (found by v0.28.0 T9b's validator warning, "no leg can open an encounter").
+#
+# chance = (base + per_danger_dc * danger_dc) * time_of_day[now]
+#          - stealth_reduction_per_point * <the player's stealth modifier>
+#          clamped to [min_chance, max_chance]; 0 on a road of danger 0.
+#
+# The ladder is locations.yaml's: 2-3 the Ledger and club hops, 4-6 the beat and the money's roads, 9 the
+# drying room's stair. A player with stealth +0 meets a scene
+#
+#   danger    dawn     day     dusk    night
+#     2        5%      4%      6%      8%
+#     3        7%      6%      9%     12%
+#     4        10%     8%     12%     16%
+#     5        12%    10%     15%     20%
+#     6        14%    13%     18%     23%
+#     9        22%    19%     27%     35%
+#
+# so a day of errands on the beat costs a scene now and then, and the harbour at night is a road to think
+# about. Why each value:
+#   per_danger_dc 0.03   between the flagship's 0.028 and NEON CITY's 0.025: a walk here is a few legs a day,
+#                        and the bulls are a pressure, not a toll on every corner.
+#   time_of_day          the city keeps its hours; dusk and night are worse, the day is quieter.
+#   evil_progress 0.0    the story's doom rate is the frame, not `evil_progress`; heat and standing widen
+#                        the rows (`triggers.when`), not the chance.
+#   stealth 0.01         half the flagship's rate: a careful walker pays back some of the night, never all.
+#   min_chance 0.02      a road with any danger can always bite; a road of danger 0 never does.
+#   max_chance 0.35      the drying room at night is a coin worth respecting, never a certainty.
+version: 1
+trigger:
+  base: 0.0
+  per_danger_dc: 0.03
+  time_of_day: {dawn: 0.8, day: 0.7, dusk: 1.0, night: 1.3}
+  evil_progress_bonus: 0.0
+  stealth_reduction_per_point: 0.01
+  min_chance: 0.02
+  max_chance: 0.35
+
+# Scene shape (the flagship's): without it a failure's price could be paid up to three times over.
+scene:
+  max_rounds: 3
+  default_resolve: 3
+  degree_resolve: {crit_success: 5, success: 3, partial: 1, failure: 0}
+  # A failure ends it: the price IS the ending.
+  ends_on: [crit_success, failure]
+
+# A degree a row does not write falls back to one it does. Every row here writes all four.
+degree_fallback:
+  crit_success: [success]
+  success: [crit_success]
+  partial: [failure, success]
+  failure: [partial]
+
+# NO `default_approaches`: a free "back away" beside each row's three ways through would be an unpriced escape.

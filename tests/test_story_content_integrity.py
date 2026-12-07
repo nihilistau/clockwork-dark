@@ -46,11 +46,9 @@ def _manifest(slug: str) -> GameManifest:
 
 
 #: Advisories a shipped story carries as recorded debt, each with a CLAUDE.md Deliberately deferred row:
-#: (slug, source, ref_id, code). THE LONG CON's one road encounter never fires (no `trigger:` block, no row
-#: `min_chance`; v0.28.0 T9b's warning), left for its overhaul (v0.29.0).
-KNOWN_ADVISORIES: set[tuple[str, str, str, str]] = {
-    ("the-long-con", "games/the-long-con/data/encounters", "trigger", validation.NO_ENCOUNTER_TRIGGER),
-}
+#: (slug, source, ref_id, code). Empty since v0.29.0 T2: THE LONG CON's encounter table fires now (its
+#: `trigger:` block, data/encounters/rules.yaml), so no shipped story is warned.
+KNOWN_ADVISORIES: set[tuple[str, str, str, str]] = set()
 
 
 def _less_known_bound_debt(slug: str, issues: list) -> list:

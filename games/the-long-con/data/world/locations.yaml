@@ -12,6 +12,13 @@
 # `danger_dc` is the bulls, not muggers. A high number is a street where being
 # seen is the problem.
 #
+# GATED ROADS (v0.28.0 E1, engine/game/locations.py::road_refusal): an edge's
+# `requires:` closes that one direction, and its `refusals:` give the closed
+# road's sentence, keyed by the failing clause's `id`. The two roads up to
+# Hillcrest wait for the case to be taken (`nf_took_the_case`, written by the
+# retainer card `O1`); the roads down from the hill are always open. The harbour's stair down to the
+# drying room waits for a light (`hand_lamp`, v0.29.0 T6); the way back up is always open.
+#
 # Version: v0.1.0
 
 version: 1
@@ -94,7 +101,17 @@ locations:
     tags: [interior, money, night, dangerous]
     connections:
       cadenza_bar: { hours: 1, danger_dc: 3, awareness_delta: 1 }
-      hillcrest: { hours: 2, danger_dc: 4, awareness_delta: 1 }
+      # Gated (v0.29.0 spec §3.4): the hill is closed to a detective nobody hired. `O1`'s `take_her_money`
+      # writes `nf_took_the_case`; the way down from Hillcrest is always open.
+      hillcrest:
+        hours: 2
+        danger_dc: 4
+        awareness_delta: 1
+        requires:
+          all:
+            - { id: expected, flag: nf_took_the_case }
+        refusals:
+          expected: "The gates up here open for cars, not for men on foot, and nobody at the top of the hill is expecting you."
       harbour_road: { hours: 2, danger_dc: 6, awareness_delta: 2 }
 
   hillcrest:
@@ -123,8 +140,27 @@ locations:
       cadenza_bar: { hours: 2, danger_dc: 6, awareness_delta: 1 }
       precinct_steps: { hours: 2, danger_dc: 5, awareness_delta: 1 }
       club_mirado: { hours: 2, danger_dc: 6, awareness_delta: 2 }
-      hillcrest: { hours: 3, danger_dc: 5, awareness_delta: 1 }
-      the_drying_room: { hours: 1, danger_dc: 9, awareness_delta: 3 }
+      # Gated as the road from Club Mirado is (spec §3.4).
+      hillcrest:
+        hours: 3
+        danger_dc: 5
+        awareness_delta: 1
+        requires:
+          all:
+            - { id: expected, flag: nf_took_the_case }
+        refusals:
+          expected: "The gates up here open for cars, not for men on foot, and nobody at the top of the hill is expecting you."
+      # Gated (v0.29.0 spec §3.4): down there you take a light. Pell sells the lamp under the third lamp
+      # (18-03); the way back up is always open.
+      the_drying_room:
+        hours: 1
+        danger_dc: 9
+        awareness_delta: 3
+        requires:
+          all:
+            - { id: light, has_item: hand_lamp }
+        refusals:
+          light: "Down there you take a light or you do not go down."
 
   the_drying_room:
     name: "The Drying Room"

@@ -192,6 +192,22 @@ story-neutral line (it used to breathe the flagship's forest at every story's
 player). `opening:` is the deterministic first frame — narration plus choices
 with ids `a`/`b`/`c`, which is what the UI posts back.
 
+`start_hour:` (v0.29.0) is the hour of day 1 a new run is born at, an integer
+0-23; omit it and the run starts at 08:00. It is read at birth only
+(`engine/game/procgen.py::_story_start`): the clock is set, not advanced, so no
+hunger accrues, no clock fires and no event rolls before the opening, and a
+save already made keeps its own clock. Anything but an int 0-23 (a string, a
+float, `true`, 24) is a `check_start_hour` ERROR, and read as undeclared. Never
+declare it beside `paths.social`: a phone story's start is its `creation.yaml`
+`start_hour` (§3.15), and the validator refuses the pair.
+
+```yaml
+entry:
+  location_id: the_harbour
+  archetypes: []
+  start_hour: 21
+```
+
 **An opening choice that MOVES, SPENDS or RISKS anything must declare an
 `intent`**, exactly as a narrated choice does (`engine/game/intents.py`):
 
@@ -372,8 +388,8 @@ flagship's barter, pack, recipes and notice board are the worked example
 (`ui/src/stories/clockwork-dark/`, `parts/ActionButton.jsx`). A string still
 declares no intent, so an overlay that sends words moves nothing in the save
 (no shipped overlay sends one: the flagship's four, The Wicked Garden's
-contracts and mirror since v0.27.0 T11 and NEON CITY's paper and kit since
-v0.28.0 T11a press intents; docs/GOVERNANCE.md). Since v0.25.0 a plugin may also export
+contracts and mirror since v0.27.0 T11, NEON CITY's paper and kit since
+v0.28.0 T11a and THE LONG CON's book since v0.29.0 T11 press intents; docs/GOVERNANCE.md). Since v0.25.0 a plugin may also export
 `EndingArt({ending})`, which core's ending screen draws for the
 `gallery_unlock` block in place of its "Added to the gallery" line (the
 flagship's draws the ending's `gallery` plate).
@@ -688,7 +704,7 @@ What cuts across:
   `check_truncated_content`), read under the VALIDATED story's own
   `state.yaml` and bounds file whichever story is running: a ceiling too low
   for its content fails the validator instead of paying less at play.
-  NEON CITY's `data/rules/challenge_bounds.yaml` is the worked example. The
+  NEON CITY's `data/rules/challenge_bounds.yaml` is the worked example, and THE LONG CON's is another (a beat may move gold by 50 and the frame by 2). The
   narrator reads every character of a card's text, so a note to yourself or to the
   engine (`RUNTIME:`, "NOTE: the design...", "open the thread through the
   thread tool") goes in a YAML comment beside the card or beat, never in
@@ -834,7 +850,8 @@ What cuts across:
   once its condition falls and rises: the next visit, its person's return, or
   a value it reads moving. NEON CITY's 57 decks
   (`games/neon-city/data/scenes/`) are the worked example, held by
-  `tests/test_neon_city_doors.py`; a menu whose every beat is gated is
+  `tests/test_neon_city_doors.py`, and THE LONG CON's 22 (v0.29.0, held by
+  `tests/test_long_con_doors.py`) are another; a menu whose every beat is gated is
   accepted only when one beat's `when:` is the exact `none:` of the rest
   (`deck._has_complement_beat`, `C9_the_pen`).
 - **A chapter may end with a night: `on_finish: { advance_to_hour: H }`**
@@ -1413,7 +1430,8 @@ road: its rows are drawn only by
 `encounter.begin` (the Law, a job), never by a walk. The validator warns
 ("no leg can open an encounter", v0.28.0). NEON CITY shipped that way until
 v0.28.0 T9b (`games/neon-city/data/encounters/rules.yaml` now gives its
-roads their chance); THE LONG CON still does (its overhaul, v0.29.0). The
+roads their chance) and THE LONG CON until v0.29.0 T2 (its `rules.yaml` does
+now): no shipped story is warned. The
 same file is where `scene:` (rounds, resolve, `ends_on`) and
 `degree_fallback:` live: without `scene:` a degree strips no resolve and
 none ends the scene, so it runs its full three rounds and a failure's

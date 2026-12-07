@@ -35,6 +35,11 @@ GARDEN_RECORD = os.environ.get("CLOCKWORK_GARDEN_RECORD") == "1"
 #: finding 14: never T0's CLOCKWORK_NEON_RECORD, which writes the v0.27.0 saves from a b8f0cfb worktree).
 NEON_PAYLOAD = Path(__file__).parent / "fixtures" / "social_seam_payload_neon_city_v0280.json"
 NEON_RECORD = os.environ.get("CLOCKWORK_NEON_SEAM_RECORD") == "1"
+#: THE LONG CON's own recording (v0.29.0 T8): the story under change in v0.29.0 (the 15:00 opening, the rest
+#: verb, the panels, the threads and endings blocks), recorded from the branch under its OWN variable,
+#: CLOCKWORK_LONG_CON_SEAM_RECORD (never T0's CLOCKWORK_LONG_CON_RECORD, which writes the v0.28.0 saves).
+LONG_CON_PAYLOAD = Path(__file__).parent / "fixtures" / "social_seam_payload_the_long_con_v0290.json"
+LONG_CON_RECORD = os.environ.get("CLOCKWORK_LONG_CON_SEAM_RECORD") == "1"
 
 #: The one submodule every story imports: data-only names, read by effects.py (Plan decision 2).
 ALWAYS = {"engine.social.kinds"}
@@ -135,6 +140,18 @@ def test_the_neon_payload_is_recorded_or_made_now() -> None:
     assert NEON_PAYLOAD.is_file()
 
 
+def test_the_long_con_payload_is_recorded_or_made_now() -> None:
+    """Under CLOCKWORK_LONG_CON_SEAM_RECORD=1 (v0.29.0 T8, from the branch) this WRITES THE LONG CON's
+    recording; otherwise it holds that the recording exists."""
+    if LONG_CON_RECORD:
+        recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
+        LONG_CON_PAYLOAD.write_text(json.dumps(
+            {"volatile": recorded["volatile"],
+             "payload": _payload("the-long-con", tuple(recorded["volatile"]))}, indent=1) + "\n",
+            encoding="utf-8")
+    assert LONG_CON_PAYLOAD.is_file()
+
+
 @pytest.mark.parametrize("slug", SIX)
 def test_the_payload_is_byte_identical_to_v0211(slug: str) -> None:
     """Re-recorded at v0.27.0 T9: the story under change (teases, threads, doors); the five others
@@ -144,7 +161,10 @@ def test_the_payload_is_byte_identical_to_v0211(slug: str) -> None:
     endings); the four others stay v0.21.1's. NEON CITY compares against its own recording, NEON_PAYLOAD
     (the one-case skip T7 took under the plan's "How tests run" rule for this row is gone); at this opening
     state only its `endings` block moved (nine endings, their clause ids, lock reasons and teases, T7), which
-    `test_the_neon_recording_moves_only_its_endings_block` holds."""
+    `test_the_neon_recording_moves_only_its_endings_block` holds. Re-recorded at v0.29.0 T8: the story under
+    change (what moved, and the task that moved it, is LONG_CON_MOVED's comment); the three others
+    stay v0.21.1's. THE LONG CON compares against its own recording, LONG_CON_PAYLOAD (the one-case skip T2
+    took is gone)."""
     recorded = json.loads(PAYLOADS.read_text(encoding="utf-8"))
     if slug == "wicked-garden":
         garden = json.loads(GARDEN_PAYLOAD.read_text(encoding="utf-8"))
@@ -154,7 +174,30 @@ def test_the_payload_is_byte_identical_to_v0211(slug: str) -> None:
         neon = json.loads(NEON_PAYLOAD.read_text(encoding="utf-8"))
         assert _payload(slug, tuple(neon["volatile"])) == neon["payload"]
         return
+    if slug == "the-long-con":
+        long_con = json.loads(LONG_CON_PAYLOAD.read_text(encoding="utf-8"))
+        assert _payload(slug, tuple(long_con["volatile"])) == long_con["payload"]
+        return
     assert _payload(slug, tuple(recorded["volatile"])) == _sanctioned(slug, recorded["payloads"][slug])
+
+
+#: What THE LONG CON's v0.29.0 recording moved from its v0.21.1 payload, and the task that moved each: the
+#: 15:00 opening (`world_hour`, `time_of_day`; T1), hunger 0 (`survival.yaml`; T2), the gumshoe's grit 12
+#: (`archetypes.yaml`; T2: `stats`), the threads block (T4) and the six endings (T7). Re-recorded at v0.29.0 T14 under
+#: CLOCKWORK_LONG_CON_SEAM_RECORD=1: `sarns_arithmetic`'s `marker` lock reason only (review M4), inside `endings`.
+LONG_CON_MOVED = {"world_hour", "time_of_day", "hunger", "stats", "threads", "endings"}
+
+
+def test_the_long_con_recording_moves_only_its_named_blocks() -> None:
+    """THE LONG CON's re-recording equals its v0.21.1 payload on every key but LONG_CON_MOVED, and the stats
+    moved only by grit."""
+    before = json.loads(json.loads(PAYLOADS.read_text(encoding="utf-8"))["payloads"]["the-long-con"])
+    after = json.loads(json.loads(LONG_CON_PAYLOAD.read_text(encoding="utf-8"))["payload"])
+    moved = {k for k in set(before) | set(after) if before.get(k) != after.get(k)}
+    assert moved == LONG_CON_MOVED, sorted(moved)
+    assert {k for k in set(before["stats"]) | set(after["stats"])
+            if before["stats"].get(k) != after["stats"].get(k)} == {"grit"}
+    assert (after["world_hour"], after["hunger"]) == (18, 0.0)          # 15:00 and three hours at seed 99
 
 
 def test_the_gardens_recording_moves_only_its_endings_block() -> None:

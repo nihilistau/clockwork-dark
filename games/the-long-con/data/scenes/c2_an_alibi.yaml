@@ -1,0 +1,37 @@
+# THE LONG CON -- C2, an alibi (v0.29.0 spec §4.4, Act II): the Cadenza, Sonia there, the frame at 2 or more,
+# no alibi yet. Sonia remembers where the detective was, for a price in standing. Repeatable: a `not_yet`
+# re-deals on the next visit in her hours.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: c2_an_alibi
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: cadenza_bar }
+    - { npc_here: npc_sonia }
+    - { clock: { name: the_frame, min: 2 } }
+    - none: [ { flag: sonias_alibi } ]
+cards:
+  - id: C2_an_alibi
+    required: true
+    tags: [menu, gm]
+    title: "An Alibi"
+    text: >-
+      INTENT: a man from the Ninth has been asking what hours the detective keeps, and Sonia remembers what
+      everybody drinks and when. CONSTRAINTS: she will say the detective was at her bar; she will not say it
+      for nothing, and the whole room hears her ask. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: ask_her_to_remember
+        label: "Ask her to remember you here"
+        text: "Ask Sonia to remember you on the short stool on the fourth, all night."
+        gate:
+          on_pass:
+            effects:
+              - { type: value, name: standing, delta: -6, why: "everybody at the Cadenza heard you need an alibi" }
+              - { type: value, name: the_frame, delta: -1 }
+              - { type: flag, flag: sonias_alibi }
+      - id: not_yet
+        label: "Not yet"
+        text: "Order a drink and say nothing about the fourth."

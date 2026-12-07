@@ -1,0 +1,235 @@
+{
+  "config": {
+    "game": "the-long-con",
+    "seeds": [
+      5,
+      6
+    ],
+    "cap": 400,
+    "policies": [
+      "drifter"
+    ]
+  },
+  "policies": {
+    "drifter": {
+      "target": "",
+      "runs": 2,
+      "archetypes": {
+        "gumshoe": 1,
+        "fixer": 1
+      },
+      "own": 0.0,
+      "other": 1.0,
+      "none": 0.0,
+      "endings": {
+        "sarns_arithmetic": 2
+      },
+      "turns": {
+        "median": 44.0,
+        "p10": 35.0,
+        "p90": 53.0
+      },
+      "days": {
+        "median": 3.0,
+        "p10": 3.0,
+        "p90": 3.0
+      },
+      "reached_day_15": 0,
+      "waits": {
+        "C1_who_dresses_a_man": {
+          "count": 2,
+          "median_hours": 0.0
+        },
+        "C2_an_alibi": {
+          "count": 1,
+          "median_hours": 0.0
+        },
+        "D1_the_cold_room": {
+          "count": 2,
+          "median_hours": 0.0
+        },
+        "D2_the_hyphen": {
+          "count": 5,
+          "median_hours": 0.0
+        },
+        "H1_pells_price": {
+          "count": 4,
+          "median_hours": 0.0
+        },
+        "H2_over_sarns_shoulder": {
+          "count": 3,
+          "median_hours": 14.0
+        },
+        "L1_the_morgue": {
+          "count": 2,
+          "median_hours": 0.0
+        },
+        "S1_sarns_table": {
+          "count": 2,
+          "median_hours": 0.0
+        }
+      },
+      "person_wait_median_hours": 0.0,
+      "person_waits": 19,
+      "gave_up": {},
+      "gave_up_share": 0.0,
+      "at_cold_room": {
+        "heat": 47.0,
+        "standing": 30.0,
+        "the_frame": 1.0
+      },
+      "cold_room_runs": 1.0,
+      "at_lock": {
+        "heat": 39.0,
+        "standing": 30.0,
+        "the_frame": 2.0
+      },
+      "interview": 0.0,
+      "ti_02": {},
+      "after_ti_02": {},
+      "ar1": 0.0,
+      "refusals": {
+        "harbour_road>the_drying_room:light": 3
+      },
+      "legs_median": 13.5,
+      "encounters_median": 1.5,
+      "encounters": {
+        "a_car_that_keeps_pace": 2,
+        "the_rain_on_the_hill": 1
+      },
+      "rounds": {
+        "a_car_that_keeps_pace/crit_success": 1,
+        "a_car_that_keeps_pace/partial": 2,
+        "the_rain_on_the_hill/success": 1
+      },
+      "carbon_taken_runs": 0.0,
+      "threads": {
+        "farrows_folder": {
+          "sealed": 2,
+          "active": 2,
+          "runs": 2
+        },
+        "sarns_marker": {
+          "sealed": 2,
+          "active": 2,
+          "runs": 2
+        },
+        "the_retainer": {
+          "sealed": 2,
+          "settled": 1,
+          "runs": 2,
+          "active": 1
+        }
+      },
+      "retainer_broken_of_sealed": 0.0,
+      "marker_broken_of_sealed": 0.0,
+      "cartons_used": {
+        "median": 0.0,
+        "p10": 0.0,
+        "p90": 0.0
+      },
+      "rye_used_median": 0.0,
+      "cartons_bought": 0,
+      "cartons_in_kind": 0,
+      "cartons_in_kind_share": 0.0,
+      "shifts": {
+        "weighbridge_nights": 0,
+        "cadenza_door": 0
+      },
+      "took_retainer": 1.0,
+      "took_retainer_cost": {
+        "settled": 1,
+        "broken": 0,
+        "active": 1
+      },
+      "fail_forward_doors": {},
+      "low_stamina_turn_share": 0.0,
+      "cards_dealt": {
+        "C1_who_dresses_a_man": 2,
+        "C2_an_alibi": 1,
+        "D1_the_cold_room": 2,
+        "D2_the_hyphen": 2,
+        "D3_the_report": 1,
+        "H1_pells_price": 2,
+        "H2_over_sarns_shoulder": 2,
+        "L1_the_morgue": 2,
+        "O1_the_retainer": 2,
+        "S1_sarns_table": 2,
+        "X3_sarns_arithmetic": 2
+      },
+      "echo_runs": 1.0
+    }
+  },
+  "union": {
+    "sarns_arithmetic": 2
+  },
+  "pooled": {
+    "banded_person_wait_median_hours": 0.0,
+    "banded_person_waits": 19,
+    "banded_gave_up_share": 0.0
+  },
+  "coverage": {
+    "cards": 22,
+    "dealt": 11,
+    "never": [
+      "AR1_the_car_is_parked",
+      "R1_the_third_drawer",
+      "TI_01_the_small_room",
+      "TI_02_what_you_give_him",
+      "TI_03_the_statement",
+      "TI_04_he_lets_you_out",
+      "X1_a_public_corridor",
+      "X2_the_fourth_page",
+      "X4_the_second_envelope",
+      "Z1_the_drawer_that_locks",
+      "Z9_the_inquest"
+    ]
+  },
+  "bands": {
+    "drifter.top": {
+      "value": 1.0,
+      "band": "<= 40%",
+      "met": false
+    },
+    "drifter.fail_forward": {
+      "value": 0.0,
+      "band": "<= 35%",
+      "met": true
+    },
+    "drifter.inquest": {
+      "value": 0.0,
+      "band": "<= 15%",
+      "met": true
+    },
+    "drifter.interview": {
+      "value": 0.0,
+      "band": "25-65%",
+      "met": false
+    },
+    "drifter.heat_at_cold_room": {
+      "value": 47.0,
+      "band": "median 40-70",
+      "met": true
+    },
+    "drifter.encounters": {
+      "value": 1.5,
+      "band": "median 1-5",
+      "met": true
+    },
+    "drifter.retainer_broken": {
+      "value": 0.0,
+      "band": "<= 25% of sealed",
+      "met": true
+    },
+    "drifter.marker_broken": {
+      "value": 0.0,
+      "band": "<= 30% of sealed",
+      "met": true
+    },
+    "drifter.echoes": {
+      "value": 1.0,
+      "band": ">= 30%",
+      "met": true
+    }
+  }
+}

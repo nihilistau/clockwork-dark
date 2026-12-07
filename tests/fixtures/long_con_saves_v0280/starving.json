@@ -1,0 +1,108 @@
+{
+ "active_arc": "the_case",
+ "active_effects": [],
+ "agendas": {},
+ "archetype": "gumshoe",
+ "arcs_unlocked": [
+  "the_case"
+ ],
+ "assistant_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "awareness": 0.0,
+ "challenge": {},
+ "clocks": {},
+ "doom_resistance": 0.0,
+ "encounter": {},
+ "ended": false,
+ "evil_phase": "dormant",
+ "evil_progress": 0.0,
+ "flags": {},
+ "hunger": 100.0,
+ "inventory": [],
+ "jobs": {},
+ "last_cutscene_phase": "",
+ "last_sim_tick_at": 0.0,
+ "law": {},
+ "location_id": "the_office",
+ "media_cache": {},
+ "media_cutscenes_shown": [],
+ "meters": {},
+ "moved": [],
+ "player_name": "Ash",
+ "plot_involvement": 1.0,
+ "premise_intel": {},
+ "procgen": {
+  "bakery_job_day": 3,
+  "buildings": [],
+  "festival": {},
+  "forest": {
+   "barrow_dungeon": {},
+   "forage_nodes": [],
+   "hidden_paths": []
+  },
+  "npcs": [],
+  "premises": [],
+  "seed": 7,
+  "shrine_mural": ""
+ },
+ "provenance": {},
+ "quests": {
+  "_meta": {
+   "events_seen": {},
+   "visited": [
+    "the_office"
+   ]
+  },
+  "the_dead_man_photographed": {
+   "flags_seen": [],
+   "quest_id": "the_dead_man_photographed",
+   "stage_index": 0,
+   "stage_started_day": 1,
+   "started_day": 1,
+   "status": "active"
+  }
+ },
+ "reputations": {},
+ "rng_counters": {},
+ "rng_seed": 7,
+ "rumors": [],
+ "save_version": 2,
+ "scene": {},
+ "session_id": "starving",
+ "stats": {
+  "agility": 10,
+  "craft": 10,
+  "focus": 10,
+  "gold": 5,
+  "grit": 1,
+  "hp": 0,
+  "max_focus": 10,
+  "max_hp": 20,
+  "max_stamina": 100,
+  "presence": 10,
+  "stamina": 80,
+  "wits": 10
+ },
+ "story_pressure": 6.7,
+ "story_pressure_prev": 6.7,
+ "storyteller_mind": {
+  "appearance_schedule": "hidden",
+  "current_form": "cat",
+  "help_probability": 0.4,
+  "intervention_willingness": 0.3,
+  "patience": 80.0,
+  "trust_level": 20.0
+ },
+ "threads": [],
+ "tracks": {},
+ "turn_number": 0,
+ "world_clock_hours": 72.0,
+ "world_events": [],
+ "wounds": []
+}

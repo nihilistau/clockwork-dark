@@ -196,6 +196,22 @@ def test_every_scripted_move_is_in_its_turns_enum(tmp_path: Path, monkeypatch: p
     assert neon_encounter.location_id in ("the_grid", "neon_strip"), neon_encounter.location_id
     assert end("neon-city", "card").location_id == "the_grid"
     assert end("neon-city", "closed").location_id == "synthsec_gridpoint"
+    # THE LONG CON's three (v0.29.0 T11): the night doorman's scene open, the first turn's `O1` in hand (the
+    # opening's choice (c) keeps the detective in the office with Delphine), and Club Mirado with the
+    # Hillcrest road refused (the retainer not taken).
+    from engine.game import locations
+
+    con_encounter = end("the-long-con", "encounter")
+    assert encounter.active(con_encounter), con_encounter.encounter
+    assert con_encounter.location_id in ("cadenza_bar", "club_mirado"), con_encounter.location_id
+    assert "O1_the_retainer" in (end("the-long-con", "card").scene.get("card_ids") or [])
+    con_closed = end("the-long-con", "closed")
+    assert con_closed.location_id == "club_mirado", con_closed.location_id
+    registry.activate("the-long-con")
+    try:
+        assert locations.road_refusal(con_closed, "club_mirado", "hillcrest"), "the Hillcrest road is open"
+    finally:
+        registry.deactivate()
     # HUE & CRY's stands in the Law's watch stop, reached by a caught job
     # (v0.21.0 T10): the stop the approach buttons are pressed in.
     stop = end("hue-and-cry", "encounter")

@@ -1,0 +1,23 @@
+# THE LONG CON -- shipped art manifest (v0.29.0 spec §9).
+#
+# Maps game ids to plates under `paths.art_root`
+# (games/the-long-con/data/art/plates/, served at /story-art/). The pack is
+# EMPTY at v0.29.0 T3: nothing is mapped, every subject resolves through the
+# chain -- shipped -> cache -> live (off by default) -> procedural SVG -- and
+# lands on the procedural silhouette; an ending with no plate shows the door's
+# frosted glass.
+#
+# The batch render is T15. When it runs, subjects.yaml is the brief (both
+# prompt dialects), scripts/art_missing.py --game the-long-con writes the gap
+# list, and every generated plate gets one line here (an ending's plate under
+# `gallery:`, keyed by its epilogue row's `gallery_key`).
+#
+# Version: v0.2.0 [2026-12-07]
+
+version: 1
+root: "/story-art"
+
+locations: {}
+portraits: {}
+items: {}
+gallery: {}

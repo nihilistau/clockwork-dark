@@ -42,7 +42,10 @@ def _map(state: GameState) -> dict[str, dict]:
 def _map_roads_from_here(state: GameState) -> set[str]:
     here = _map(state).get(state.location_id)
     assert here is not None, "the place the player stands in is missing from the map"
-    return {road["to"] for road in here["roads"]}
+    # A gated road the player is refused (v0.28.0 E1) is drawn on the map with its `closed` sentence and is
+    # not offered by the travel enum: the two agree on the roads that are OPEN (THE LONG CON's Hillcrest
+    # roads, gated since v0.29.0 T5).
+    return {road["to"] for road in here["roads"] if not road.get("closed")}
 
 
 def _reveal(state: GameState, loc_id: str) -> None:
@@ -54,8 +57,17 @@ def _reveal(state: GameState, loc_id: str) -> None:
 
 
 def _assert_map_agrees_with_travel(state: GameState) -> None:
-    """The map and the enum ask the same question, so they give one answer."""
+    """The map and the enum ask the same question, so they give one answer: the open roads are the ones travel
+    offers, and the roads the map draws closed are exactly the known neighbours travel refuses, each with its
+    `road_refusal` sentence, so comparing the open roads alone loses nothing."""
+    from engine.game.locations import get_edge, is_known, neighbours, road_refusal
+
     assert _travel_targets(state) == _map_roads_from_here(state), state.location_id
+    here = state.location_id
+    closed = {road["to"]: road["closed"] for road in _map(state)[here]["roads"] if road.get("closed")}
+    refused = {there: road_refusal(state, here, there) for there in neighbours(here)
+               if is_known(state, there) and get_edge(here, there) is not None and road_refusal(state, here, there)}
+    assert closed == refused, here
 
 
 @pytest.fixture()
@@ -222,9 +234,21 @@ def test_the_long_con_withholds_the_drying_room_until_the_case_names_it() -> Non
     events = QuestEngine.evaluate(state)
     assert any(e.stage_id == "the_harbour" for e in events), events
 
-    assert "the_drying_room" in _travel_targets(state)
+    # Known now, and its road drawn -- closed until the detective carries a light (v0.29.0 T6, spec §3.4).
     assert "the_drying_room" in _map(state)
+    assert "the_drying_room" not in _travel_targets(state)
     _assert_map_agrees_with_travel(state)
+    _lamp(state)
+    assert "the_drying_room" in _travel_targets(state)
+    _assert_map_agrees_with_travel(state)
+
+
+def _lamp(state: GameState) -> None:
+    """THE LONG CON's drying-room road asks for a light (`hand_lamp`, v0.29.0 T6)."""
+    from engine.game.effects import apply_effect
+
+    receipt = apply_effect(state, {"type": "item", "item_id": "hand_lamp", "name": "A Hand Lamp", "qty": 1})
+    assert receipt.get("ok"), receipt
 
 
 def test_a_v012_save_already_on_the_cold_room_can_travel_there_and_finish() -> None:
@@ -245,6 +269,7 @@ def test_a_v012_save_already_on_the_cold_room_can_travel_there_and_finish() -> N
         GameState, "from_save_dict") else state
     assert not any(k.startswith("location_known:") for k in old.flags)
     QuestEngine.evaluate(old)
+    _lamp(old)
 
     assert "the_drying_room" in _travel_targets(old)
     assert "the_drying_room" in _map(old)
@@ -901,7 +926,8 @@ def test_the_flagship_masks_its_two_secret_places_until_known() -> None:
 
 @pytest.mark.parametrize(
     # NEON CITY names two secret places in its spoilers since v0.28.0 T12 (its own test follows).
-    "slug", ["wicked-garden", "the-long-con", "dev-story"]
+    # THE LONG CON names its secret place in its spoilers since v0.29.0 T12 (its own test follows).
+    "slug", ["wicked-garden", "dev-story"]
 )
 def test_other_stories_gate_exactly_as_before(slug: str) -> None:
     """
@@ -933,6 +959,29 @@ def test_other_stories_gate_exactly_as_before(slug: str) -> None:
     gate = AwarenessGateInterceptor()
     assert gate.run_pre(knowing, text) == gate.run_pre(fresh, text)
     assert gate.gate_prompt(text, 0.0) == gate.run_pre(fresh, text)
+
+
+def test_the_long_con_gates_the_drying_room_by_knowing_it() -> None:
+    """v0.29.0 T12: the spoilers row names the place, so a fresh state reads the cover and a knowing one the term."""
+    import yaml
+
+    from engine.game.locations import KNOWN_FLAG_PREFIX
+    from engine.lore.interceptors import AwarenessGateInterceptor, mark_spoiler
+
+    registry.activate("the-long-con")
+    manifest = registry.get("the-long-con")
+    path = manifest.resolve(manifest.paths["rules"]) / "spoilers.yaml"
+    rows = yaml.safe_load(path.read_text(encoding="utf-8"))["spoilers"]
+    row = next(r for r in rows if r.get("location") == "the_drying_room")
+    assert row["term"] == "the drying room"
+    text = "Intro. " + mark_spoiler(f"You stand in {row['term']}.")
+    fresh = GameState(session_id="fresh")
+    knowing = GameState(session_id="knowing")
+    knowing.flags[f"{KNOWN_FLAG_PREFIX}the_drying_room"] = True
+    gate = AwarenessGateInterceptor()
+    assert str(row["instead"]) in gate.run_pre(fresh, text)
+    assert str(row["term"]) not in gate.run_pre(fresh, text)
+    assert str(row["term"]) in gate.run_pre(knowing, text)
 
 
 def test_the_lore_never_pairs_a_cover_name_with_the_real_one() -> None:

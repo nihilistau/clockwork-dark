@@ -1,0 +1,89 @@
+# THE LONG CON -- the book: who you owe, and who owes you (v0.29.0 spec §5.5).
+#
+# Read by engine/game/threads.py through `paths.threads`. A thread is offered, its terms stated, sealed by
+# some act, and then it STAYS -- live, settled, broken -- until something resolves it. In this city the book
+# holds four instruments: Delphine's retainer, Farrow's folder, Sarn's marker and Sonia's tab.
+#
+# WHAT RUNS:
+# - Every template is sealed ONLY by its card (the `thread` effect's `seal`, which ignores `requires:`):
+#   `the_retainer` by `O1`, `farrows_folder` by `L1`'s `trade_for_it`, `sarns_marker` by `S1`,
+#   `sonias_tab` by `C1`'s `spend_a_favour`. Each `requires: {max_day: -1}` never holds, so neither the
+#   narrator's `bargain` verb nor the book's can strike one first (v0.28.0 m7's ruling).
+# - Settling is honest. A live thread is settled (the book's Settle, the narrator's `discharge`, or a card:
+#   `D3` is the retainer's settlement as a card) only while its `discharge_requires:` holds. The retainer
+#   settles with Delphine in the room and the manifest seen; Sonia's tab with Sonia behind her bar and $15
+#   in hand, which its `on_discharge` takes (`min_gold`: gold is a stat, not a declared value).
+# - TWO TEMPLATES NEVER SETTLE (a ruling, spec §14): `farrows_folder` and `sarns_marker` are paid at their
+#   doors, and a door does not discharge them, so their `discharge_requires: {max_day: -1}` never holds.
+#   The book shows both as instruments with no button.
+# - A due day breaks. `the_retainer` (7 days) and `sarns_marker` (5) break on the first day past it
+#   (`threads.expire_due`, on the day tick in `clock.advance_time`), and their `on_break` is the price:
+#   a client who says you took her money (standing -6), and a name given to the Ninth (heat +15, the
+#   frame +1).
+# - Money is `{type: gold}`, never a `stat` write, and every amount sits inside the story's own bounds
+#   (data/rules/challenge_bounds.yaml: gold 50, the frame 2; heat's schema ceiling is 17).
+#
+# NO CUTTERS. Nothing in this city cuts a debt (`can_cut_with: []` everywhere).
+#
+# Version: v0.3.0 [2026-12-07]
+
+version: 1
+overlay_verbs: true
+tags: [Debt, Favour]
+cutters: {}
+
+templates:
+
+  # Delphine Ruse-Bellamy's money: half now, half for the report. `O1` seals it.
+  the_retainer:
+    source: npc_delphine
+    tags: [Debt]
+    terms: "Fifty now and fifty when you tell her what you found, and what you found had better be a man."
+    requires: { max_day: -1 }
+    can_cut_with: []
+    due_in_days: 7
+    discharge_requires: { all: [ { npc_here: npc_delphine }, { flag: nf_saw_the_manifest } ] }
+    on_seal:
+      - { type: gold, delta: 50 }
+    on_discharge:
+      - { type: gold, delta: 50 }
+      - { type: flag, flag: reported_to_her }
+    on_break:
+      - { type: value, name: standing, delta: -6, why: "a client who says you took her money" }
+
+  # Farrow's price for the morgue file: one story, hers. `L1`'s `trade_for_it` seals it; it is paid at her
+  # door and never settled here.
+  farrows_folder:
+    source: npc_farrow
+    tags: [Favour]
+    terms: "One story, hers, when it is ready to print."
+    requires: { max_day: -1 }
+    can_cut_with: []
+    discharge_requires: { max_day: -1 }
+
+  # Sarn's forty dollars. `S1` seals it; it is paid at his door, and five days unpaid it is paid in heat.
+  sarns_marker:
+    source: npc_sarn
+    tags: [Debt]
+    terms: "Forty on the house, and the house remembers who it lent to."
+    requires: { max_day: -1 }
+    can_cut_with: []
+    due_in_days: 5
+    discharge_requires: { max_day: -1 }
+    on_seal:
+      - { type: gold, delta: 40 }
+    on_break:
+      - { type: value, name: heat, delta: 15, why: "he gives the Ninth a name" }
+      - { type: value, name: the_frame, delta: 1 }
+
+  # What Sonia told you on credit. `C1`'s `spend_a_favour` seals it; pay her across her own bar.
+  sonias_tab:
+    source: npc_sonia
+    tags: [Favour]
+    terms: "Fifteen dollars across her own bar, whenever you are good for it, and she will know when."
+    requires: { max_day: -1 }
+    can_cut_with: []
+    discharge_requires: { all: [ { npc_here: npc_sonia }, { min_gold: 15 } ] }
+    on_discharge:
+      - { type: gold, delta: -15 }
+      - { type: value, name: standing, delta: 4, why: "a tab paid in this city is remembered" }

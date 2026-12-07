@@ -171,7 +171,8 @@ def test_hue_and_cry_declares_its_seven_panels_with_no_advisory() -> None:
     declaring = sorted(slug for slug, m in discover().items() if (m.extras.get("ui") or {}).get("panels"))
     # The Garden joined at v0.27.0 T12 (spec §8.2): the people strip, the agents' argument and the roll card.
     # NEON CITY joined at v0.28.0 T3 (spec §8.2): the same three as the Garden.
-    assert declaring == ["hue-and-cry", "neon-city", "wicked-garden"]
+    # THE LONG CON joined at v0.29.0 T3 (spec §8.2): the people strip on the stage, the encounter and the roll card.
+    assert declaring == ["hue-and-cry", "neon-city", "the-long-con", "wicked-garden"]
     garden = StoryValidator(discover()["wicked-garden"])
     garden.check_ui_panels()
     assert garden.issues == []
@@ -180,6 +181,11 @@ def test_hue_and_cry_declares_its_seven_panels_with_no_advisory() -> None:
     neon.check_ui_panels()
     assert neon.issues == []
     assert discover()["neon-city"].extras["ui"]["panels"] == ["people", "negotiation", "rolls"]
+    long_con = StoryValidator(discover()["the-long-con"])
+    long_con.check_ui_panels()
+    assert long_con.issues == []
+    assert discover()["the-long-con"].extras["ui"]["panels"] == [{"id": "people", "region": "stage"}, "encounter", "rolls"]
+    assert discover()["the-long-con"].paths.get("encounters")
 
 
 def test_an_empty_panel_list_is_declared_and_accepted() -> None:

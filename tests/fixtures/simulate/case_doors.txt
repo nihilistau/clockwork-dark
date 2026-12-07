@@ -1,0 +1,13 @@
+the-long-con: seeds 5-6, cap 400 turns
+  drifter              none 0%  turns 44.0  days 3.0  interview 0%  {'sarns_arithmetic': 2}
+union: {'sarns_arithmetic': 2}
+cards dealt: 11 of 22; never: AR1_the_car_is_parked, R1_the_third_drawer, TI_01_the_small_room, TI_02_what_you_give_him, TI_03_the_statement, TI_04_he_lets_you_out, X1_a_public_corridor, X2_the_fourth_page, X4_the_second_envelope, Z1_the_drawer_that_locks, Z9_the_inquest
+  band drifter.top                  1.0  (<= 40%)  MISSED
+  band drifter.fail_forward         0.0  (<= 35%)  met
+  band drifter.inquest              0.0  (<= 15%)  met
+  band drifter.interview            0.0  (25-65%)  MISSED
+  band drifter.heat_at_cold_room    47.0  (median 40-70)  met
+  band drifter.encounters           1.5  (median 1-5)  met
+  band drifter.retainer_broken      0.0  (<= 25% of sealed)  met
+  band drifter.marker_broken        0.0  (<= 30% of sealed)  met
+  band drifter.echoes               1.0  (>= 30%)  met

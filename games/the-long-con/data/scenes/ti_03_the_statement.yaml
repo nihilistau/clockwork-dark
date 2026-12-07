@@ -1,0 +1,45 @@
+# THE LONG CON -- the interview, part three: the statement (v0.29.0 spec §4.4, Act III; door 5).
+#
+# Dealt once `TI_02` is answered while the frame still holds (`{ending: {eligible: the_frame_holds}}`) and
+# no ending is locked. Never after Ruse let you walk (Revision 1, I3): a walked-out run whose frame refills
+# goes to `ar1_the_car_is_parked`, never back to this card. One-shot; a sequence with no `not_yet`.
+#
+# `sign_it` writes the statement into the case's ledger, locks `the_frame_holds` and plays its module (door
+# 5, v0.29.0 T7). The deck's `when:` reads the ending's eligibility, so it deals only with the frame full and
+# the cold room opened (`inside`): a frame filled before the cold room goes to `TI_04` instead. A sequence
+# card takes no beat `when:` (`deck.beat_when_problems`), so the deck's is the door's.
+#
+# Version: v0.2.0 [2026-12-08]
+
+id: ti_03_the_statement
+draw: 1
+when:
+  all:
+    - { flag: ti_answered }
+    - none: [ { flag: ruse_let_you_walk } ]
+    - { ending: { eligible: the_frame_holds } }
+    - { ending: { locked: none } }
+
+cards:
+
+  - id: TI_03_the_statement
+    required: true
+    tags: [sequence, gm]
+    title: "The Statement"
+    text: >-
+      INTENT: Ruse unscrews a fountain pen and turns the folder round on his knee, and the typed page in it
+      already has your name at the top. CONSTRAINTS: he does not raise his voice; the car does not move
+      until it is signed. SEQUENCE -- every beat resolves, in order.
+    beats:
+      - id: sign_it
+        text: >-
+          You read it twice. It is true in every part except the shape of it,
+          and the shape is the part with your fingerprints on it. You sign.
+        gate:
+          on_pass:
+            effects:
+              - type: ledger_fact
+                kind: event
+                text: "You signed a statement in the back of the Ninth's car, and Ruse put it in the folder."
+              - { type: ending_lock, ending: the_frame_holds }
+              - { type: ending_module }

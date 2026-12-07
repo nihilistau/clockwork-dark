@@ -1,23 +1,27 @@
-# THE LONG CON -- road encounters. One, as the worked example.
+# THE LONG CON -- road encounters: the bulls, Sarn's people and the weather on the hill.
 #
-# Read by engine/game/encounter.py: every *.yaml under `paths.encounters`
-# merges into one table, and `band:` (default: the filename) labels where
-# these belong. An encounter can fire only where an edge carries a nonzero
-# `danger_dc` -- in this template that is the wood road alone, so this file
-# and locations.yaml agree about where danger lives. Add danger to an edge
-# without adding encounters for it and you get rolls that can never pay off.
+# Read by engine/game/encounter.py: every *.yaml under `paths.encounters` merges into one table, and `band:`
+# (default: the filename) labels where these belong. An encounter can fire only on an edge that carries a
+# nonzero `danger_dc` (data/world/locations.yaml: "danger is the bulls, not muggers"), at the chance
+# data/encounters/rules.yaml gives it. Danger lives on the roads the spec's §5.7 names: the harbour road and
+# the drying room's stair (the car), the precinct's steps (the bulls and the newsboy), the club's roads (the
+# doorman) and the two roads up to Hillcrest (the rain). Add danger to an edge without a row that can fire
+# there and you get a roll that cannot pay off; the story's own test (tests/test_long_con_doors.py) holds
+# each row to its edges and its `when:`.
 #
 # Row shape (the flagship's encounter files are the full reference):
 #   tier       severity class
 #   weight     draw weight among eligible rows
-#   triggers   `edges:` ("from>to") and/or `phases:` filters
+#   triggers   `edges:` ("from>to"), `hours:` and a context-free `when:` (heat, flags)
 #   threat     what the player faces; `resolve` is its staying power
-#   approaches skill-shaped ways in -- each names a skill and a BAND, never
-#              a raw DC (see data/rules/skills.yaml)
-#   outcomes   per degree: text plus structured effects. The engine applies
-#              the effects; the model only narrates them.
+#   approaches skill-shaped ways in -- each names a skill and a BAND, never a raw DC
+#   outcomes   per degree: text plus structured effects. The engine applies the effects; the model narrates.
 #
-# Version: v0.1.0
+# Weights are first values: the car 30, the bulls 20, the doorman 15, the newsboy 15, the rain 10.
+# No stamina drain over 5. The currency is dollars; the filed watch is where the doorman's crit lands.
+# The car's failure takes the carbon ("what is in your inside pocket") and winds the frame +1 (spec §5.7).
+#
+# Version: v0.2.1 [2026-12-08]
 
 band: road
 
@@ -26,7 +30,14 @@ encounters:
     tier: 1
     weight: 30
     triggers:
-      edges: ["cadenza_bar>harbour_road", "harbour_road>cadenza_bar"]
+      # Every edge into or out of the harbour road, the drying room's two included.
+      edges: ["cadenza_bar>harbour_road", "harbour_road>cadenza_bar",
+              "precinct_steps>harbour_road", "harbour_road>precinct_steps",
+              "club_mirado>harbour_road", "harbour_road>club_mirado",
+              "hillcrest>harbour_road", "harbour_road>hillcrest",
+              "the_drying_room>harbour_road", "harbour_road>the_drying_room"]
+      # Once the frame is warm or the manifest is read, somebody follows.
+      when: { any: [{ value: { name: heat, min: 30 } }, { flag: nf_saw_the_manifest }] }
     intro: >-
       A dark saloon comes up the wet road behind you at exactly your walking
       pace, and keeps it. Not slowing to look. Not passing. Two men in the
@@ -51,21 +62,203 @@ encounters:
           It goes better than it had any right to. The car turns off at the
           weighbridge and you have the number, and the number is a start.
         effects:
-          # "You have the number, and the number is a start" -- so the reward
-          # is the number, on paper. It was two handfuls of hedge berries.
+          # "You have the number, and the number is a start" -- so the reward is the number, on paper.
           - { type: item, item_id: weighbridge_carbon, name: "Weighbridge Carbon", qty: 1 }
       success:
-        text: "It resolves the way you meant it to, and the path is a path again."
+        text: "It resolves the way you meant it to. The saloon takes the next corner without you."
         effects: []
       partial:
         text: >-
-          Managed, at a cost -- a scratch, a scare, the better part of an
-          hour on your hands and knees in wet bracken.
+          Managed, at a cost: a scare, a doorway, the better part of an hour
+          standing very still in a stranger's entry with the rain coming in.
         effects:
           - { type: stamina, delta: -5 }
       failure:
         text: >-
-          The wood declines to cooperate and you leave with less than you
-          brought, dignity included.
+          They have your face now, and a good look at the coat, and a hand
+          from the back seat takes what is in your inside pocket before the
+          window goes up. Somebody will be told what you were wearing.
         effects:
-          - { type: stamina, delta: -10 }
+          - { type: value, name: heat, delta: 6, why: "a car with your description" }
+          # The frame +1 is a direct writer: `frame_full` fires at the next hours spent (clocks.yaml).
+          - { type: value, name: the_frame, delta: 1 }
+          # They take what is in your inside pocket. A miss is no error when the carbon is not held.
+          - { type: remove_item, item_id: weighbridge_carbon, qty: 1 }
+
+  - id: the_bulls_want_a_word
+    tier: 1
+    weight: 20
+    triggers:
+      edges: ["the_office>precinct_steps", "precinct_steps>the_office",
+              "the_ledger_offices>precinct_steps", "precinct_steps>the_ledger_offices",
+              "harbour_road>precinct_steps", "precinct_steps>harbour_road"]
+      when: { value: { name: heat, min: 45 } }
+    intro: >-
+      Two uniforms on the steps who were not there a minute ago, and a third
+      in the doorway with his thumbs in his belt. Lieutenant Ruse's name
+      is not spoken. It is simply in the air, like the smell of the river.
+    threat: { name: "Two bulls and a free afternoon", resolve: 2 }
+    approaches:
+      keep_your_hands_out:
+        skill: nerve
+        difficulty: standard
+        text: "Stand there and let them look. You have nothing they can use."
+      name_a_name:
+        skill: persuasion
+        difficulty: standard
+        text: "Mention a captain you once drank with, and keep it vague"
+      go_round_the_back:
+        skill: stealth
+        difficulty: hard
+        text: "The coal door by the cells. It has not been locked since the war."
+    outcomes:
+      crit_success:
+        text: >-
+          One of them knew your brother. They let you by, and a rumour that
+          you are nobody's problem goes up the stairs ahead of you.
+        effects:
+          - { type: value, name: heat, delta: -4, why: "the bulls decided you were not worth the paperwork" }
+      success:
+        text: "They look, they find a coat and a hat, they let you through."
+        effects: []
+      partial:
+        text: "A pocket turned out on the granite and a name written in a book. Nothing more, this time."
+        effects:
+          - { type: value, name: heat, delta: 2, why: "your name in the desk sergeant's book" }
+      failure:
+        text: >-
+          Two hours on a bench with the radiator off and Ruse's door shut,
+          and the whole floor watching you not be called.
+        effects:
+          - { type: value, name: heat, delta: 6, why: "an afternoon in the Ninth's front room" }
+          - { type: value, name: standing, delta: -4, why: "everyone saw you waiting" }
+
+  - id: sarns_doorman
+    tier: 1
+    weight: 15
+    triggers:
+      edges: ["cadenza_bar>club_mirado", "club_mirado>cadenza_bar",
+              "club_mirado>hillcrest", "hillcrest>club_mirado"]
+      # Sarn's people keep the night shift.
+      hours: [20, 21, 22, 23, 0, 1, 2, 3]
+    intro: >-
+      The doorman from the Mirado has come out under the awning with a
+      cigarette he does not light. He is not blocking the pavement. He is
+      standing in the one place where you would have to step round him.
+    threat: { name: "A doorman with a memory", resolve: 2 }
+    approaches:
+      hold_his_eye:
+        skill: nerve
+        difficulty: standard
+        text: "Step round him slowly and let him count your shoes"
+      pay_the_courtesy:
+        skill: persuasion
+        difficulty: easy
+        text: "A word about the weather, a word about the owner, a nod"
+      cross_the_street:
+        skill: survival
+        difficulty: easy
+        text: "A night with nowhere to be teaches you which side is dry"
+    outcomes:
+      crit_success:
+        text: >-
+          He wants you to forget his face and presses a thing into your hand
+          to make sure: a watch, the case filed flat where a name was.
+        effects:
+          - { type: item, item_id: filed_watch, name: "Watch With The Name Filed Off", qty: 1 }
+      success:
+        text: "He lets you go by with the look a man gives a coat he has already hung up."
+        effects: []
+      partial:
+        text: "You get by. He tells you the walk is long and you feel every block of it."
+        effects:
+          - { type: stamina, delta: -5 }
+      failure:
+        text: >-
+          He does not lay a finger on you. He says your name, once, in
+          front of the club's windows, and the room behind the glass hears it.
+        effects:
+          - { type: value, name: standing, delta: -3, why: "Sarn's doorman said your name out loud" }
+
+  - id: a_newsboy_with_your_name
+    tier: 1
+    weight: 15
+    triggers:
+      edges: ["the_ledger_offices>precinct_steps", "precinct_steps>the_ledger_offices"]
+      # Once the obituary has been read, the paper has read you.
+      when: { flag: nf_read_the_obituary }
+    intro: >-
+      A boy on the kerb with a stack of the afternoon edition waves a copy
+      at the road and calls out a headline that has your name in it. It is
+      the right name. It is spelled right. That is the problem.
+    threat: { name: "A newsboy, shouting", resolve: 2 }
+    approaches:
+      buy_the_lot:
+        skill: persuasion
+        difficulty: easy
+        text: "Press a dollar on him for the whole stack and walk off with it"
+      stare_him_down:
+        skill: nerve
+        difficulty: standard
+        text: "Look at him until he finds something else to shout about"
+      slip_past:
+        skill: stealth
+        difficulty: standard
+        text: "Keep to the far side of the stack, hat low"
+    outcomes:
+      crit_success:
+        text: "He swaps the headline on his own account, and a city block thinks of you as a decent man."
+        effects:
+          - { type: value, name: standing, delta: 3, why: "the paper's own boy spoke up" }
+      success:
+        text: "He finds a bigger story and shouts it instead."
+        effects: []
+      partial:
+        text: "He lets you go, and a woman at the tram stop has already read it."
+        effects:
+          - { type: value, name: heat, delta: 1, why: "a stranger read your name" }
+      failure:
+        text: "Your name goes up the street ahead of you, a cheerful boy's voice, and every window hears."
+        effects:
+          - { type: value, name: heat, delta: 3, why: "the afternoon edition had your name" }
+
+  - id: the_rain_on_the_hill
+    tier: 1
+    weight: 10
+    triggers:
+      edges: ["club_mirado>hillcrest", "hillcrest>club_mirado",
+              "harbour_road>hillcrest", "hillcrest>harbour_road"]
+    intro: >-
+      The rain comes off the harbour sideways at the foot of the hill, and
+      the lawns turn it into a second river. The gates up here are not for
+      men on foot. Nor is the weather.
+    threat: { name: "A hill in the rain", resolve: 2 }
+    approaches:
+      keep_walking:
+        skill: nerve
+        difficulty: easy
+        text: "Head down. Hat down. The hill ends eventually."
+      find_the_lee:
+        skill: survival
+        difficulty: standard
+        text: "A gatehouse eave, a hedge, a wall that knows how to hold off wind"
+      ask_a_gardener:
+        skill: persuasion
+        difficulty: standard
+        text: "There is always somebody up here paid to be out in it"
+    outcomes:
+      crit_success:
+        text: "A gardener's shed, a flask, a quarter-hour of dry. You come down the hill like a man restored."
+        effects:
+          - { type: stamina, delta: 5 }
+      success:
+        text: "Wet through, and walking, and no worse than that."
+        effects: []
+      partial:
+        text: "You lose the lee and then the feeling in your hands, but the hill ends."
+        effects:
+          - { type: stamina, delta: -3 }
+      failure:
+        text: "The hill gives you everything the sky has, and then some, and you are soaked to the collar by the top."
+        effects:
+          - { type: stamina, delta: -5 }

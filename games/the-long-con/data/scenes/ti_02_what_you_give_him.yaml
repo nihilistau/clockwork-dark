@@ -1,0 +1,136 @@
+# THE LONG CON -- the interview, part two: what you give him (v0.29.0 spec §4.4, Act III).
+#
+# Dealt once the parked car's first card has played (`ti_small_room_done`) and until it is answered
+# (`ti_answered`, which every beat writes). One-shot: the card offers no `not_yet`.
+#
+# The choice the case has been walking toward. Three beats kept from the interview as it shipped (their ids
+# are canon), two new: the coat, if you carried it up out of the drying room, and the whole of where you
+# were, the drying room included, if you went down there (Revision 1, I4). The photograph and silence carry
+# no beat `when:`, so the card is never dealt with nothing to answer.
+#
+# What each brings the frame down by (data/rules/clocks.yaml): a passing beat -1, the coat -2 (inside the
+# story's own bound of 2, challenge_bounds.yaml); the truth about the drying room takes heat off and leaves
+# the frame where it is.
+#
+# Version: v0.1.0 [2026-12-08]
+
+id: ti_02_what_you_give_him
+draw: 1
+when:
+  all:
+    - { flag: ti_small_room_done }
+    - none: [ { flag: ti_answered } ]
+
+cards:
+
+  - id: TI_02_what_you_give_him
+    required: true
+    tags: [menu, gm]
+    title: "What You Give Him"
+    text: >-
+      INTENT: the back of the parked car, the folder closed on Ruse's knee, and the choice the case has
+      been walking toward. CONSTRAINTS: he takes what he is given and nothing he is not. MENU -- resolve
+      exactly the beat the player chose.
+    beats:
+      - id: TI_02_the_photograph
+        label: "Show him the photograph"
+        text: >-
+          You put the photograph on the folder, face up, and let him read the
+          pencil on the back himself.
+        gate:
+          check:
+            stream: beat
+            chance: 0.5
+          on_pass:
+            text: >-
+              He looks at the date for a long moment and says nothing at all,
+              which from Ruse is a confession about somebody.
+            effects:
+              - { type: value, name: heat, delta: -8, why: "you gave him something first" }
+              - { type: value, name: the_frame, delta: -1 }
+              - { type: flag, flag: nf_showed_ruse_the_photograph }
+              - { type: flag, flag: ti_answered }
+          on_fail:
+            text: >-
+              He turns it over, reads the pencil, and puts it in the folder.
+              You do not get it back.
+            effects:
+              - { type: value, name: standing, delta: -5 }
+              - { type: flag, flag: nf_showed_ruse_the_photograph }
+              - { type: flag, flag: ti_answered }
+      - id: TI_02_her_name
+        label: "Say her name"
+        when: { flag: nf_hyphen_named }
+        text: >-
+          You say the hyphen out loud. Ruse-Bellamy. You watch his face do the
+          arithmetic he has been avoiding.
+        gate:
+          when: { value: { name: heat, max: 60 } }
+          on_pass:
+            text: >-
+              "That is my sister," he says, in the flat voice of a man who has
+              been waiting eleven days for somebody to make him say it.
+            effects:
+              - { type: value, name: standing, delta: 6 }
+              - { type: value, name: the_frame, delta: -1 }
+              - { type: flag, flag: nf_named_the_sister }
+              - { type: flag, flag: ti_answered }
+          on_fail:
+            text: >-
+              He is already too far gone to hear it as anything but a threat,
+              and a threat in this car is a charge in the morning.
+            effects:
+              - { type: value, name: heat, delta: 15 }
+              - { type: flag, flag: ti_answered }
+      - id: TI_02_nothing
+        label: "Give him nothing"
+        text: >-
+          You give him the eleven years and nothing else. You wait him out.
+        gate:
+          check: { skill: nerve, difficulty: standard }
+          on_pass:
+            text: >-
+              The rain ticks on the roof. He lets it. Somewhere up the street a
+              laundry van starts and stops, and neither of you says a word
+              worth writing down.
+            effects:
+              - { type: value, name: standing, delta: 2, why: "not being a rat" }
+              - { type: value, name: the_frame, delta: -1 }
+              - { type: flag, flag: ti_answered }
+          on_fail:
+            text: >-
+              You look away first, at the laundry's steamed window, and he
+              writes that down.
+            effects:
+              - { type: value, name: heat, delta: 6, why: "silence reads as something to hide" }
+              - { type: flag, flag: ti_answered }
+      - id: TI_02_the_coat
+        label: "Give him the coat"
+        when: { has_item: the_dry_coat }
+        text: >-
+          You lay the dry coat across the seat between you, collar turned, and
+          tell him which hook it hung on.
+        gate:
+          on_pass:
+            text: >-
+              He feels the wool and finds it dry, on a night it rained on
+              everyone, and for the first time he looks at the folder as if
+              the wrong name is in it.
+            effects:
+              - { type: remove_item, item_id: the_dry_coat, qty: 1 }
+              - { type: value, name: the_frame, delta: -2 }
+              - { type: flag, flag: ti_answered }
+      - id: TI_02_where_you_were
+        label: "Tell him where you were"
+        when: { flag: nf_opened_the_cold_room }
+        text: >-
+          You tell him the whole of it, the drying room included: the lamp,
+          the stair, the swept floor and whose prints are on the door.
+        gate:
+          on_pass:
+            text: >-
+              He hears it out without writing a word, which is a kind of
+              courtesy, and the questions stop sounding like questions.
+            effects:
+              - { type: value, name: heat, delta: -6, why: "you told the Ninth before it found out" }
+              - { type: flag, flag: ti_answered }

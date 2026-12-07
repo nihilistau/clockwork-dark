@@ -1,0 +1,36 @@
+# THE LONG CON -- Z1, the drawer that locks (v0.29.0 spec §4.3, door 7; Plan decision 13): the office, any
+# hour, the case closed with neither the dry coat nor the weighbridge carbon held, and nothing locked. The
+# detective knows all of it and holds nothing to prove it with; the writers of that state are the interview
+# (Ruse keeps the coat, `TI_02_the_coat`) and the car on the harbour road (it takes the carbon). Scheduled,
+# not forced. A sequence with no `not_yet`: the fail-forward is reached by a state, never offered beside a
+# choice (spec §4.1). Not repeatable: it locks on its deal.
+#
+# Version: v0.1.0 [2026-12-08]
+id: z1_the_drawer_that_locks
+draw: 1
+when:
+  all:
+    - { at_location: the_office }
+    - { flag: the_case_closed }
+    - none:
+        - { has_item: the_dry_coat }
+        - { has_item: weighbridge_carbon }
+    - { ending: { locked: none } }
+cards:
+  - id: Z1_the_drawer_that_locks
+    required: true
+    tags: [sequence, gm]
+    title: "The Drawer That Locks"
+    text: >-
+      INTENT: the detective is back in the office with the whole of it known and nothing left in hand that
+      says so; the photograph and the pencilled date go in the drawer that locks. CONSTRAINTS: nobody comes up
+      the stairs; the laundry below runs its night cycle. SEQUENCE -- every beat resolves, in order.
+    beats:
+      - id: turn_the_key
+        label: "Turn the key"
+        text: "You put the photograph in the drawer that locks, and turn the key, and leave it in."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: carrying_it }
+              - { type: ending_module }

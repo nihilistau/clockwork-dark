@@ -9,6 +9,7 @@ Discover the games on disk, validate one, activate it.
     activate(slug)      merge paths and settings over config, invalidate caches
     active()            the manifest currently in force
     entry_location()    where a new run starts, without activating anything
+    entry_start_hour()  the hour it starts at, when the story declares one (v0.29.0 E1)
     reset_all_caches()  re-exported; the public form of "reload everything"
 
 WHY VALIDATION IS A HARD GATE AT ACTIVATION: every content loader in this
@@ -449,6 +450,12 @@ def entry_location(default: str = "") -> str:
     return manifest.entry_location or default
 
 
+def entry_start_hour() -> Optional[int]:
+    """The hour a new run starts at (`entry.start_hour`, v0.29.0 E1), or None: the dataclass default stands."""
+    manifest = entry_manifest()
+    return None if manifest is None else manifest.start_hour
+
+
 def entry_archetypes(default: tuple[str, ...] = ()) -> list[str]:
     """
     Archetype ids a new run may choose from, without activating anything.
@@ -510,6 +517,7 @@ __all__ = [
     "entry_archetypes",
     "entry_location",
     "entry_manifest",
+    "entry_start_hour",
     "games_root",
     "get",
     "peek",

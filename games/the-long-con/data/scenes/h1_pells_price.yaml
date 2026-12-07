@@ -1,0 +1,42 @@
+# THE LONG CON -- H1, Pell's price (v0.29.0 spec §4.4, Act II): the harbour road, Georgie Pell under the third
+# lamp (18-03), the case at `the_harbour`. `pay_him` is offered only to a detective with $15 (`min_gold`). THE
+# H1 RULING (Revision 1, I1): an outcome keeps four effects (`engine/challenges/spec.py` MAX_EFFECTS), so the
+# harbour's standing -4 is the stage `the_harbour`'s own `on_complete`, paid whichever card answered it.
+# Repeatable: a `not_yet` re-deals on the next visit in his hours.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: h1_pells_price
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: harbour_road }
+    - { npc_here: npc_pell }
+    - { quest_state: { quest: the_dead_man_photographed, status: active } }
+    - { quest_state: { quest: the_dead_man_photographed, stage_at_least: 2 } }
+    - none: [ { quest_state: { quest: the_dead_man_photographed, stage_at_least: 3 } } ]
+cards:
+  - id: H1_pells_price
+    required: true
+    tags: [menu, gm]
+    title: "Pell's Price"
+    text: >-
+      INTENT: Georgie Pell has the carbon of a manifest corrected in pencil, nine days after the drowning, and
+      he prices it by the look on the detective's face. CONSTRAINTS: fifteen dollars, cash; he does not say
+      who corrected it, and the harbour sees who buys. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: pay_him
+        label: "Pay him fifteen dollars"
+        text: "Count fifteen dollars into Pell's hand and take the blue carbon."
+        when: { min_gold: 15 }
+        gate:
+          on_pass:
+            effects:
+              - { type: gold, delta: -15 }
+              - { type: value, name: heat, delta: 6, why: "the harbour saw you buy paper off Pell" }
+              - { type: item, item_id: weighbridge_carbon, name: "Weighbridge Carbon", qty: 1 }
+              - { type: flag, flag: nf_saw_the_manifest }
+      - id: not_yet
+        label: "Not yet"
+        text: "Tell Pell you will think about it. He tells you the price goes up."

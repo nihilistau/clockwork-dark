@@ -1,0 +1,46 @@
+# THE LONG CON -- H2, over Sarn's shoulder (v0.29.0 spec §4.4, Act II): the harbour road, Sarn watching a
+# manifest corrected by hand (16-19), the case at `the_harbour`. A stealth check; a failure winds the frame +1
+# (a direct writer: `frame_full` fires at the next hours spent, data/rules/clocks.yaml) and leaves the stage
+# waiting. Repeatable: a `not_yet` or a failure re-deals on the next visit in his hours.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.1 [2026-12-08]
+id: h2_over_sarns_shoulder
+draw: 1
+repeatable: true
+when:
+  all:
+    - { at_location: harbour_road }
+    - { npc_here: npc_sarn }
+    - { quest_state: { quest: the_dead_man_photographed, status: active } }
+    - { quest_state: { quest: the_dead_man_photographed, stage_at_least: 2 } }
+    - none: [ { quest_state: { quest: the_dead_man_photographed, stage_at_least: 3 } } ]
+cards:
+  - id: H2_over_sarns_shoulder
+    required: true
+    tags: [menu, gm]
+    title: "Over Sarn's Shoulder"
+    text: >-
+      INTENT: Vittorio Sarn stands at the weighbridge while a clerk corrects a manifest in pencil, and the
+      carbon is on the hut's sill. CONSTRAINTS: Sarn never looks round; his men do. MENU -- resolve exactly
+      the beat the player chose.
+    beats:
+      - id: read_it_over_his_shoulder
+        label: "Read it over his shoulder"
+        text: "Drift close enough to read the pencil, and lift the carbon off the sill on the way past."
+        gate:
+          check: { skill: stealth, difficulty: standard }
+          on_pass:
+            effects:
+              - { type: value, name: heat, delta: 8, why: "somebody counted you counting crates" }
+              - { type: item, item_id: weighbridge_carbon, name: "Weighbridge Carbon", qty: 1 }
+              - { type: flag, flag: nf_saw_the_manifest }
+          on_fail:
+            text: "One of Sarn's men steps into the light between you and the sill, and smiles."
+            effects:
+              - { type: value, name: heat, delta: 12, why: "Sarn's men saw you at the weighbridge" }
+              - { type: value, name: standing, delta: -6, why: "the harbour talks, and it talks about you" }
+              - { type: value, name: the_frame, delta: 1 }
+      - id: not_yet
+        label: "Not yet"
+        text: "Keep walking. The trucks turn, and Sarn does not see you go."

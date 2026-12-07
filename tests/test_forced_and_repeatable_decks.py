@@ -556,8 +556,18 @@ SHIPPED_WALKS = [
     (
         "the-long-con",
         {3: [("the_frame", 10.0)]},
-        ["the_interview"],
-        "9e7a75a2c4dcd655c4cd184c19e5f36c088a35342a44a4bb4886a4548ccd5642",
+        ["o1_the_retainer", "the_interview", "ti_02_what_you_give_him", "ti_04_he_lets_you_out"],
+        # RE-RECORDED at v0.29.0 T5: the walk stands in the office from 15:00 with Delphine in the client
+        # chair, so the retainer (`o1_the_retainer`, repeatable) is dealt on its first step and its first
+        # beat seals it; the interview is dealt as before when the frame fills.
+        # RE-RECORDED at v0.29.0 T6: the interview is five decks keyed on clock_beat_frame_full (T7 adds the
+        # locks); the frame no longer resets. The wound frame forces `the_interview` (`TI_01`), `TI_02` is dealt on
+        # `ti_small_room_done` and answered by its first beat, and the frame still holding (>= 3, the gate
+        # until T7) deals `TI_03`; `TI_04` and `AR1` are not reached by this walk.
+        # RE-RECORDED at v0.29.0 T7: `the_frame_holds` reads `inside` (the cold room opened) beside a full frame,
+        # so on this walk, which never opens the cold room, the ending is not eligible and the interview lets the
+        # detective out (`TI_04`, the frame -1, `ruse_let_you_walk`) instead of dealing `TI_03`.
+        "61f82f5520ed577db10b1fb788ca936e8c0c69d597e07774a5d1c358141c8fe5",
     ),
     ("dev-story", {}, [], "82dfe7a6e57ac5fb42c513213580018f7ebf23a5e7d5dcfe9b312774785d8a96"),
     # Recorded at v0.16 T4 (fix round 1), when HUE & CRY gained its first
@@ -658,6 +668,16 @@ SHIPPED_REPEATABLE |= {("neon-city", deck) for deck in (
 #: v0.28.0 T7: the closed counter, dealt again to a runner burned before they return to Mira (the pen,
 #: c9_the_pen, is dealt once and carries no key).
 SHIPPED_REPEATABLE |= {("neon-city", "z0_the_closed_counter")}
+#: v0.29.0 T5: THE LONG CON's Acts I-II (spec §4.4, Revision 1 C2): every card that offers `not_yet`, or whose
+#: failed check leaves its stage waiting, is dealt again on the next visit in its person's hours.
+SHIPPED_REPEATABLE |= {("the-long-con", deck) for deck in (
+                       "o1_the_retainer", "l1_the_morgue", "c1_who_dresses_a_man", "h1_pells_price",
+                       "h2_over_sarns_shoulder", "s1_sarns_table", "d2_the_hyphen", "d3_the_report",
+                       "c2_an_alibi", "r1_the_third_drawer")}
+#: v0.29.0 T7: THE LONG CON's four menu doors (spec §4.3, Revision 1 C2): a "Not yet" keeps the door, dealt again
+#: on the next visit in its person's hours, until any ending locks.
+SHIPPED_REPEATABLE |= {("the-long-con", deck) for deck in (
+                       "x1_a_public_corridor", "x2_the_fourth_page", "x3_sarns_arithmetic", "x4_the_second_envelope")}
 
 
 def test_only_the_shipped_repeatable_decks_opt_in() -> None:
@@ -680,7 +700,8 @@ def test_only_the_shipped_repeatable_decks_opt_in() -> None:
     assert opted == SHIPPED_REPEATABLE
     # An event that forces a scene: HUE & CRY's Hanging Fair (v0.17 T3), the
     # flagship's last hour (v0.25.0 T7, plan decision 15), NEON CITY's backstop
-    # (v0.28.0 T3, spec §4.3), and nothing in any other story.
+    # (v0.28.0 T3, spec §4.3), THE LONG CON's inquest (v0.29.0 T3, spec §5.8),
+    # and nothing in any other story.
     forcing: set[tuple[str, str, str]] = set()
     for path in root.glob("*/data/world/schedules.yaml"):
         doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -690,7 +711,8 @@ def test_only_the_shipped_repeatable_decks_opt_in() -> None:
                              str(spec["forces_scene"])))
     assert forcing == {("hue-and-cry", "hanging_fair", "fair_day"),
                        ("clockwork-dark", "the_last_hour", "the_stopped_wheel"),
-                       ("neon-city", "the_count_closes", "n9_eleven_weeks")}
+                       ("neon-city", "the_count_closes", "n9_eleven_weeks"),
+                       ("the-long-con", "the_inquest", "z9_the_inquest")}
 
 
 # -- validation ------------------------------------------------------------------

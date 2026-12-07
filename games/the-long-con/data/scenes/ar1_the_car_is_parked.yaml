@@ -1,0 +1,45 @@
+# THE LONG CON -- the second car (v0.29.0 spec §4.4, Act III; door 6).
+#
+# Forced by `frame_full_again` (data/rules/clocks.yaml) when the frame fills again after Ruse let you walk
+# (`ruse_let_you_walk`, `TI_04`). Its `when:` alone would deal it as scheduled once the frame holds; the
+# beat's forced row outranks every scheduled deck that turn (`director.due` reads forced rows first) and
+# carries the car's sentence (Revision 1, I3). One-shot; a sequence with no `not_yet`.
+#
+# `get_in` writes a ledger fact, locks `the_frame_holds` and plays its module (door 6, v0.29.0 T7). The deck's
+# `when:` reads the ending's eligibility (the frame full and the cold room opened), so a frame that refills
+# before the cold room leaves the forced row waiting until the room is opened (a clock beat's row is
+# permanent until its deck plays, `clocks.forced_scenes`).
+#
+# Version: v0.2.0 [2026-12-08]
+
+id: ar1_the_car_is_parked
+draw: 1
+when:
+  all:
+    - { flag: ruse_let_you_walk }
+    - { ending: { eligible: the_frame_holds } }
+    - { ending: { locked: none } }
+
+cards:
+
+  - id: AR1_the_car_is_parked
+    required: true
+    tags: [sequence, gm]
+    title: "The Car Is Parked"
+    text: >-
+      INTENT: the Ninth's car is parked outside the laundry again, its back door open, and this time there
+      is a uniform in the front beside the driver. CONSTRAINTS: nobody says your name; nobody needs to.
+      SEQUENCE -- every beat resolves, in order.
+    beats:
+      - id: get_in
+        text: >-
+          You know the seat, and the smell of wet wool and the heater. The
+          door shuts behind you with the soft, final sound of a good car.
+        gate:
+          on_pass:
+            effects:
+              - type: ledger_fact
+                kind: event
+                text: "The Ninth's car came back for you, and this time you got in."
+              - { type: ending_lock, ending: the_frame_holds }
+              - { type: ending_module }

@@ -56,8 +56,9 @@ def test_a_beat_keeps_its_when_only_when_authored() -> None:
 # The Garden authors beat `when:`s since v0.27.0 T6 (its door and finale cards gate
 # each ending beat on presence and eligibility, spec §4.2), and NEON CITY since v0.28.0
 # T5 (H1's `buy_it` and K2's `half_tonight` are offered only to a runner holding their
-# price, spec §4.4); every other story keeps the dicts it always bound.
-BEAT_WHEN_STORIES = ("wicked-garden", "neon-city")
+# price, spec §4.4), and THE LONG CON since v0.29.0 T5 (L1's press pass, C1's rye and H1's $15,
+# spec §4.4); every other story keeps the dicts it always bound.
+BEAT_WHEN_STORIES = ("wicked-garden", "neon-city", "the-long-con")
 
 
 @pytest.mark.parametrize("slug", [s for s in rec.OTHER_SIX if s not in BEAT_WHEN_STORIES])

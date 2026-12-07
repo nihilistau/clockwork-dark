@@ -1,0 +1,33 @@
+# THE LONG CON -- the inquest (v0.29.0 spec §4.3 door 8, §5.8): the backstop. Forced by the declared
+# fire-once event `the_inquest` (data/world/schedules.yaml, min_day 15), and dealt only to a run no ending has
+# locked: its `when:` reads the lock itself (`ending: {locked: none}`), not the gallery flag an ending's Seal
+# writes after its lock, so a run locked but not yet sealed is never dealt it. A forced deck honours its own
+# `when:` (director.due). Not repeatable: the default, and only the shipped repeatable decks write the key
+# (tests/test_forced_and_repeatable_decks.py::test_only_the_shipped_repeatable_decks_opt_in).
+#
+# Version: v0.2.0 [2026-12-07]
+id: z9_the_inquest
+draw: 1
+when:
+  all:
+    - { min_day: 15 }
+    - { ending: { locked: none } }
+cards:
+  - id: Z9_the_inquest
+    required: true
+    tags: [sequence, gm]
+    title: "The Inquest"
+    text: >-
+      INTENT: the coroner sits on the drowning and rules it what the papers already called it. The
+      photograph is not entered; nobody asks where the dead man was nine days after the harbour had him;
+      nobody calls the detective. CONSTRAINTS: no last witness, no door left open; the city files the man
+      under the column it chose for him, and the case under the detective's name.
+    beats:
+      - id: the_ruling
+        label: "The ruling"
+        text: "Death by drowning, the coroner says, and the city closes the book with you inside it."
+        gate:
+          on_pass:
+            effects:
+              - { type: ending_lock, ending: carrying_it }
+              - { type: ending_module }

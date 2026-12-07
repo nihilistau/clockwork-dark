@@ -156,3 +156,147 @@ body[data-story-skin="longcon"] .clues__item {
 .lc-readout__mark.is-lit {
   background: var(--accent-brass);
 }
+
+/* ---- the case's line, under the three readouts ---- */
+.lc-ledger__case {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-iron);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---- the book: pockets, the counter, what is owed ---- */
+.lc-book {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.lc-book__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-brass);
+}
+
+.lc-book__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-book__row,
+.lc-book__settle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+
+.lc-book__press[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lc-book__verb {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lc-book__price {
+  font-family: var(--font-mono);
+  color: var(--accent-brass);
+}
+
+.lc-book__markup,
+.lc-book__why,
+.lc-book__empty,
+.lc-book__vendor,
+.lc-book__due,
+.lc-book__instrument {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.lc-book__vendor {
+  margin: 0 0 var(--space-2);
+}
+
+.lc-book__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.lc-book__debt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  list-style: none;
+  border: 1px solid var(--line-iron);
+  border-left: 2px solid var(--line-brass);
+  background: var(--surface-panel);
+}
+
+.lc-book__debt-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lc-book__terms {
+  margin: 0;
+  font-family: var(--font-narration);
+  color: var(--text-narration);
+}
+
+.lc-book__due {
+  margin: 0;
+}
+
+/* ---- the ending's plate: a gallery picture, or the door's frosted glass ---- */
+.lc-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-4);
+  max-width: 28rem;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line-iron);
+  background: var(--surface-panel);
+}
+
+.lc-plate.is-glass {
+  color: var(--line-brass);
+  background: linear-gradient(160deg, var(--surface-narrative), var(--surface-scene));
+}
+
+.lc-plate__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lc-plate__glass {
+  display: flex;
+  opacity: 0.7;
+}

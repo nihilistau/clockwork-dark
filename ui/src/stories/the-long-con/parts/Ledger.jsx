@@ -11,6 +11,7 @@
 import React from "react";
 
 import Meters from "@core/parts/Meters.jsx";
+import { useSoundOnChange } from "@core/sound/index.js";
 
 const BANDS = ["none", "faint", "some", "strong", "utmost"];
 
@@ -37,6 +38,20 @@ const FRAME = {
   strong: { word: "a charge", gloss: "They have a story. It almost fits." },
   utmost: { word: "hung", gloss: "The frame is built. You are what it holds." },
 };
+
+/** The case's four stages, in the city's words (`data/quests/the_case/`), by stage index. */
+const CASE_QUEST = "the_dead_man_photographed";
+const CASE_STAGES = ["the morgue", "the bar", "the harbour", "the cold room"];
+
+/** "The case: the harbour": read from the payload's quest block, `state.world.quests[id].stage_index`. */
+export function caseLine(quests) {
+  const record = quests?.[CASE_QUEST];
+  if (!record) return "";
+  if (record.status === "completed") return "The case: closed";
+  if (record.status === "failed") return "The case: gone cold";
+  const stage = CASE_STAGES[Number(record.stage_index) || 0];
+  return stage ? `The case: ${stage}` : "";
+}
 
 const TABLES = {
   standing: STANDING,
@@ -81,6 +96,11 @@ export default function Ledger({ state }) {
     Object.entries(meters).filter(([name]) => !OWN.has(name))
   );
   const world = state.world || {};
+  const frameBand = BANDS.indexOf(state.meters?.the_frame?.band);
+  // One sound when the frame tightens; never when it eases, never on a first read (the hook's own rule),
+  // and never when the meter first appears: an unread value (-1) is not a lower band.
+  useSoundOnChange(frameBand, "con.frame", { when: (a, b) => a >= 0 && b > a });
+  const line = caseLine(world.quests);
 
   return (
     <aside className="lc-ledger" aria-label="The case">
@@ -91,6 +111,7 @@ export default function Ledger({ state }) {
       {own.map(([name, row]) => (
         <Readout key={name} name={name} row={row} />
       ))}
+      {line && <p className="lc-ledger__case">{line}</p>}
       {Object.keys(rest).length > 0 && <Meters meters={rest} />}
     </aside>
   );

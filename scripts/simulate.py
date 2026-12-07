@@ -47,16 +47,17 @@ story first and then dispatches by shape -- a deck-shaped story (``paths.decks``
 and no quests/encounters) goes to ``scripts/simulate_decks.py``, the flagship
 runs the policy harness exactly as before, HUE & CRY runs its own harnesses
 (below), and any OTHER graph story is refused with its reason: the policies
-would walk it into location ids it does not have. the-long-con and
-dev-story are refused that way; for THE LONG CON the refusal names the
-roadmap overhaul (v0.29.0) where it gets a harness (Dev Story, the
-engine's test bench, is not overhauled). The Wicked Garden, deck-shaped by
+would walk it into location ids it does not have. dev-story is refused
+that way (the engine's test bench, never overhauled; ``NO_HARNESS_YET`` is
+kept, empty, for a story that waits on its overhaul). The Wicked Garden, deck-shaped by
 its manifest, is not walked there: its chapters follow played flags and end
 with a night, which the walker's ``deck.draw`` cannot pass, so since v0.27.0
 T10 ``--game wicked-garden`` runs ``scripts/simulate_garden.py``, its doors
 harness (``--policy`` one of its 24 policies or ``all``, ``--seeds`` from
 ``--seed``). NEON CITY, refused until v0.28.0 T9, runs ``scripts/simulate_crossing.py``
-the same way (``--policy`` one of its 12 policies or ``all``). No
+the same way (``--policy`` one of its 12 policies or ``all``), and THE LONG
+CON, refused until v0.29.0 T9, runs ``scripts/simulate_case.py`` (``--policy``
+one of its 9 policies or ``all``). No
 ``--game`` -- or ``--game clockwork-dark`` -- prints byte-for-byte what it
 printed before v0.18 (tests/test_simulate_thief.py holds golden copies).
 
@@ -123,7 +124,7 @@ Usage:
     python scripts/simulate.py --game hue-and-cry --policy thieves --seeds 40 --days 14
     python scripts/simulate.py --game hue-and-cry --policy living --seeds 40 --days 14
 
-Version: v0.8.0 [2026-10-30] -- v0.25.0 T10: --seeds on the flagship, bands per leg, --policy doors
+Version: v0.9.0 [2026-12-08] -- v0.29.0 T9: --game the-long-con runs scripts/simulate_case.py
 """
 
 from __future__ import annotations
@@ -1644,6 +1645,9 @@ GARDEN_SLUG = "wicked-garden"
 #: The graph story whose doors harness, scripts/simulate_crossing.py, plays it (v0.28.0 T9).
 NEON_SLUG = "neon-city"
 
+#: The graph/deck hybrid whose doors harness, scripts/simulate_case.py, plays it (v0.29.0 T9).
+LONG_CON_SLUG = "the-long-con"
+
 
 def story_shape(manifest: Any) -> str:
     """
@@ -1718,6 +1722,26 @@ def _dispatch_game(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
             error=parser.error,
         )
 
+    if manifest.slug == LONG_CON_SLUG:
+        # THE LONG CON's doors harness (v0.29.0 T9, spec §10.1): `--policy` naming one of its policies
+        # (default all), `--seeds` from `--seed` (40 from 0), as NEON CITY's.
+        if args.days is not None:
+            parser.error(
+                f"argument --days: hue-and-cry only; '{manifest.slug}' plays to a lock or "
+                f"its harness's cap"
+            )
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import simulate_case
+
+        return simulate_case.run_cli(
+            args.policy or "all",
+            seeds=40 if args.runs is None else args.runs,
+            seed=0 if args.seed is None else args.seed,
+            cap=simulate_case.CAP,
+            as_json=args.json,
+            error=parser.error,
+        )
+
     if shape == "deck":
         # The deck walker has no policies and no --days (it walks --max-days):
         # refused rather than silently ignored (v0.18 T2).
@@ -1778,8 +1802,10 @@ THIEF_SLUG = "hue-and-cry"
 
 #: Graph stories with no harness, and the roadmap release that overhauls each
 #: (CLAUDE.md's in-flight table). The refusal names it rather than implying
-#: the harness is merely missing a flag.
-NO_HARNESS_YET = {"the-long-con": "v0.29.0"}
+#: the harness is merely missing a flag. Kept as the mechanism, empty: no story
+#: waits for its harness now (THE LONG CON's, scripts/simulate_case.py, landed
+#: in v0.29.0 T9; dev-story, the test bench, is refused with no release named).
+NO_HARNESS_YET: dict[str, str] = {}
 
 #: The policy ``--policy thief`` names is ``simulate_endings.THIEF_POLICY``
 #: (the heister; its comment says why). The days a thief keeps on its own coin
@@ -2052,6 +2078,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             "any of scripts/simulate_endings.py's policies, or 'all'. "
             "wicked-garden: one of scripts/simulate_garden.py's policies, or 'all' "
             "(the default). neon-city: one of scripts/simulate_crossing.py's policies, "
+            "or 'all' (the default). the-long-con: one of scripts/simulate_case.py's policies, "
             "or 'all' (the default). Other deck stories: refused (the deck walker has no policies)."
         ),
     )

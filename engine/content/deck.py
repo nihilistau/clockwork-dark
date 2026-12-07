@@ -183,11 +183,11 @@ def _decks_dir() -> Optional[Path]:
     return (_ROOT / rel) if rel else None
 
 
-#: Room for every deck the shipped stories carry (113 at v0.28.0: NEON CITY 57, the Garden 25, the flagship
-#: 14, ...) with room to spare. `director.due()` and `rearm()` read every deck the running story ships on each
+#: Room for every deck the shipped stories carry (133 at v0.29.0: NEON CITY 57, the Garden 25, THE LONG CON
+#: 22, the flagship 14, ...) with room to spare. `director.due()` and `rearm()` read every deck the running story ships on each
 #: call, in order, so an LRU smaller than the story's deck count never hits: NEON CITY's 57 overflowed 32 and
 #: every call re-read every file (v0.28.0 T8 review I2). `tests/test_deck_cache.py` holds it at twice the total.
-DECK_CACHE_SIZE = 256
+DECK_CACHE_SIZE = 512
 
 
 @lru_cache(maxsize=DECK_CACHE_SIZE)

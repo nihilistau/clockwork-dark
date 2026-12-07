@@ -47,8 +47,8 @@ GAMES = ("clockwork-dark", "the-long-con", "hue-and-cry")
 
 #: ...and of those, the ones with ground to forage on.
 #:
-#: THE LONG CON is a city. It ships no `survival.yaml`, so `rest_kinds()` is
-#: empty and nothing eats; no location carries a `forage` or `wild` tag; and
+#: THE LONG CON is a city. It ships a `survival.yaml` with no hunger and two
+#: rests (v0.29.0) and nothing eats; no location carries a `forage` or `wild` tag; and
 #: until v0.7.1 it shipped the graph template's `forage.yaml` whole -- 86 lines
 #: of mushrooms and hedge berries that could never fire, because the table
 #: matched no tag in the story. Foraging is not a system it runs, so asserting

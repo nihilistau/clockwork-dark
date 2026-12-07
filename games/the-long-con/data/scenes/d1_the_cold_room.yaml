@@ -1,0 +1,39 @@
+# THE LONG CON -- D1, the cold room (v0.29.0 spec §4.4, Act III): the drying room, the case at
+# `the_cold_room`. The room is secret until the case reaches the stage (its `known_when:`), and its road from
+# the harbour asks for a light (`hand_lamp`, Pell's counter; data/world/locations.yaml).
+#
+# One-shot: a sequence with no `not_yet`. `take_a_light_down` writes the case's last flag
+# (`nf_opened_the_cold_room`, read by the stage, by the frame's cold-room rule -- your prints on the door --
+# and by `TI_02_where_you_were`), the price in heat and standing the stage used to pay, and the coat.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: d1_the_cold_room
+draw: 1
+when:
+  all:
+    - { at_location: the_drying_room }
+    - { quest_state: { quest: the_dead_man_photographed, status: active } }
+    - { quest_state: { quest: the_dead_man_photographed, stage_at_least: 3 } }
+    - none: [ { quest_state: { quest: the_dead_man_photographed, stage_at_least: 4 } } ]
+cards:
+  - id: D1_the_cold_room
+    required: true
+    tags: [sequence, gm]
+    title: "The Cold Room"
+    text: >-
+      INTENT: a cold room under a bonded warehouse, built for fish and swept very recently, and on the hook
+      nearest the door a man's overcoat that is dry. CONSTRAINTS: the lamp is the only light; whoever swept
+      the floor knew what they were sweeping up. SEQUENCE -- every beat resolves, in order.
+    beats:
+      - id: take_a_light_down
+        text: >-
+          Take the lamp down the stair, put your hand on the door, and take the
+          dry coat off its hook.
+        gate:
+          on_pass:
+            effects:
+              - { type: value, name: heat, delta: 16, why: "you went down there with a light" }
+              - { type: value, name: standing, delta: -6, why: "nobody vouches for a man who opens a locked room" }
+              - { type: item, item_id: the_dry_coat, name: "A Dry Coat", qty: 1 }
+              - { type: flag, flag: nf_opened_the_cold_room }

@@ -489,14 +489,18 @@ def _story_start() -> dict[str, Any]:
     """
     The world clock a story's new run is born at, as GameState's keyword:
     READ RECEIPTS' 19:00 on day 1 (v0.22.0 spec §15.4, its `creation.yaml`
-    `start_hour`). A birth, not a passage of time -- no hour is advanced, so
-    nothing ticks. Empty for every story without `paths.social`, which keep
-    the dataclass default (08:00) and stay byte-identical.
+    `start_hour`), and a story's declared `entry.start_hour` (v0.29.0 E1),
+    likewise a birth. A birth, not a passage of time -- no hour is advanced,
+    so nothing ticks. Empty for every story that declares neither, which
+    keep the dataclass default (08:00) and stay byte-identical.
     """
     from engine import social
 
     if not social.declared():
-        return {}
+        from engine.games.registry import entry_start_hour
+
+        hour = entry_start_hour()
+        return {} if hour is None else {"world_clock_hours": float(hour)}
     social.boot()
     from engine.social import creation as social_creation
 

@@ -1,62 +1,144 @@
-# THE LONG CON -- three ways this ends up being your fault, or not.
+# THE LONG CON -- six endings, each a different answer to who gets the truth (v0.29.0 spec §4.1-§4.3, §4.7).
 #
-# Read by engine/game/endings.py through `paths.endings`.
+# Read by engine/game/endings.py through `paths.endings`. Six variant-less classes: when a class declares
+# no `variants:`, `endings.declared()` returns the class body keyed by the class id, so each class id IS an
+# ending id, and data/epilogues/epilogue_index.yaml agrees with these six exactly.
 #
-# THE STORY SHIPPED WITH NONE OF THIS. There was no `endings:` path, no
-# `epilogues:` path, and the game's only quest had no `on_complete` at all -- so
-# finishing all four stages of the case awarded nothing, set no flag, and the
-# city simply carried on with nothing left to do. That is not a shipped game; it
-# is a first act.
+# EACH ENDING IS LOCKED BY NAME, AT ITS OWN DOOR. There is no id-less lock anywhere in the story and no
+# score decides which ending happens. The case closing (`D1_the_cold_room`, the quest's `on_complete`)
+# writes `the_case_closed` and locks nothing: it opens the doors. Eight doors for six endings
+# (data/scenes/):
 #
-# WHAT DECIDES IT. Two meters and one flag, which is the whole shape of a noir:
+#   1 clean_hands          x1_a_public_corridor     put_it_in_his_hands   the precinct, Ruse there
+#   2 fourth_page          x2_the_fourth_page       give_her_the_story    The Ledger, Farrow there
+#   3 sarns_arithmetic     x3_sarns_arithmetic      sell_him_his_page     Club Mirado, Sarn there
+#   4 the_second_envelope  x4_the_second_envelope   give_her_the_coat     Hillcrest, Delphine there
+#   5 the_frame_holds      ti_03_the_statement      sign_it               the interview (forced)
+#   6 the_frame_holds      ar1_the_car_is_parked    get_in                the second car (forced)
+#   7 carrying_it          z1_the_drawer_that_locks turn_the_key          the office, nothing left to prove it with
+#   8 carrying_it          z9_the_inquest           the_ruling            day 15, the backstop (forced)
 #
-#   heat      how much attention you drew getting the answer
-#   standing  who is still willing to vouch for you
-#   the_frame the clock that fills when the first is high and the second is low
+# Doors 1-4 are menus beside `not_yet`, each door beat reading its own ending's eligibility (`when:
+# {ending: {eligible: <id>}}`), as each door deck's `when:` does, so a door is never dealt with only
+# `not_yet` on it. Doors 5-8 are sequences: the frame holding and the drawer are states, never a choice
+# beside `not_yet`, and the fail-forward is never offered beside one.
 #
-# The quest's lock carries NO id, so `endings.resolve` picks the
-# highest-scoring ELIGIBLE class from what the run actually earned and falls
-# forward to `carrying_it` otherwise. Which ending you get is what your heat and
-# your standing made of you.
+# TWO GATES, SEPARATE ON PURPOSE: `requires` is "you have earned this"; `completable` is "nothing still
+# live makes it impossible". Every clause carries an `id:` and a `lock_reasons` sentence in the story's
+# voice, which names no number, hour or person's schedule. A thread's template predicate reads the live
+# status, so a marker Sarn already broke no longer shuts `clean_hands` (the price was paid). `score:` rows
+# survive for the closeness band, and for nothing else.
 #
-# NO `variants:` ANYWHERE. When a class declares none, `endings.declared()`
-# returns the class body itself keyed by the class id -- so these three ids are
-# what `lock()` and data/epilogues/epilogue_index.yaml have to agree on.
-#
-# Version: v0.1.0 [2026-08-15]
+# Version: v0.2.1 [2026-12-08]
 
 version: 1
 
-# ALWAYS ELIGIBLE, BY DECLARATION. A case that closes with nobody vouching for
-# you and the Ninth Precinct's car outside is still an ending -- and it is the
-# one this city hands out most. Named here so an empty eligible set is a
-# DESIGN outcome with a real card, not the engine panicking.
+# ALWAYS ELIGIBLE, BY DECLARATION. A case closed with nothing to prove it with, or a run the inquest
+# reaches first, is still an ending -- and it is the one this city hands out most. Reached by a state
+# (the drawer, the inquest), never offered beside "not yet".
 fail_forward: carrying_it
 
 classes:
 
   # ---------------------------------------------------------------------
-  # You got the answer and you got out from under it.
+  # The truth, given to the law in front of witnesses.
   clean_hands:
     label: "Clean Hands"
+    tease: "The truth, in a public corridor, where it cannot be taken back."
     requires:
       all:
         - { id: quiet, value: { name: heat, max: 45 } }
         - { id: vouched, value: { name: standing, min: 35 } }
-    # You cannot be the man nobody suspects while the frame is already shut.
+        - id: proof
+          any:
+            - { has_item: the_dry_coat }
+            - { has_item: weighbridge_carbon }
+        - id: whose_sister
+          any:
+            - { flag: nf_hyphen_named }
+            - { flag: nf_named_the_sister }
     completable:
-      id: not_framed
-      none:
-        - { clock: { name: the_frame, min: 4 } }
+      all:
+        - id: not_framed
+          none:
+            - { clock: { name: the_frame, min: 4 } }
+        - id: not_bought
+          none:
+            - { thread: { template: sarns_marker } }
     lock_reasons:
       quiet: "Too many people watched you find it."
       vouched: "There is nobody left downtown who would take your call."
+      proof: "You know it, and you have nothing to put on a desk that says so."
+      whose_sister: "You still cannot say whose sister your client is, and the corridor will ask."
       not_framed: "The car is already parked outside the laundry."
+      not_bought: "Sarn's money is in your pocket, and a lieutenant can smell it on a man."
     score:
       - { value: standing, at: 60, weight: 0.6 }
       - { value: heat, at: 0, weight: 0.4 }
     beats:
       - id: clean_hands_speak
+        text: >-
+          SPEAK. You lay it out for Ruse on the precinct steps in the order it
+          happened, loud enough for the desk sergeant and two uniforms to hear,
+          because a thing said in a public corridor cannot be taken back into
+          the back seat of a car.
+        gate:
+          on_pass:
+            effects:
+              - { type: value, name: standing, delta: 6, why: "the corridor heard it" }
+      - id: clean_hands_act
+        text: >-
+          ACT. You put what you carried up from the harbour into his hands in
+          front of witnesses, which is the only kind of trust available here.
+          He signs for it. He has signed for worse, and he knows you know.
+        gate:
+          on_pass:
+            effects:
+              - { type: value, name: heat, delta: -10, why: "it stopped being only your problem" }
+      - id: clean_hands_seal
+        text: >-
+          SEAL. It goes into evidence with a number on it. Delphine
+          Ruse-Bellamy takes her gloves off to sign her statement, and her
+          hands are perfectly steady.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: ending_gallery_unlocked }
+
+  # ---------------------------------------------------------------------
+  # The truth, set in type.
+  fourth_page:
+    label: "The Fourth Page"
+    tease: "The truth, set in type on a page the city cannot buy back."
+    requires:
+      all:
+        - { id: owed, thread: { template: farrows_folder } }
+        - id: proof
+          any:
+            - { has_item: the_dry_coat }
+            - { has_item: weighbridge_carbon }
+        - { id: not_burned, value: { name: heat, max: 60 } }
+        - { id: printable, value: { name: standing, min: 20 } }
+    completable:
+      all:
+        - id: not_framed
+          none:
+            - { clock: { name: the_frame, min: 4 } }
+        - id: not_bought
+          none:
+            - { thread: { template: sarns_marker } }
+    lock_reasons:
+      owed: "Bette Farrow never opened her folder for you, so you owe her no story to print."
+      proof: "You know it, and you have nothing to put on a desk that says so."
+      not_burned: "The Ledger does not print a man the whole Ninth is looking for."
+      printable: "Nobody would let their name stand in print beside yours."
+      not_framed: "The car is already parked outside the laundry."
+      not_bought: "Sarn's money is in your pocket, and Bette prints where money came from."
+    score:
+      - { value: standing, at: 40, weight: 0.5 }
+      - { value: heat, at: 20, weight: 0.5 }
+    beats:
+      - id: fourth_page_speak
         text: >-
           SPEAK. You lay it out for Bette Farrow in the order it happened, and
           she writes it down in the order it will print, and those turn out to
@@ -64,40 +146,147 @@ classes:
         gate:
           on_pass:
             effects:
-              - { type: value, name: standing, delta: 6, why: "the record agrees with you" }
-      - id: clean_hands_act
+              - { type: value, name: standing, delta: 4, why: "the record agrees with you" }
+      - id: fourth_page_act
         text: >-
-          ACT. You give the manifest to the one lieutenant at the Ninth who
-          still returns your calls, and you do it in a public corridor, which
-          is the only kind of trust available here.
+          ACT. She reads what you brought up from the harbour twice, once as a
+          reporter and once the way a lawyer for the other side would, and then
+          she clears the fourth page of the shipping notices. The story you owed
+          her is hers now. You are square.
         gate:
           on_pass:
             effects:
-              - { type: value, name: heat, delta: -10, why: "it stopped being only your problem" }
-      - id: clean_hands_seal
+              - { type: value, name: heat, delta: -6, why: "it is in print now, not only in you" }
+      - id: fourth_page_seal
         text: >-
-          SEAL. The coat comes off the hook and into evidence with a number on
-          it. Delphine Ruse-Bellamy takes her gloves off to sign for the
-          photograph, and her hands are perfectly steady.
+          SEAL. The Ledger runs it under a headline that manages to be accurate
+          and dull at the same time, which is Bette's whole craft. Your name is
+          in the eleventh paragraph, spelled right, and by noon a lieutenant at
+          the Ninth has a desk in a room with no windows.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: ending_gallery_unlocked }
 
   # ---------------------------------------------------------------------
-  # You got the answer by becoming somebody who could be blamed for it.
-  the_frame_holds:
-    label: "The Frame Holds"
+  # The truth, sold back to the man it was about.
+  sarns_arithmetic:
+    label: "Sarn's Arithmetic"
+    tease: "The truth, sold back to the man it was about, at a price he names."
     requires:
       all:
-        - { id: framed, clock: { name: the_frame, min: 3 } }
+        - { id: marker, thread: { template: sarns_marker } }
+        - { id: his_page, has_item: weighbridge_carbon }
+    completable:
+      id: not_framed
+      none:
+        - { clock: { name: the_frame, min: 4 } }
+    lock_reasons:
+      marker: "Sarn has no page of yours left open in his book."
+      his_page: "You hold nothing of his to sell him back."
+      not_framed: "The car is already parked outside the laundry."
+    score:
+      - { value: heat, at: 30, weight: 0.5 }
+      - { value: standing, at: 20, weight: 0.5 }
+    beats:
+      - id: sarns_arithmetic_speak
+        text: >-
+          SPEAK. You sit down at the back table under the gold leaf without
+          being asked, and you tell Sarn what his own page says, figure by
+          figure, the way he would tell it to somebody who owed him.
+      - id: sarns_arithmetic_act
+        text: >-
+          ACT. You slide the carbon across the table. He reads it once, folds
+          it into an inside pocket, and writes a number on the back of a menu.
+          The marker in his head is crossed through, and a new one is written
+          beside it, smaller, in your name.
+        gate:
+          on_pass:
+            effects:
+              - { type: remove_item, item_id: weighbridge_carbon, qty: 1 }
+              - { type: gold, delta: 50 }
+              - { type: value, name: heat, delta: -8, why: "Sarn's people stop noticing you" }
+      - id: sarns_arithmetic_seal
+        text: >-
+          SEAL. The drowning stays a drowning. The weighbridge goes on recording
+          what it is told, and once a month an envelope with no name on it comes
+          up the stairs over the laundry with the right amount inside. You count
+          it every time. It is always right.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: ending_gallery_unlocked }
+
+  # ---------------------------------------------------------------------
+  # The truth, handed back to the client who already had it.
+  the_second_envelope:
+    label: "The Second Envelope"
+    tease: "The truth, in a client's gloved hands, and nobody else's."
+    requires:
+      all:
+        - { id: reported, flag: reported_to_her }
+        - { id: her_coat, has_item: the_dry_coat }
+        - { id: nobody_else, value: { name: standing, max: 34 } }
+    completable:
+      id: not_framed
+      none:
+        - { clock: { name: the_frame, min: 4 } }
+    lock_reasons:
+      reported: "You never told her what the manifest says, so she has not decided what you are worth."
+      her_coat: "The coat from the drying room is not in your hands."
+      nobody_else: "There are still people downtown who would take the coat off you for nothing, and she will not pay for what they would take."
+      not_framed: "The car is already parked outside the laundry."
+    score:
+      - { value: standing, at: 0, weight: 0.5 }
+      - { value: heat, at: 40, weight: 0.5 }
+    beats:
+      - id: the_second_envelope_speak
+        text: >-
+          SPEAK. She lets you in by the garden door and does not offer you a
+          chair, and you tell her what was hanging in the drying room as though
+          she did not already know whose coat it was.
+      - id: the_second_envelope_act
+        text: >-
+          ACT. You give her the coat. She holds it the way people hold a thing
+          they have been looking for, not a thing they are seeing for the first
+          time, and she puts a second envelope on the hall table, thicker than
+          the first.
+        gate:
+          on_pass:
+            effects:
+              - { type: remove_item, item_id: the_dry_coat, qty: 1 }
+              - { type: gold, delta: 50 }
+      - id: the_second_envelope_seal
+        text: >-
+          SEAL. Something burns in a garden incinerator on the hill, and nobody
+          downtown misses it, because nobody downtown knew it was there. The
+          case is closed the way she opened it: with her gloves on.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: ending_gallery_unlocked }
+
+  # ---------------------------------------------------------------------
+  # The truth, taken down in the back of a car, in somebody else's shape.
+  the_frame_holds:
+    label: "The Frame Holds"
+    tease: "The truth, taken down in the back of a car, in somebody else's shape."
+    requires:
+      all:
+        - { id: framed, clock: { name: the_frame, min: 4 } }
+        - { id: inside, flag: nf_opened_the_cold_room }
     lock_reasons:
       framed: "They have not decided it was you yet."
+      inside: "Nobody can put you in a room you have never been in."
     score:
       - { clock: the_frame, at: 4, weight: 0.7 }
       - { value: heat, at: 90, weight: 0.3 }
     beats:
       - id: the_frame_holds_speak
         text: >-
-          SPEAK. You say it to the wall of the interview room, twice, because
-          the first time the stenographer's pencil was not moving and both of
-          you noticed.
+          SPEAK. You say it in the back of the Ninth's car with the engine
+          ticking as it cools, twice, because the first time the uniform in the
+          front seat was not writing and both of you noticed.
       - id: the_frame_holds_act
         text: >-
           ACT. You give them the true version, which is the one with your
@@ -112,13 +301,18 @@ classes:
           SEAL. The obituary was four column inches. Yours will be shorter, and
           it will run on a better page, and A. Ruse, Lieutenant, Ninth
           Precinct, will be the name that identified the body.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: ending_gallery_unlocked }
 
   # ---------------------------------------------------------------------
   # The fail-forward. You know, and knowing is all you got.
   carrying_it:
     label: "Carrying It"
+    tease: "The truth, in a drawer that locks, with nobody left to give it to."
     # No `requires`: this is the declared fail-forward and must always be
-    # eligible, or a run that earns neither of the above has nowhere to land.
+    # eligible, or a run that earns nothing else has nowhere to land.
     score:
       - { value: heat, at: 70, weight: 0.5 }
       - { value: standing, at: 0, weight: 0.5 }
@@ -129,11 +323,15 @@ classes:
           the office, which has heard worse and kept it.
       - id: carrying_it_act
         text: >-
-          ACT. You put the photograph, the manifest and the pencilled date in
-          the drawer that locks, and you turn the key, and you leave the key in
-          it, because a locked drawer in this office has never stopped anyone.
+          ACT. You put the photograph and the pencilled date in the drawer that
+          locks, and you turn the key, and you leave the key in it, because a
+          locked drawer in this office has never stopped anyone.
       - id: carrying_it_seal
         text: >-
           SEAL. Rain on the window, the radiator knocking, and the particular
           quiet of a city that has decided not to bother with you today. It
           will bother with you eventually. It always does.
+        gate:
+          on_pass:
+            effects:
+              - { type: flag, flag: ending_gallery_unlocked }

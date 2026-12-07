@@ -195,14 +195,14 @@ def test_a_model_composed_spec_has_the_effect_dropped() -> None:
     assert spec.clamp_outcome(raw, [], authored=True)["effects"]
 
 
-def test_no_story_without_threads_keeps_a_bargain() -> None:
-    from tests.flagship_overhaul_recorder import active
+def test_no_story_without_threads_keeps_a_bargain(story_declaring_nothing: str) -> None:
+    """A story that declares no `paths.threads` refuses every thread effect in words. The absence is built
+    (conftest's `story_declaring_nothing`), not borrowed: THE LONG CON was this test's story until v0.29.0 T3
+    declared its book (`threads.is_declared` is `bool(load_rules())`)."""
+    from engine.game.state import GameState
 
-    with active("the-long-con"):
-        from engine.game.procgen import new_game_state
-
-        out = _do(new_game_state(seed=1), op="seal", template="anything")
-        assert out["ok"] is False and "keeps no bargains" in out["text"]
+    out = _do(GameState(), op="seal", template="anything")
+    assert out["ok"] is False and "keeps no bargains" in out["text"]
 
 
 def test_every_garden_beat_stays_inside_four_effects() -> None:

@@ -1,0 +1,36 @@
+# THE LONG CON -- D3, the report (v0.29.0 spec §4.4, Act II): the office (14-16) or Club Mirado (17-20),
+# Delphine there, her retainer live and the manifest seen. `tell_her` settles the retainer
+# (`{type: thread, op: discharge}`: its `on_discharge` pays $50 and writes `reported_to_her`), the same
+# settlement as the book's Settle. Repeatable: a `not_yet` re-deals on the next visit in her hours.
+# One card; the deck's `when:` is its whole condition (spec §4.1).
+#
+# Version: v0.1.0 [2026-12-08]
+id: d3_the_report
+draw: 1
+repeatable: true
+when:
+  all:
+    - any: [ { at_location: the_office }, { at_location: club_mirado } ]
+    - { npc_here: npc_delphine }
+    - { thread: { template: the_retainer } }
+    - { flag: nf_saw_the_manifest }
+cards:
+  - id: D3_the_report
+    required: true
+    tags: [menu, gm]
+    title: "The Report"
+    text: >-
+      INTENT: the detective has seen the manifest corrected nine days after the drowning, and the client paid
+      for a report. CONSTRAINTS: she listens without interrupting and pays the second fifty; she does not say
+      what she will do with it. MENU -- resolve exactly the beat the player chose.
+    beats:
+      - id: tell_her
+        label: "Tell her what you saw"
+        text: "Tell Delphine what the carbon says, and who signed it."
+        gate:
+          on_pass:
+            effects:
+              - { type: thread, op: discharge, template: the_retainer }
+      - id: not_yet
+        label: "Not yet"
+        text: "Tell her you are still looking. It is even true."

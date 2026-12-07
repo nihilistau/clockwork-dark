@@ -1,0 +1,21 @@
+# THE LONG CON -- what the city does whether or not you are looking (v0.29.0 spec §5.8).
+#
+# Read by engine/world/schedules.py through `paths.world_schedules`. One declared event, and no ambient
+# rumour pool (the city's talk is its people's, data/world/npc_schedules.yaml).
+#
+# The inquest (door 8, the backstop): a `when:` event, so fire-once and deterministic (no draw). The first
+# day rolled at day 15 or later starts it, and while it is active it owes the z9_the_inquest deck
+# (data/scenes/z9_the_inquest.yaml), whose own `when:` deals it only to a run no ending has locked. Day 15 is
+# a first value, unmeasured until T9: a fortnight is the city's time for an inquest. Its text reaches the
+# narrator while it runs (engine/agents/prompts.py), in the present tense: `Z9` is dealt on the event's first
+# day, so the ruling is already in front of the detective ("tomorrow" until v0.29.0 T14).
+#
+# Version: v0.2.1 [2026-12-08]
+
+version: 1
+events:
+  the_inquest:
+    when: { min_day: 15 }
+    duration_days: 60
+    forces_scene: z9_the_inquest
+    text: "The coroner sits on the fourteenth's business today, and the papers already know how it ends."

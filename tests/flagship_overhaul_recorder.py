@@ -449,8 +449,8 @@ def record_all_v0250() -> dict[str, Any]:
 
 
 FIXTURE_V0260 = Path(__file__).parent / "fixtures" / "flagship_overhaul" / "v0260.json"
-#: The story under change in v0.28.0: recorded, never compared here (its own tests hold it).
-UNDER_CHANGE = ("neon-city",)
+#: The story under change in v0.29.0: recorded, never compared here (its own tests hold it).
+UNDER_CHANGE = ("the-long-con",)
 
 
 def overlay_dict(slug: str) -> dict[str, list[list[str]]]:
@@ -545,4 +545,22 @@ def record_all_v0270() -> dict[str, Any]:
     out["map_roads"] = {slug: map_roads(slug) for slug in SEVEN}
     out["encounters"] = {slug: encounter_eligibility(slug) for slug in SEVEN}
     out["quotes"] = {slug: buy_quotes(slug) for slug in SEVEN}
+    return out
+
+
+FIXTURE_V0280 = Path(__file__).parent / "fixtures" / "flagship_overhaul" / "v0280.json"
+
+
+def start_hour(slug: str) -> float:
+    """A new game's world clock at the opening seed (E1, v0.29.0 spec §11.3): no other story's moves."""
+    from engine.game import procgen
+
+    with active(slug):
+        return float(procgen.new_game_state(player_name="Ash", seed=OPENING_SEED).world_clock_hours)
+
+
+def record_all_v0280() -> dict[str, Any]:
+    """Everything ``record_all_v0270`` records, plus each story's new-game hour, from a39569e."""
+    out = record_all_v0270()
+    out["start_hours"] = {slug: start_hour(slug) for slug in SEVEN}
     return out

@@ -197,14 +197,9 @@ def test_a_trigger_block_or_a_row_floor_silences_the_warning(tmp_path) -> None:
 
 
 def test_the_shipped_stories_warned_are_exactly_the_dead_tables() -> None:
-    """NEON CITY's warning is gone (its trigger block); THE LONG CON's one road encounter declares neither a
-    trigger block nor a floor, so it never fires and is warned (its overhaul, v0.29.0, is the fix)."""
+    """No shipped story is warned since v0.29.0 T2 (NEON CITY's trigger block was v0.28.0's; THE LONG CON's
+    is its own, data/encounters/rules.yaml)."""
     from engine.games import registry
 
-    from engine.games import validation
-    from tests.test_story_content_integrity import KNOWN_ADVISORIES
-
     warned = {slug for slug in sorted(registry.discover()) if _warned(registry.get(slug))}
-    assert warned == {"the-long-con"}, warned
-    # It is the one recorded advisory of its kind, so the strict check still holds every other story clean.
-    assert {row[0] for row in KNOWN_ADVISORIES if row[3] == validation.NO_ENCOUNTER_TRIGGER} == warned
+    assert warned == set(), warned

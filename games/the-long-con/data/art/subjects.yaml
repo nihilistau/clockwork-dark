@@ -1,0 +1,283 @@
+# ============================================================
+# THE LONG CON -- art subjects (v0.29.0 spec §9). ONE source, TWO dialects:
+# engine/media/art.py renders `prose` for Grok Imagine and `tags` for ComfyUI
+# SDXL from the same structured fields.
+#
+# VISUAL IDENTITY: a 1940s port city in noir. Wet granite and gold leaf going
+# green, one practical light per frame (a desk lamp, a street lamp, a bar's
+# back-light, a match), rain as texture. No lettering anywhere in any frame:
+# a sign, a docket or a name on the glass is shapes, never words.
+#
+# Every figure is an adult, and each portrait says so in its own prompt.
+# Prompts are positive only.
+#
+# The pack is EMPTY at v0.29.0 T3 -- manifest.yaml maps nothing, the procedural
+# silhouette carries every place and the ending screen falls back to the
+# door's frosted glass -- and this file is the complete brief for the batch
+# render (T15). 27 subjects: the eight places, the six people, the six ending
+# plates (keyed by each epilogue row's `gallery_key`) and seven items, the
+# hand lamp and the dry coat among them (data/items/goods.yaml).
+# scripts/art_missing.py --game the-long-con writes the gap list from it.
+#
+# Version: v0.2.0 [2026-12-07]
+# ============================================================
+
+style:
+  prose: >-
+    1940s port-city noir illustration, wet granite and gold leaf going green,
+    rain on every surface, one practical light source in the frame and deep
+    shadow everywhere else, film grain, painterly, no text or lettering
+    anywhere in the frame.
+  tags: >-
+    1940s film noir illustration, port city, wet granite, tarnished gold leaf,
+    verdigris, rain-slick, single practical light, deep shadow, film grain,
+    painterly, no text, no watermark
+  # Left empty: T15 checks any LoRA against the provider the owner chooses.
+  loras: []
+
+formats:
+  location: {aspect: "16:9", width: 1344, height: 768}
+  portrait: {aspect: "3:4", width: 768, height: 1024}
+  item: {aspect: "1:1", width: 256, height: 256}
+  gallery: {aspect: "16:9", width: 1344, height: 768}
+
+locations:
+
+  the_office:
+    subject: "Two rooms of a private detective's office over a laundry"
+    details: "a frosted glass door with a name painted on it seen from inside as pale shapes, a scarred desk, a client chair, a radiator under the window, a cot behind a half-drawn curtain"
+    times:
+      dawn:
+        setting: "the office empty, the cot slept in, a coat over the chair"
+        light: "grey first light through a rain-streaked window"
+      day:
+        setting: "a woman in good gloves in the client chair, a photograph on the desk"
+        light: "flat rain light and the green shade of a desk lamp"
+      dusk:
+        setting: "the desk lamp on, papers squared, steam rising past the window from the laundry below"
+        light: "the green-shaded desk lamp, everything else going blue"
+      night:
+        setting: "a glass and a bottle on the desk, the street lamp outside"
+        light: "one desk lamp, the window a black mirror"
+
+  cadenza_bar:
+    subject: "A low-ceilinged jazz bar with an untuned upright piano"
+    details: "a long bar with bottles lit from behind, a barmaid polishing a glass, booths in shadow, cigarette smoke under the ceiling"
+    times:
+      dawn:
+        setting: "stools turned up on the bar, a till drawer open"
+        light: "one bulb over the till"
+      day:
+        setting: "shut, chairs on tables, a mop bucket by the piano"
+        light: "rain light through a single high window"
+      dusk:
+        setting: "the first drinkers in, the piano lid up"
+        light: "warm back-bar glow"
+      night:
+        setting: "full, every booth taken, a trio playing"
+        light: "amber back-bar light, faces half in shadow"
+
+  the_ledger_offices:
+    subject: "A city newspaper's newsroom and its basement morgue of files"
+    details: "rows of typewriters, a caged lift, steel filing cabinets in the basement, bound volumes of old papers"
+    times:
+      dawn:
+        setting: "the first edition bundles stacked by the loading door"
+        light: "grey light and one hanging lamp"
+      day:
+        setting: "every desk working, copy boys running"
+        light: "tall windows of rain light"
+      dusk:
+        setting: "the night desk coming on, the basement morgue open"
+        light: "green-shaded lamps over the desks"
+      night:
+        setting: "the basement morgue, one drawer pulled out, a folder open on a table"
+        light: "a single bare bulb over the files"
+
+  precinct_steps:
+    subject: "Worn granite steps up to a city police precinct house"
+    details: "steps worn into shallow bowls, a brass rail gone green, double doors with frosted panes, a desk sergeant's lamp inside"
+    times:
+      dawn:
+        setting: "a patrol car parked at the kerb, its engine ticking"
+        light: "grey dawn and the globe lamps either side of the door"
+      day:
+        setting: "people coming and going, a reporter waiting on the steps"
+        light: "flat rain light on wet granite"
+      dusk:
+        setting: "the shift changing, uniforms on the steps"
+        light: "the globe lamps lit, the sky going dark"
+      night:
+        setting: "the steps empty, one lit window high up"
+        light: "the two globe lamps and the rain in them"
+
+  club_mirado:
+    subject: "A nightclub of gold leaf and black lacquer, a doorman at its door"
+    details: "gold leaf walls turning green at the edges, a dance floor, tables with small lamps, a staircase to a room upstairs"
+    times:
+      dawn:
+        setting: "the last table cleared, the doorman counting a roll of bills"
+        light: "one table lamp in a dark room"
+      day:
+        setting: "shut, cloths on the tables, a cleaner on the stairs"
+        light: "work lights, the gold dull"
+      dusk:
+        setting: "the band setting up, the first cars outside"
+        light: "table lamps lighting one by one"
+      night:
+        setting: "full, money on the tables, the upstairs door shut"
+        light: "gold lamplight and black between the tables"
+
+  hillcrest:
+    subject: "A rich hillside street of gated houses above a port city"
+    details: "lawns like pressed felt, iron gates, a long drive up to a great house with one window lit"
+    times:
+      dawn:
+        setting: "a parked car that has not moved all night, dew on its roof"
+        light: "grey mist and the lit window"
+      day:
+        setting: "a gardener at a hedge, the gates shut"
+        light: "flat overcast light, the city below in haze"
+      dusk:
+        setting: "cars coming up the hill to the great house"
+        light: "headlamps on the drive, the sky going violet"
+      night:
+        setting: "the street empty, rain on the hedges"
+        light: "one lit window at the top of the hill"
+
+  harbour_road:
+    subject: "A wet harbour road between warehouses and the docks"
+    details: "cobbles shining with rain, a weighbridge hut, trucks under tarpaulins, cranes over the water, every third street lamp lit"
+    times:
+      dawn:
+        setting: "a boat unloading, men carrying crates to a truck"
+        light: "grey dawn over the water, a lamp still burning"
+      day:
+        setting: "the weighbridge queue, a clerk at his window"
+        light: "flat rain light, wet steel"
+      dusk:
+        setting: "a man in a raincoat under the third lamp, waiting"
+        light: "the third street lamp coming on"
+      night:
+        setting: "a car idling with its lights off, the road empty"
+        light: "one street lamp, the rest of the road in darkness"
+
+  the_drying_room:
+    subject: "A tiled cold room under a bonded warehouse"
+    details: "white tiles stained with damp, drains in the floor, racks along one wall, a drip from the ceiling, a steel door"
+    times:
+      dawn:
+        setting: "the room empty, water standing in the drains"
+        light: "a hand lamp held low, its beam on the tiles"
+      day:
+        setting: "a coat hung on a rack, drying"
+        light: "a hand lamp's beam and the dark beyond it"
+      dusk:
+        setting: "footprints on the wet tiles leading to the racks"
+        light: "a hand lamp's narrow beam"
+      night:
+        setting: "the steel door ajar, the stairs beyond it black"
+        light: "a hand lamp set on the floor, its light thrown upward"
+
+portraits:
+
+  npc_delphine:
+    subject: "An adult woman in her thirties in a good coat and gloves, sitting very still"
+    details: "a dark cloche hat, gloves she has not taken off, a handbag on her knee, a face composed around a story"
+    setting: "a detective's client chair, a rain-streaked window behind her"
+    mood: "controlled, careful, true in every part but the shape"
+
+  npc_sonia:
+    subject: "An adult woman barkeep in her forties behind a jazz bar"
+    details: "sleeves rolled, a polishing cloth, sharp eyes that remember everything, a pencil behind one ear"
+    setting: "bottles lit from behind, the bar's dark wood"
+    mood: "warm, dry, keeping her own books"
+
+  npc_ruse:
+    subject: "An adult police lieutenant in his fifties in a rumpled suit"
+    details: "a loosened tie, a badge on his belt, a heavy face, a file under his arm"
+    setting: "a precinct office, a frosted glass partition behind him"
+    mood: "tired, watchful, an old partner who has not forgiven"
+
+  npc_farrow:
+    subject: "An adult newspaper reporter in her forties at a typewriter"
+    details: "ink on her fingers, a cigarette burning in an ashtray, a folder held shut under one hand"
+    setting: "a newsroom desk, a green-shaded lamp"
+    mood: "quick, bargaining, wants something she can print"
+
+  npc_sarn:
+    subject: "An adult nightclub owner in his sixties in evening dress"
+    details: "silver hair, a gold signet ring, a cigar, a stillness that the room arranges itself around"
+    setting: "a booth upstairs at a gold-leaf club"
+    mood: "courteous, patient, owns the weather"
+
+  npc_pell:
+    subject: "An adult street dealer in his thirties under a street lamp"
+    details: "a raincoat with deep pockets, a flat cap, a carton under one arm, a quick smile"
+    setting: "a wet harbour road, the third lamp overhead"
+    mood: "friendly, quick, selling what came off a boat"
+
+gallery:
+
+  office_window_rain:
+    subject: "A detective's office window at night with rain running down the glass and the city lights beyond"
+    details: "an empty client chair, a desk squared away, a hat on the hook, the case closed"
+    setting: "the office over the laundry, after"
+    light: "a desk lamp switched off and the city's glow through the rain"
+
+  interview_room_lamp:
+    subject: "A single hanging lamp over a parked car at night"
+    details: "the car's windows fogged, two shapes inside, rain on the roof, an empty street"
+    setting: "a side street off the harbour road"
+    light: "one lamp directly overhead, everything else black"
+
+  locked_drawer:
+    subject: "A desk drawer pushed shut with a key turned in its lock"
+    details: "the key still in the lock, a scarred desk top, a glass with a finger of rye left in it"
+    setting: "the detective's office, late"
+    light: "a green-shaded desk lamp low over the desk"
+
+  the_fourth_page:
+    subject: "A folded newspaper on a café table, open to an inside page"
+    details: "the columns as grey shapes, a cup of coffee going cold, a raincoat over the next chair"
+    setting: "a café window on a wet morning"
+    light: "grey morning light through rain on the glass"
+
+  gold_leaf_arithmetic:
+    subject: "Gold leaf peeling and turning green on a nightclub wall above a table of counted money"
+    details: "stacks of bills on a cloth, a signet ring beside them, an empty chair"
+    setting: "an upstairs room at a nightclub"
+    light: "one table lamp throwing the gold into relief"
+
+  hillcrest_gloves:
+    subject: "A pair of women's evening gloves laid on a hall table in a great house"
+    details: "the gloves folded together, a telephone beside them, a staircase rising into the dark"
+    setting: "the hall of a great house on the hill"
+    light: "one lamp on the hall table"
+
+items:
+  defaults:
+    setting: "laid on a scarred dark desk top"
+    light: "a single desk lamp from one side"
+
+  carton_of_cigarettes:
+    subject: "A carton of cigarettes in plain paper wrapping"
+    details: "a torn corner, one pack half out, a book of matches on top"
+  bonded_rye:
+    subject: "A bottle of rye whiskey with its tax stamp intact"
+    details: "amber glass, a paper stamp over the cork, a heavy shoulder"
+  press_pass:
+    subject: "A worn newspaper press pass in a leather holder"
+    details: "a small photograph and blank ruled lines, the leather cracked"
+  filed_watch:
+    subject: "A gold pocket watch with a bright filed patch on its case"
+    details: "good movement, the chain coiled beside it, the filed patch catching the light"
+  weighbridge_carbon:
+    subject: "The blue second sheet of a weighbridge docket"
+    details: "carbon-paper blue, ruled columns as faint shapes, a crease where it was folded twice"
+  hand_lamp:
+    subject: "A battered electric hand lamp with a round glass lens"
+    details: "dented steel body, a wire handle, the lens scratched"
+  the_dry_coat:
+    subject: "A man's overcoat folded on a desk, bone dry"
+    details: "good wool, the collar turned, not a drop of rain on it"
